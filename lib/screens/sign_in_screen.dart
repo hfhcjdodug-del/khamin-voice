@@ -142,9 +142,9 @@ class _LoginBackdropState extends State<_LoginBackdrop> {
 
   Future<void> _init() async {
     try {
-      final url = (await supa.rpc('login_media'))?.toString() ?? '';
-      if (url.isEmpty || !mounted) return;
-      final c = VideoPlayerController.networkUrl(Uri.parse(url),
+      // الفيديو مضمّن داخل التطبيق (يعمل بدون نت ويظهر فوراً)
+      if (!mounted) return;
+      final c = VideoPlayerController.asset('assets/login_bg.mp4',
           videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
       _c = c;
       await c.initialize();

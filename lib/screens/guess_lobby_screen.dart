@@ -182,6 +182,15 @@ class _GuessLobbyScreenState extends State<GuessLobbyScreen> {
 
 const _gold = Color(0xFFE8CB8D);
 
+/// أغلفة الفئات المضمّنة داخل التطبيق (تعمل بدون نت). نطابق الفئة بالاسم.
+String? bundledCoverFor(String name) {
+  if (name.contains('كرة')) return 'assets/game_covers/football.jpg';
+  if (name.contains('أنمي') || name.contains('كرتون')) return 'assets/game_covers/anime.jpg';
+  if (name.contains('مشاهير') || name.contains('ممثل')) return 'assets/game_covers/celebrities.jpg';
+  if (name.contains('منوع') || name.contains('منوّع')) return 'assets/game_covers/mixed.jpg';
+  return null;
+}
+
 class _CatTile extends StatelessWidget {
   final String name;
   final String? cover;
@@ -193,6 +202,7 @@ class _CatTile extends StatelessWidget {
     final hue = (name.runes.fold<int>(0, (a, b) => a + b) * 53) % 360;
     final c1 = HSLColor.fromAHSL(1, hue.toDouble(), 0.65, 0.5).toColor();
     final c2 = HSLColor.fromAHSL(1, ((hue + 60) % 360).toDouble(), 0.7, 0.35).toColor();
+    final bundled = bundledCoverFor(name);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -208,7 +218,9 @@ class _CatTile extends StatelessWidget {
         child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: Stack(fit: StackFit.expand, children: [
-          if (cover != null && cover!.isNotEmpty)
+          if (bundled != null)
+            Image.asset(bundled, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())
+          else if (cover != null && cover!.isNotEmpty)
             Image.network(cover!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())
           else
             Container(
