@@ -89,3 +89,15 @@ jobs:
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk khamin-32bit.apk
           gh release create "build-${{ github.run_number }}" khamin.apk khamin-32bit.apk \
             --title "Build ${{ github.run_number }}" --notes "APK build ${{ github.run_number }}" --latest
+
+      - name: Build AAB for Google Play (internal testing)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flutter build appbundle --release --build-number=$((2000 + ${{ github.run_number }})) > aab.log 2>&1 || {
+            echo "::error title=aab-build::$(tail -c 900 aab.log | tr '\n' ' ')"
+            exit 1
+          }
+          cp build/app/outputs/bundle/release/app-release.aab khamin.aab
+          gh release upload "build-${{ github.run_number }}" khamin.aab --clobber
