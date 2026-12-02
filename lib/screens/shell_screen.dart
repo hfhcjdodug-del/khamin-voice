@@ -117,16 +117,16 @@ class _ShellScreenState extends State<ShellScreen> {
             Opacity(
               opacity: on ? 1 : 0.55,
               child: Image.asset(asset, height: 24, fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Icon(on ? sel : icon, color: on ? C.pink : Colors.white54, size: 22)),
+                  errorBuilder: (_, __, ___) => Icon(on ? sel : icon, color: on ? C.rose : C.inkSoft, size: 22)),
             )
           else
-            Icon(on ? sel : icon, color: on ? C.pink : Colors.white54, size: 22),
+            Icon(on ? sel : icon, color: on ? C.rose : C.inkSoft, size: 22),
           const SizedBox(height: 1),
           Text(label,
               style: TextStyle(
                   fontSize: 10,
                   fontWeight: on ? FontWeight.w800 : FontWeight.w500,
-                  color: on ? Colors.white : Colors.white54)),
+                  color: on ? const Color(0xFF1F2937) : C.inkSoft)),
         ]),
       ),
     );
@@ -145,9 +145,19 @@ class _ShellScreenState extends State<ShellScreen> {
       ]),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: const Color(0xF21A0709),
-          border: const Border(top: BorderSide(color: C.glassBorder)),
-          boxShadow: [BoxShadow(color: C.violet.withValues(alpha: 0.2), blurRadius: 20)],
+          gradient: const LinearGradient(
+            colors: [C.navCreamTop, C.navCreamBottom],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          border: const Border(top: BorderSide(color: C.royalGold, width: 2.5)),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(28),
+            topRight: Radius.circular(28),
+          ),
+          boxShadow: [
+            BoxShadow(color: C.royalGold.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, -6)),
+          ],
         ),
         child: SafeArea(
           top: false,

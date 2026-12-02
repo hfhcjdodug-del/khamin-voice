@@ -10,6 +10,12 @@ class C {
   static const orange = Color(0xFFFB923C);
   static const glass = Color(0x1AFFFFFF);
   static const glassBorder = Color(0x26FFFFFF);
+  // ألوان التصميم الجديد (من ملف جيمناي)
+  static const royalGold = Color(0xFFF5D076);
+  static const rose = Color(0xFFFF3B7F);
+  static const navCreamTop = Color(0xFFFFFDF7);
+  static const navCreamBottom = Color(0xFFFFF7E2);
+  static const inkSoft = Color(0xFF6B7280);
 }
 
 const brandGradient = LinearGradient(
