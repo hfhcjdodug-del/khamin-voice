@@ -57,22 +57,39 @@ class _MessagesTabState extends State<MessagesTab> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F7F9),
       appBar: widget.embedded
           ? null
-          : AppBar(title: const Text('الرسائل', style: TextStyle(fontWeight: FontWeight.w800))),
-      body: RefreshIndicator(
+          : AppBar(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF111827),
+              title: const Text('الرسائل', style: TextStyle(fontWeight: FontWeight.w800))),
+      body: Column(children: [
+        if (widget.embedded)
+          const SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, 10, 20, 8),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text('رسالة',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF111827))),
+              ),
+            ),
+          ),
+        Expanded(child: RefreshIndicator(
         onRefresh: _load,
         child: _loading
             ? const Center(child: CircularProgressIndicator(color: C.pink))
             : _items.isEmpty
                 ? ListView(children: const [
                     SizedBox(height: 160),
-                    Icon(Icons.chat_bubble_outline_rounded, size: 64, color: Colors.white38),
+                    Icon(Icons.chat_bubble_outline_rounded, size: 64, color: Color(0xFFD1D5DB)),
                     SizedBox(height: 12),
                     Center(
                       child: Text('لا توجد محادثات بعد\nابحث عن شخص وأرسل له رسالة',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white60, fontSize: 16)),
+                          style: TextStyle(color: Color(0xFF6B7280), fontSize: 16)),
                     ),
                   ])
                 : ListView.separated(
@@ -82,7 +99,14 @@ class _MessagesTabState extends State<MessagesTab> {
                     itemBuilder: (_, i) {
                       final c = _items[i];
                       final unread = (c['unread'] ?? 0) as int;
-                      return GlassCard(
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 3))],
+                        ),
+                        child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
                         onTap: () async {
                           await Navigator.push(
                             context,
@@ -96,6 +120,8 @@ class _MessagesTabState extends State<MessagesTab> {
                           );
                           _load();
                         },
+                        child: Padding(
+                        padding: const EdgeInsets.all(12),
                         child: Row(children: [
                           Avatar(
                               name: c['peer_name'] as String,
@@ -105,29 +131,33 @@ class _MessagesTabState extends State<MessagesTab> {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(c['peer_name'] as String,
-                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF111827))),
                               Text(c['last_body'] as String,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                      color: unread > 0 ? Colors.white : Colors.white60)),
+                                      color: unread > 0 ? const Color(0xFF111827) : const Color(0xFF6B7280))),
                             ]),
                           ),
                           if (unread > 0)
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                               decoration: BoxDecoration(
-                                gradient: brandGradient,
+                                gradient: const LinearGradient(colors: [C.rose, Color(0xFFFF6B9D)]),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text('$unread',
-                                  style: const TextStyle(fontWeight: FontWeight.w800)),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
                             ),
                         ]),
+                        ),
+                        ),
                       );
                     },
                   ),
-      ),
+      )),
+      ]),
     );
   }
 }
