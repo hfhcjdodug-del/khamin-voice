@@ -171,26 +171,57 @@ class _GamesTabState extends State<GamesTab> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الألعاب', style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [
-          _RoundsChip(active: widget.active),
-          IconButton(
-            tooltip: 'طريقة اللعب',
-            icon: const Icon(Icons.help_outline_rounded),
-            onPressed: () => openTutorial(context),
-          ),
-        ],
-      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: Image.asset('assets/theme/knight_banner.jpg',
-                height: 150, width: double.infinity, fit: BoxFit.cover),
+          // رأس التصميم: بنر الفرسان مع العنوان والأزرار فوقه
+          SizedBox(
+            height: 190,
+            child: Stack(children: [
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(28),
+                    bottomRight: Radius.circular(28),
+                  ),
+                  child: Image.asset('assets/theme/knight_banner.jpg', fit: BoxFit.cover),
+                ),
+              ),
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 8,
+                left: 12,
+                right: 12,
+                child: Row(children: [
+                  IconButton(
+                    tooltip: 'طريقة اللعب',
+                    icon: const Icon(Icons.help_outline_rounded, color: Colors.white),
+                    onPressed: () => openTutorial(context),
+                  ),
+                  const Spacer(),
+                  _RoundsChip(active: widget.active),
+                ]),
+              ),
+              const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 18,
+                child: Text(
+                  'خمّن الشخصية',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    shadows: [Shadow(color: Color(0xCC4A150D), blurRadius: 8)],
+                  ),
+                ),
+              ),
+            ]),
           ),
           const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const AdsPromo(),
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -249,6 +280,8 @@ class _GamesTabState extends State<GamesTab> {
             crossAxisSpacing: 14,
             childAspectRatio: 0.78,
             children: [for (final g in _list) _GameCard(g: g, onTap: () => _open(g))],
+          ),
+            ]),
           ),
         ],
       ),
