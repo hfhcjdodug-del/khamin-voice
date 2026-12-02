@@ -32,7 +32,7 @@ const _games = [
     'خمّن الشخصية',
     'اعرف شخصيتك بأسئلة نعم/لا',
     Icons.face_retouching_natural_rounded,
-    [Color(0xFF7C3AED), Color(0xFFA855F7)],
+    [Color(0xFFB8233A), Color(0xFFFF4D8D)],
     ['لاعبان', 'صوت'],
     ready: true,
   ),
@@ -50,7 +50,7 @@ const _games = [
     'إكس أو',
     'تحدَّ صديقك',
     Icons.grid_3x3_rounded,
-    [Color(0xFF0EA5E9), Color(0xFF22D3EE)],
+    [Color(0xFF2563EB), Color(0xFF3B82F6)],
     ['لاعبان'],
   ),
   _GameDef(
@@ -185,6 +185,12 @@ class _GamesTabState extends State<GamesTab> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset('assets/theme/knight_banner.jpg',
+                height: 150, width: double.infinity, fit: BoxFit.cover),
+          ),
+          const SizedBox(height: 12),
           const AdsPromo(),
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -193,7 +199,7 @@ class _GamesTabState extends State<GamesTab> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFA855F7)]),
+                  gradient: const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFFF4D8D)]),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Row(children: const [

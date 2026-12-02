@@ -6,10 +6,10 @@ import '../media.dart';
 import '../theme.dart';
 import 'profile_actions.dart';
 
-const _ink = Color(0xFF1F1B2E);
+const _ink = Color(0xFF2A0C14);
 const _sub = Color(0xFF9AA0AE);
 const _line = Color(0xFFEDEEF3);
-const _violet = Color(0xFF8B5CF6);
+const _violet = Color(0xFFD7263D);
 const _orange = Color(0xFFFF9F43);
 
 /// شاشة تعديل الملف الشخصي (تصميم فاتح): نسبة الاكتمال، الصورة، جدار الصور، الحقول، العلامات.

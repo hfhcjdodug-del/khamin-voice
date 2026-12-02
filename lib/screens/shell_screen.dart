@@ -107,13 +107,20 @@ class _ShellScreenState extends State<ShellScreen> {
     }
   }
 
-  Widget _navItem(int idx, IconData icon, IconData sel, String label) {
+  Widget _navItem(int idx, IconData icon, IconData sel, String label, {String? asset}) {
     final on = _i == idx;
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _i = idx),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(on ? sel : icon, color: on ? C.pink : Colors.white54, size: 22),
+          if (asset != null)
+            Opacity(
+              opacity: on ? 1 : 0.55,
+              child: Image.asset(asset, height: 24, fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => Icon(on ? sel : icon, color: on ? C.pink : Colors.white54, size: 22)),
+            )
+          else
+            Icon(on ? sel : icon, color: on ? C.pink : Colors.white54, size: 22),
           const SizedBox(height: 1),
           Text(label,
               style: TextStyle(
@@ -138,7 +145,7 @@ class _ShellScreenState extends State<ShellScreen> {
       ]),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: const Color(0xF20F0A26),
+          color: const Color(0xF21A0709),
           border: const Border(top: BorderSide(color: C.glassBorder)),
           boxShadow: [BoxShadow(color: C.violet.withValues(alpha: 0.2), blurRadius: 20)],
         ),
@@ -147,10 +154,13 @@ class _ShellScreenState extends State<ShellScreen> {
           child: SizedBox(
             height: 50,
             child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              _navItem(0, Icons.sports_esports_outlined, Icons.sports_esports_rounded, 'ألعاب'),
+              _navItem(0, Icons.sports_esports_outlined, Icons.sports_esports_rounded, 'ألعاب',
+                  asset: 'assets/theme/nav_games.png'),
               _navItem(1, Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'المحادثات'),
-              _navItem(2, Icons.people_outline_rounded, Icons.people_rounded, 'الأصدقاء'),
-              _navItem(3, Icons.person_outline_rounded, Icons.person_rounded, 'حسابي'),
+              _navItem(2, Icons.people_outline_rounded, Icons.people_rounded, 'الأصدقاء',
+                  asset: 'assets/theme/nav_friends.png'),
+              _navItem(3, Icons.person_outline_rounded, Icons.person_rounded, 'حسابي',
+                  asset: 'assets/theme/nav_profile.png'),
             ]),
           ),
         ),

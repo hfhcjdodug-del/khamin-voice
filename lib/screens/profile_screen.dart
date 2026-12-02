@@ -18,12 +18,12 @@ import 'settings_screen.dart';
 import 'visitors_screen.dart';
 import '../widgets/gem_icon.dart';
 
-const _ink = Color(0xFF1F1B2E);
+const _ink = Color(0xFF2A0C14);
 const _ink2 = Color(0xFF4A4458);
 const _sub = Color(0xFF9AA0AE);
 const _line = Color(0xFFEDEEF3);
 const _soft = Color(0xFFF7F7FA);
-const _violet = Color(0xFF8B5CF6);
+const _violet = Color(0xFFD7263D);
 
 class ProfileScreen extends StatefulWidget {
   final String userId;
@@ -330,7 +330,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(colors: [
                   const Color(0xFFB9A7FF).withValues(alpha: 0.9),
-                  const Color(0xFF6D4AFF).withValues(alpha: 0.25),
+                  const Color(0xFFB8233A).withValues(alpha: 0.25),
                   Colors.transparent,
                 ]),
               ),
@@ -860,9 +860,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _walletCard(),
         _giftsCard(),
         const SizedBox(height: 10),
-        _tile(Icons.edit_rounded, const [C.violet, Color(0xFF6D4AFF)], 'تعديل الملف الشخصي',
+        _tile(Icons.edit_rounded, const [C.violet, Color(0xFFB8233A)], 'تعديل الملف الشخصي',
             'الصور والمعلومات والعلامات', _edit),
-        _tile(Icons.flag_rounded, const [Color(0xFF6366F1), C.cyan], 'لوحة التحديات',
+        _tile(Icons.flag_rounded, const [Color(0xFFB8233A), C.cyan], 'لوحة التحديات',
             'أكمل المهام اليومية',
             () => Navigator.push(
                 context, MaterialPageRoute(builder: (_) => ChallengesScreen(profile: p)))),
@@ -985,11 +985,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         boxShadow: [BoxShadow(color: Color(0x1A000000), blurRadius: 16, offset: Offset(0, -2))],
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        _bbItem(Icons.ios_share_rounded, const [Color(0xFFFF8A5B), Color(0xFFA855F7)], 'مشاركة', () => _share(p)),
-        _bbItem(f ? Icons.check_rounded : Icons.add_rounded, const [Color(0xFF7C3AED), Color(0xFF8B5CF6)],
+        _bbItem(Icons.ios_share_rounded, const [Color(0xFFFF8A5B), Color(0xFFFF4D8D)], 'مشاركة', () => _share(p)),
+        _bbItem(f ? Icons.check_rounded : Icons.add_rounded, const [Color(0xFFB8233A), Color(0xFFD7263D)],
             f ? 'تتابعه' : 'متابعة', _toggleFollow,
             big: true),
-        _bbItem(Icons.sports_esports_rounded, const [Color(0xFF38BDF8), Color(0xFF3B82F6)], 'تحدّي',
+        _bbItem(Icons.sports_esports_rounded, const [Color(0xFF60A5FA), Color(0xFF3B82F6)], 'تحدّي',
             () => showFriendActions(context, peerId: p['id'] as String, peerName: p['name'] as String)),
         _bbItem(Icons.chat_bubble_rounded, const [Color(0xFFFF6FA8), Color(0xFFFF3D7F)], 'دردشة',
             () => Navigator.push(

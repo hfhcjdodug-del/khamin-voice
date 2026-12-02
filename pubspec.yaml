@@ -43,4 +43,5 @@ flutter:
     - assets/gifts/
     - assets/gifts/svga/
     - assets/game_covers/
+    - assets/theme/
     - assets/login_bg.mp4

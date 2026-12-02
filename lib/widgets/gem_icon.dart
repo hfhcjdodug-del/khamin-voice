@@ -38,8 +38,8 @@ class _GemPainter extends CustomPainter {
           Color(0xFFBE123C), Color(0xFFF43F5E), Color(0xFF881337),
         ]
       : const [
-          Color(0xFF38BDF8), Color(0xFFD9F5FF), Color(0xFF0EA5E9),
-          Color(0xFF0284C7), Color(0xFF67E8F9), Color(0xFF075985),
+          Color(0xFF60A5FA), Color(0xFFD9F5FF), Color(0xFF2563EB),
+          Color(0xFF0284C7), Color(0xFF93C5FD), Color(0xFF075985),
         ];
 
   @override

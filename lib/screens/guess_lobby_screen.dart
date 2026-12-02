@@ -135,7 +135,7 @@ class _GuessLobbyScreenState extends State<GuessLobbyScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
-                      color: const Color(0xFF241552),
+                      color: const Color(0xFF3A1420),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
                       Text('كيف تلعب؟',
@@ -349,7 +349,7 @@ class _QueueScreenState extends State<_QueueScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(38),
                   gradient: const LinearGradient(
-                      colors: [Color(0xFF8B5CF6), Color(0xFF5B21B6)],
+                      colors: [Color(0xFFD7263D), Color(0xFF8E1B2C)],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter),
                 ),
@@ -399,7 +399,7 @@ class _SearchOrbState extends State<_SearchOrb> with SingleTickerProviderStateMi
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 boxShadow: [
-                  BoxShadow(color: const Color(0xFFA855F7).withValues(alpha: 0.30 + 0.25 * pulse), blurRadius: 50 + 20 * pulse, spreadRadius: 6),
+                  BoxShadow(color: const Color(0xFFFF4D8D).withValues(alpha: 0.30 + 0.25 * pulse), blurRadius: 50 + 20 * pulse, spreadRadius: 6),
                 ],
               ),
             ),

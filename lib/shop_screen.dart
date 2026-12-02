@@ -308,7 +308,7 @@ class _ShopScreenState extends State<ShopScreen> {
       child: Container(
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-              colors: [Color(0xFF1E1B4B), Color(0xFF5B21B6)],
+              colors: [Color(0xFF1E1B4B), Color(0xFF8E1B2C)],
               begin: Alignment.topRight,
               end: Alignment.bottomLeft),
           borderRadius: BorderRadius.circular(18),
@@ -345,7 +345,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF0E7490), Color(0xFF6D28D9)]),
+                    gradient: const LinearGradient(colors: [Color(0xFF1E40AF), Color(0xFF6D28D9)]),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(children: [

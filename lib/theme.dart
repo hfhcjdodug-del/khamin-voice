@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 class C {
-  static const bg1 = Color(0xFF150B30);
-  static const bg2 = Color(0xFF0A1030);
-  static const violet = Color(0xFF8B5CF6);
-  static const pink = Color(0xFFA855F7);
-  static const cyan = Color(0xFF22D3EE);
+  static const bg1 = Color(0xFF2A0C14);
+  static const bg2 = Color(0xFF12050A);
+  static const violet = Color(0xFFD7263D);
+  static const pink = Color(0xFFFF4D8D);
+  static const cyan = Color(0xFF3B82F6);
   static const green = Color(0xFF34D399);
   static const orange = Color(0xFFFB923C);
   static const glass = Color(0x1AFFFFFF);

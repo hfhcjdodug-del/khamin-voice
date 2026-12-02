@@ -18,7 +18,7 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF0A1030),
+    systemNavigationBarColor: Color(0xFF12050A),
     systemNavigationBarIconBrightness: Brightness.light,
   ));
   // نعرض شاشة فوراً ثم نجهّز الخلفية، حتى لا يبقى التطبيق معلّقاً بلا أي إشارة لو تأخر الاتصال.
@@ -70,7 +70,7 @@ class _BootState extends State<_Boot> {
               padding: const EdgeInsets.all(28),
               child: _error == null
                   ? const Column(mainAxisSize: MainAxisSize.min, children: [
-                      CircularProgressIndicator(color: Color(0xFF8B5CF6)),
+                      CircularProgressIndicator(color: Color(0xFFD7263D)),
                       SizedBox(height: 16),
                       Text('جارٍ التشغيل…', style: TextStyle(color: Colors.white70)),
                     ])
@@ -113,16 +113,16 @@ class KhaminApp extends StatelessWidget {
       ),
       theme: base.copyWith(
         scaffoldBackgroundColor: Colors.transparent,
-        canvasColor: const Color(0xFF1B1040),
+        canvasColor: const Color(0xFF2A0C14),
         colorScheme: const ColorScheme.dark(
           primary: C.violet,
           secondary: C.pink,
-          surface: Color(0xFF1B1040),
+          surface: Color(0xFF2A0C14),
         ),
         textTheme: GoogleFonts.cairoTextTheme(base.textTheme),
-        dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF1B1040)),
+        dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF2A0C14)),
         bottomSheetTheme: const BottomSheetThemeData(
-          backgroundColor: Color(0xFF1B1040),
+          backgroundColor: Color(0xFF2A0C14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),

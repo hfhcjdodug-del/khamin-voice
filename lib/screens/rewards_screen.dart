@@ -170,7 +170,7 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFFDB2777)]),
+                    gradient: const LinearGradient(colors: [Color(0xFFB8233A), Color(0xFFDB2777)]),
                     borderRadius: BorderRadius.circular(22),
                   ),
                   child: Row(children: [
@@ -187,7 +187,7 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
                     ),
                     FilledButton(
                       onPressed: _dailyAvail && !_busy ? _claimDaily : null,
-                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF7C3AED)),
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFFB8233A)),
                       child: Text(_dailyAvail ? 'استلم' : 'تم'),
                     ),
                   ]),
@@ -308,9 +308,9 @@ class _WheelPainter extends CustomPainter {
 
   static const _colors = {
     0: [Color(0xFF334155), Color(0xFF1E293B)],
-    5: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
-    10: [Color(0xFF06B6D4), Color(0xFF0E7490)],
-    20: [Color(0xFFA855F7), Color(0xFFBE185D)],
+    5: [Color(0xFFB8233A), Color(0xFF8E1B2C)],
+    10: [Color(0xFF06B6D4), Color(0xFF1E40AF)],
+    20: [Color(0xFFFF4D8D), Color(0xFFBE185D)],
     100: [Color(0xFFFBBF24), Color(0xFFD97706)],
   };
 
@@ -334,7 +334,7 @@ class _WheelPainter extends CustomPainter {
     final R = size.width / 2;
     // الإطار الذهبي
     canvas.drawCircle(c, R, Paint()..shader = const SweepGradient(colors: [Color(0xFFFDE68A), Color(0xFFF59E0B), Color(0xFFFDE68A), Color(0xFFB45309), Color(0xFFFDE68A)]).createShader(Rect.fromCircle(center: c, radius: R)));
-    canvas.drawCircle(c, R, Paint()..color = const Color(0xFFA855F7).withValues(alpha: 0.0));
+    canvas.drawCircle(c, R, Paint()..color = const Color(0xFFFF4D8D).withValues(alpha: 0.0));
     final r = R - 14;
     if (segs.isEmpty) return;
     final n = segs.length;
@@ -362,7 +362,7 @@ class _WheelPainter extends CustomPainter {
           ..layout();
         tp.paint(canvas, Offset(-tp.width / 2, -r * 0.72));
       } else {
-        _gem(canvas, Offset(0, -r * 0.82), g == 100 ? 11 : 8, const Color(0xFF67E8F9));
+        _gem(canvas, Offset(0, -r * 0.82), g == 100 ? 11 : 8, const Color(0xFF93C5FD));
         final tp = TextPainter(
             text: TextSpan(text: '$g', style: TextStyle(color: Colors.white, fontSize: g == 100 ? 24 : 20, fontWeight: FontWeight.w900, shadows: const [Shadow(blurRadius: 4, color: Colors.black54)])),
             textDirection: TextDirection.ltr)
@@ -380,8 +380,8 @@ class _WheelPainter extends CustomPainter {
     }
     // المحور
     canvas.drawCircle(c, 26, Paint()..shader = const RadialGradient(colors: [Color(0xFFFDE68A), Color(0xFFB45309)]).createShader(Rect.fromCircle(center: c, radius: 26)));
-    canvas.drawCircle(c, 18, Paint()..color = const Color(0xFF1B1040));
-    _gem(canvas, c, 9, const Color(0xFF67E8F9));
+    canvas.drawCircle(c, 18, Paint()..color = const Color(0xFF2A0C14));
+    _gem(canvas, c, 9, const Color(0xFF93C5FD));
   }
 
   @override

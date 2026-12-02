@@ -51,7 +51,7 @@ class _SignInScreenState extends State<SignInScreen> {
             const SizedBox(width: 10),
             Text(label,
                 style: const TextStyle(
-                    color: Color(0xFF1B1040), fontSize: 16, fontWeight: FontWeight.w800)),
+                    color: Color(0xFF2A0C14), fontSize: 16, fontWeight: FontWeight.w800)),
           ]),
         ),
       ),
@@ -168,7 +168,7 @@ class _LoginBackdropState extends State<_LoginBackdrop> {
       const DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF3B0F7A), Color(0xFF12062B)],
+            colors: [Color(0xFF3B0F7A), Color(0xFF2A0C14)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -188,8 +188,8 @@ class _LoginBackdropState extends State<_LoginBackdrop> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  const Color(0xFF12062B).withValues(alpha: 0.55),
-                  const Color(0xFF12062B).withValues(alpha: 0.78),
+                  const Color(0xFF2A0C14).withValues(alpha: 0.55),
+                  const Color(0xFF2A0C14).withValues(alpha: 0.78),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
