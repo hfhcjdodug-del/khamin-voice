@@ -351,87 +351,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _honorTab(Map<String, dynamic> p) {
-    final xp = _n('xp');
-    final lv = levelOf(xp);
-    final base = levelBase(lv);
-    final next = levelNext(lv);
-    final prog = ((xp - base) / (next - base)).clamp(0.0, 1.0);
-    final top = titleIndex(lv);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _lcard(
-        padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          LevelBadge(level: lv, size: 74),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('المستوى $lv',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w900, fontSize: 22, color: Color(0xFFB45309))),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: prog,
-                  minHeight: 7,
-                  backgroundColor: _line,
-                  valueColor: const AlwaysStoppedAnimation(C.pink),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text('$xp / $next نقطة',
-                  style: const TextStyle(color: _sub, fontSize: 12)),
-            ]),
-          ),
-        ]),
-      ),
-      const SizedBox(height: 10),
-      _vipCard(p),
-      const SizedBox(height: 14),
-      const Text('لقبي الحالي', style: TextStyle(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 6),
-      Center(child: TitleImage(level: lv, height: 96)),
-      const SizedBox(height: 14),
-      const Text('جميع الألقاب', style: TextStyle(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      GridView.count(
-        crossAxisCount: 4,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        children: [
-          for (var i = 0; i < BadgeStore.titles.length; i++)
-            Opacity(
-              opacity: i <= top ? 1 : 0.25,
-              child: TitleDefImage(def: BadgeStore.titles[i], height: 80),
-            ),
-        ],
-      ),
-      const SizedBox(height: 14),
-      const Text('الإنجازات', style: TextStyle(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      Wrap(spacing: 10, runSpacing: 12, children: [
-        for (final a in achievements) AchBadge(a: a, earned: a.test(p), size: 52),
-      ]),
-      const SizedBox(height: 14),
-      const Text('المستويات', style: TextStyle(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      GridView.count(
-        crossAxisCount: 5,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        children: [
-          for (var l = 1; l <= BadgeStore.maxLevel; l++)
-            Opacity(opacity: l <= lv ? 1 : 0.25, child: LevelBadge(level: l, size: 56)),
-        ],
-      ),
-    ]);
-  }
-
   Widget _tile(IconData icon, List<Color> colors, String title, String sub, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -525,8 +444,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final female = g.contains('أنثى') || g.toLowerCase().contains('female');
     final male = g.contains('ذكر') || g.toLowerCase() == 'male';
     final age = p['age'];
-    final lv = levelOf(_n('xp'));
-    final top = titleIndex(lv);
     return SizedBox(
       height: h,
       child: Stack(fit: StackFit.expand, children: [
@@ -640,22 +557,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ]),
           ]),
         ),
-        // صف الألقاب أسفل الغلاف
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 26,
-          child: SizedBox(
-            height: 38,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: top + 1,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
-              itemBuilder: (_, i) => TitleDefImage(def: BadgeStore.titles[top - i], height: 38),
-            ),
-          ),
-        ),
         // حافة بيضاء مدورة تتداخل مع الغلاف
         Positioned(
           left: 0,
@@ -671,39 +572,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ]),
     );
-  }
-
-  Widget _tabsRow() {
-    const labels = ['المنشورات', 'الملف الشخصي', 'الشرف', 'العلاقة'];
-    return Row(children: [
-      for (var i = 0; i < 4; i++)
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _tab = i),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(labels[i],
-                      style: TextStyle(
-                          fontSize: _tab == i ? 19 : 16,
-                          fontWeight: _tab == i ? FontWeight.w900 : FontWeight.w500,
-                          color: _tab == i ? _ink : _sub)),
-                ),
-                const SizedBox(height: 4),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  width: _tab == i ? 22 : 0,
-                  height: 3,
-                  decoration: BoxDecoration(color: _violet, borderRadius: BorderRadius.circular(2)),
-                ),
-              ]),
-            ),
-          ),
-        ),
-    ]);
   }
 
   Widget _sec(String t) => Padding(
@@ -736,51 +604,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
-  Widget _postsTab() => Column(children: [
-        const SizedBox(height: 8),
-        if (_isMe)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                  colors: [Color(0xFFE9E4FF), Color(0xFFC4E9FF)],
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(children: [
-              Row(children: const [
-                Icon(Icons.send_rounded, size: 46, color: Color(0xFF6D7CFF)),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Text('عندما تفكر في الوقت الماضي\nماذا تريد أن تقول لنفسك',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, height: 1.7)),
-                ),
-              ]),
-              const SizedBox(height: 14),
-              GestureDetector(
-                onTap: () => toast(context, 'المنشورات قريباً ✨'),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26)),
-                  alignment: Alignment.center,
-                  child: const Text('+ انشر منشور',
-                      style: TextStyle(color: _violet, fontWeight: FontWeight.w900, fontSize: 17)),
-                ),
-              ),
-            ]),
-          ),
-        const SizedBox(height: 50),
-        Icon(Icons.photo_camera_back_rounded, size: 96, color: _violet.withValues(alpha: 0.25)),
-        const SizedBox(height: 14),
-        Text(_isMe ? 'لا يوجد منشور، أنشئ واحداً الآن' : 'لا يوجد منشور',
-            style: const TextStyle(color: _sub, fontSize: 16)),
-        const SizedBox(height: 40),
-      ]);
-
-  Widget _profileTab(Map<String, dynamic> p) {
+  Widget _infoSection(Map<String, dynamic> p) {
     final photos = _plist('photos');
     final tags = _plist('tags');
     final hobbies = ((p['hobbies'] ?? []) as List).cast<String>();
@@ -828,11 +652,148 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _sec('الهوايات'),
         Wrap(spacing: 8, runSpacing: 8, children: [for (final h in hobbies) _chipSoft(h)]),
       ],
-      if (_isMe) ...[
-        const SizedBox(height: 18),
-        _walletCard(),
-        _giftsCard(),
-        const SizedBox(height: 10),
+    ]);
+  }
+
+  void _sheet(Widget child) => showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (_) => SafeArea(
+          child: Padding(padding: const EdgeInsets.all(20), child: SingleChildScrollView(child: child)),
+        ),
+      );
+
+  Widget _statItem(String label, Object v, {VoidCallback? onTap}) => Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Column(children: [
+            Text('$v', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: _ink)),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(color: _sub, fontSize: 13)),
+          ]),
+        ),
+      );
+
+  Widget _statsRow(Map<String, dynamic> p) => Padding(
+        padding: const EdgeInsets.only(top: 14, bottom: 6),
+        child: Row(children: [
+          _statItem('الزوار', p['visits'] ?? 0,
+              onTap: _isMe ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitorsScreen())) : null),
+          _statItem('المتابعون', p['followers'] ?? 0, onTap: () => _openFollows(true)),
+          _statItem('يتابع', p['following'] ?? 0, onTap: () => _openFollows(false)),
+        ]),
+      );
+
+  Widget _summaryCard(Color bg, String label, Widget icon, Widget value, VoidCallback onTap) => Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
+            child: Row(children: [
+              icon,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: _ink)),
+                  const SizedBox(height: 4),
+                  value,
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _summaryCards(Map<String, dynamic> p) {
+    final w = _wallet;
+    final ach = achievements.where((a) => a.test(p)).toList();
+    return Row(children: [
+      _summaryCard(
+        const Color(0xFFEAF3FF),
+        'الجواهر',
+        const GemIcon(size: 26),
+        Text('${w?.gems ?? 0}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _ink)),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen())),
+      ),
+      const SizedBox(width: 10),
+      _summaryCard(
+        const Color(0xFFFFF1E6),
+        'الإنجازات',
+        const Icon(Icons.emoji_events_rounded, size: 26, color: Color(0xFFF59E0B)),
+        Text('${ach.length}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _ink)),
+        () => _sheet(Wrap(spacing: 10, runSpacing: 12, children: [
+          for (final a in achievements) AchBadge(a: a, earned: a.test(p), size: 52),
+        ])),
+      ),
+    ]);
+  }
+
+  Widget _inviteCard() => _lcard(
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          const Icon(Icons.card_giftcard_rounded, color: C.pink),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text('ادعُ أصدقاءك إلى نستأنس', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: C.pink),
+            onPressed: () => _share(_p!),
+            child: const Text('+ دعوة صديق'),
+          ),
+        ]),
+      );
+
+  Widget _gridTile(String label, IconData icon, Color bg, VoidCallback onTap) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
+            child: Icon(icon, size: 28, color: _ink2),
+          ),
+          const SizedBox(height: 6),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink)),
+        ]),
+      );
+
+  Widget _featureGrid(Map<String, dynamic> p) {
+    const soon = 'قريباً';
+    void later() => toast(context, soon);
+    final tiles = <Widget>[
+      _gridTile('VIP', Icons.diamond_rounded, const Color(0xFFFEF3C7),
+          () => _sheet(_vipCard(p))),
+      _gridTile('مستوى اللعبة', Icons.sports_esports_rounded, const Color(0xFFFCE7F3), later),
+      _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later),
+      _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), later),
+      _gridTile('متجر', Icons.storefront_rounded, const Color(0xFFE0F2FE),
+          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()))),
+      _gridTile('كابلز', Icons.favorite_rounded, const Color(0xFFFCE7F3), later),
+      _gridTile('الغرفة المتقدمة', Icons.castle_rounded, const Color(0xFFF3E8FF), later),
+      _gridTile('العائلة', Icons.shield_rounded, const Color(0xFFCCFBF1), later),
+    ];
+    return GridView.count(
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 14,
+      crossAxisSpacing: 8,
+      childAspectRatio: 0.72,
+      children: tiles,
+    );
+  }
+
+  Widget _ownerTiles(Map<String, dynamic> p) => Column(children: [
+        _tile(Icons.settings_rounded, const [Color(0xFF9CA3AF), Color(0xFF6B7280)], 'الإعدادات',
+            'الحساب والخصوصية', () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+          _load();
+        }),
         _tile(Icons.edit_rounded, const [C.violet, Color(0xFFB8233A)], 'تعديل الملف الشخصي',
             'الصور والمعلومات والعلامات', _edit),
         _tile(Icons.flag_rounded, const [Color(0xFFB8233A), C.cyan], 'لوحة التحديات',
@@ -844,43 +805,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               'لوحة المدير', 'إحصائيات وأدوات الإدارة',
               () => Navigator.push(
                   context, MaterialPageRoute(builder: (_) => const AdminScreen()))),
-      ],
-    ]);
-  }
+      ]);
 
   void _openFollows(bool followers) => Navigator.push(
       context,
       MaterialPageRoute(
           builder: (_) => FollowsScreen(userId: widget.userId, followers: followers)));
-
-  Widget _relRow(IconData icon, String label, Object v, VoidCallback? onTap) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: _lcard(
-          onTap: onTap,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Row(children: [
-            Icon(icon, color: _violet),
-            const SizedBox(width: 12),
-            Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            const Spacer(),
-            Text('$v', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-            if (onTap != null) ...[
-              const SizedBox(width: 6),
-              const Icon(Icons.chevron_left_rounded, color: _sub),
-            ],
-          ]),
-        ),
-      );
-
-  Widget _relationTab(Map<String, dynamic> p) => Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Column(children: [
-          _relRow(Icons.people_rounded, 'المتابعون', p['followers'] ?? 0, () => _openFollows(true)),
-          _relRow(Icons.person_add_alt_1_rounded, 'يتابعهم', p['following'] ?? 0, () => _openFollows(false)),
-          _relRow(Icons.visibility_rounded, 'زوار الملف', p['visits'] ?? 0,
-              _isMe ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitorsScreen())) : null),
-        ]),
-      );
 
   Future<void> _share(Map<String, dynamic> p) => Share.share(
       'تعال تابعني على «نستأنس» 🎮\n${p['name']} — @${p['username']} (ID ${p['num']})');
@@ -1002,26 +932,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _header(p),
                         Container(
                           color: Colors.white,
-                          constraints:
-                              BoxConstraints(minHeight: MediaQuery.sizeOf(context).height * 0.5),
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                          child: IconTheme(
-                            data: const IconThemeData(color: _ink),
-                            child: DefaultTextStyle.merge(
-                              style: const TextStyle(color: _ink),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                _tabsRow(),
-                                const SizedBox(height: 6),
-                                switch (_tab) {
-                                  0 => _postsTab(),
-                                  1 => _profileTab(p),
-                                  2 => _honorTab(p),
-                                  _ => _relationTab(p),
-                                },
-                                SizedBox(height: widget.embedded ? 120 : 30),
-                              ]),
-                            ),
-                          ),
+                          padding: EdgeInsets.fromLTRB(16, 0, 16, widget.embedded ? 120 : 30),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            _statsRow(p),
+                            if (_isMe) ...[
+                              const SizedBox(height: 10),
+                              _summaryCards(p),
+                              const SizedBox(height: 12),
+                              _inviteCard(),
+                            ],
+                            const SizedBox(height: 14),
+                            _featureGrid(p),
+                            const SizedBox(height: 14),
+                            if (_isMe) ...[
+                              _ownerTiles(p),
+                              _walletCard(),
+                              _giftsCard(),
+                              const SizedBox(height: 10),
+                            ],
+                            _infoSection(p),
+                          ]),
                         ),
                       ],
                     ),
@@ -1030,5 +960,3 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 }
-
-
