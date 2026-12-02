@@ -311,34 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
 
-  Widget _defaultCover() => Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF1A0F4D), Color(0xFF3B1A8C), Color(0xFF6D2BD9)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Stack(children: [
-          Positioned(
-            top: 30,
-            right: 40,
-            child: Container(
-              width: 130,
-              height: 130,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [
-                  const Color(0xFFB9A7FF).withValues(alpha: 0.9),
-                  const Color(0xFFB8233A).withValues(alpha: 0.25),
-                  Colors.transparent,
-                ]),
-              ),
-            ),
-          ),
-        ]),
-      );
-
+  Widget _defaultCover() => Image.asset('assets/theme/knight_banner.jpg', fit: BoxFit.cover);
   Widget _vipCard(Map<String, dynamic> p) {
     final st = vipState(p);
     final gold = const [Color(0xFFFBBF24), Color(0xFFF97316)];
