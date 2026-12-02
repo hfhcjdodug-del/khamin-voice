@@ -24,6 +24,8 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          # إصدار مثبت: نفس الإصدار الذي أنتج نسخ الهواتف التي تعمل (build-75)
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 

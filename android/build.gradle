@@ -10,15 +10,6 @@ subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
 subprojects {
-    // بعض الإضافات (plugins) القديمة مثبّت فيها compileSdk قديم بشكل داخلي
-    // ويسبب فشل فحص AAR metadata. نفرض نفس compileSdk على كل الوحدات الفرعية.
-    afterEvaluate { proj ->
-        if (proj.hasProperty("android")) {
-            proj.android {
-                compileSdkVersion 37
-            }
-        }
-    }
     project.evaluationDependsOn(":app")
 }
 
