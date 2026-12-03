@@ -119,7 +119,7 @@ class KhaminApp extends StatelessWidget {
           secondary: C.pink,
           surface: Colors.white,
         ),
-        textTheme: GoogleFonts.cairoTextTheme(base.textTheme).apply(bodyColor: C.ink, displayColor: C.ink),
+        textTheme: GoogleFonts.notoSansArabicTextTheme(base.textTheme).apply(bodyColor: C.ink, displayColor: C.ink),
         dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
         bottomSheetTheme: const BottomSheetThemeData(
           backgroundColor: Colors.white,

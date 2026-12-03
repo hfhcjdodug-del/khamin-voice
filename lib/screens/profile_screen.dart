@@ -491,12 +491,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           bottom: 66,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Container(
-              padding: const EdgeInsets.all(3),
+              width: 92,
+              height: 92,
+              padding: const EdgeInsets.all(2.5),
               decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brandGradient),
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                child: Avatar(name: p['name'] as String, url: av.isEmpty ? null : av, size: 76),
+              child: ClipOval(
+                child: av.isEmpty
+                    ? _avatarFallback(p['name'] as String)
+                    : Image.network(av,
+                        fit: BoxFit.cover,
+                        width: 87,
+                        height: 87,
+                        errorBuilder: (_, __, ___) => _avatarFallback(p['name'] as String)),
               ),
             ),
             const SizedBox(height: 8),
@@ -574,6 +580,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Widget _avatarFallback(String name) {
+    final t = name.trim();
+    return Container(
+      color: C.pink,
+      alignment: Alignment.center,
+      child: Text(t.isEmpty ? '?' : t.characters.first,
+          style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: Colors.white)),
+    );
+  }
+
   Widget _sec(String t) => Padding(
         padding: const EdgeInsets.only(top: 18, bottom: 10),
         child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
@@ -622,7 +638,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (photos.isNotEmpty) ...[
-        const SizedBox(height: 10),
+        _sec('المنشورات'),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -788,25 +804,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _ownerTiles(Map<String, dynamic> p) => Column(children: [
-        _tile(Icons.settings_rounded, const [Color(0xFF9CA3AF), Color(0xFF6B7280)], 'الإعدادات',
-            'الحساب والخصوصية', () async {
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
-          _load();
-        }),
-        _tile(Icons.edit_rounded, const [C.violet, Color(0xFFE8326F)], 'تعديل الملف الشخصي',
-            'الصور والمعلومات والعلامات', _edit),
-        _tile(Icons.flag_rounded, const [Color(0xFFE8326F), C.cyan], 'لوحة التحديات',
-            'أكمل المهام اليومية',
-            () => Navigator.push(
-                context, MaterialPageRoute(builder: (_) => ChallengesScreen(profile: p)))),
-        if (_viewerAdmin)
-          _tile(Icons.admin_panel_settings_rounded, const [Color(0xFFFF5C8A), C.orange],
-              'لوحة المدير', 'إحصائيات وأدوات الإدارة',
-              () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const AdminScreen()))),
-      ]);
-
   void _openFollows(bool followers) => Navigator.push(
       context,
       MaterialPageRoute(
@@ -831,12 +828,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (_isMe) ...[
+              item(Icons.edit_rounded, 'تعديل الملف الشخصي', _edit),
               item(Icons.image_rounded, 'تغيير صورة الغلاف', _cover),
+              item(Icons.flag_rounded, 'لوحة التحديات',
+                  () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => ChallengesScreen(profile: p)))),
               item(Icons.settings_rounded, 'الإعدادات', () async {
                 await Navigator.push(
                     context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
                 _load();
               }),
+              if (_viewerAdmin)
+                item(Icons.admin_panel_settings_rounded, 'لوحة المدير',
+                    () => Navigator.push(
+                        context, MaterialPageRoute(builder: (_) => const AdminScreen()))),
             ] else
               item(Icons.sports_esports_rounded, 'تحدّي / مشاهدة فيلم',
                   () => showFriendActions(context, peerId: p['id'] as String, peerName: p['name'] as String)),
@@ -880,21 +885,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _bottomBar(Map<String, dynamic> p) {
     final f = p['is_following'] == true;
+    Widget small(IconData i, String t, VoidCallback onTap) => GestureDetector(
+          onTap: onTap,
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: _soft,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: _line),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(i, size: 20, color: _ink),
+              const SizedBox(width: 6),
+              Text(t, style: const TextStyle(fontSize: 14, color: _ink, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        );
     return Container(
-      padding: EdgeInsets.fromLTRB(6, 10, 6, 8 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.paddingOf(context).bottom),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [BoxShadow(color: Color(0x1A000000), blurRadius: 16, offset: Offset(0, -2))],
+        border: Border(top: BorderSide(color: _line)),
       ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        _bbItem(Icons.ios_share_rounded, const [Color(0xFFFF8A5B), Color(0xFFFF4D8D)], 'مشاركة', () => _share(p)),
-        _bbItem(f ? Icons.check_rounded : Icons.add_rounded, const [Color(0xFFE8326F), Color(0xFFFF3B7F)],
-            f ? 'تتابعه' : 'متابعة', _toggleFollow,
-            big: true),
-        _bbItem(Icons.sports_esports_rounded, const [Color(0xFF60A5FA), Color(0xFF3B82F6)], 'تحدّي',
-            () => showFriendActions(context, peerId: p['id'] as String, peerName: p['name'] as String)),
-        _bbItem(Icons.chat_bubble_rounded, const [Color(0xFFFF6FA8), Color(0xFFFF3D7F)], 'دردشة',
+      child: Row(children: [
+        Expanded(
+          child: GestureDetector(
+            onTap: _toggleFollow,
+            child: Container(
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: f ? null : brandGradient,
+                color: f ? _soft : null,
+                borderRadius: BorderRadius.circular(24),
+                border: f ? Border.all(color: _line) : null,
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(f ? Icons.check_rounded : Icons.add_rounded, size: 20, color: f ? _ink : Colors.white),
+                const SizedBox(width: 6),
+                Text(f ? 'تتابعه' : 'متابعة',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: f ? _ink : Colors.white)),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        small(Icons.chat_bubble_outline_rounded, 'دردشة',
             () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -905,6 +942,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 )),
+        const SizedBox(width: 10),
+        small(Icons.sports_esports_outlined, 'تحدّي',
+            () => showFriendActions(context, peerId: p['id'] as String, peerName: p['name'] as String)),
       ]),
     );
   }
@@ -942,10 +982,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _inviteCard(),
                             ],
                             const SizedBox(height: 14),
-                            _featureGrid(p),
-                            const SizedBox(height: 14),
                             if (_isMe) ...[
-                              _ownerTiles(p),
+                              _featureGrid(p),
+                              const SizedBox(height: 14),
                               _walletCard(),
                               _giftsCard(),
                               const SizedBox(height: 10),

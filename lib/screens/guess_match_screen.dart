@@ -48,6 +48,20 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
     _startVoice();
   }
 
+  String? _startMsg;
+
+  /// اختيار عشوائي ثابت للاعب الذي يبدأ: يعطي نفس النتيجة عند اللاعبين لأنه يُحسب من رقم المباراة
+  String? _pickStarter(Map<String, dynamic> v) {
+    final oppId = '${v['opponent_id'] ?? ''}';
+    if (oppId.isEmpty) return null;
+    final ids = [myId, oppId]..sort();
+    final h = widget.matchId.codeUnits.fold<int>(0, (a, b) => (a * 31 + b) & 0x7fffffff);
+    final starter = ids[h % 2];
+    return starter == myId
+        ? '🎲 أنت تبدأ بأول سؤال'
+        : '🎲 ${v['opponent_name']} يبدأ بأول سؤال';
+  }
+
   Future<void> _refresh() async {
     if (_ended) return;
     try {
@@ -78,10 +92,17 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
         return;
       }
       _pollGifts();
+      final first = _v == null;
       setState(() {
         _v = Map<String, dynamic>.from(r.first as Map);
         _msgs = List<Map<String, dynamic>>.from(m);
+        if (first) _startMsg = _pickStarter(_v!);
       });
+      if (first && _startMsg != null) {
+        Future.delayed(const Duration(seconds: 8), () {
+          if (mounted) setState(() => _startMsg = null);
+        });
+      }
     } catch (_) {}
   }
 
@@ -299,6 +320,20 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
             child: v == null
             ? const Center(child: CircularProgressIndicator(color: C.pink))
             : Column(children: [
+                if (_startMsg != null)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+                    decoration: BoxDecoration(
+                      gradient: brandGradient,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(_startMsg!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Row(children: [
