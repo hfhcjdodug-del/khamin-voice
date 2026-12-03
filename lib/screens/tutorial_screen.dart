@@ -70,7 +70,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('تخطّي', style: TextStyle(color: Colors.white60)),
+              child: const Text('تخطّي', style: TextStyle(color: Color(0xFF6B7280))),
             ),
           ),
           Expanded(
@@ -92,7 +92,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                               child: Image.network(img,
                                   fit: BoxFit.contain,
                                   errorBuilder: (_, __, ___) =>
-                                      const Icon(Icons.image_not_supported_outlined, size: 80, color: Colors.white38)),
+                                      const Icon(Icons.image_not_supported_outlined, size: 80, color: Color(0xFFB0B7C3))),
                             ),
                     ),
                     const SizedBox(height: 18),
@@ -102,7 +102,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                     const SizedBox(height: 8),
                     Text((s['body'] ?? '') as String,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 15, color: Colors.white70, height: 1.5)),
+                        style: const TextStyle(fontSize: 15, color: Color(0xFF6B7280), height: 1.5)),
                     const SizedBox(height: 12),
                   ]),
                 );
@@ -117,7 +117,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                 width: k == _i ? 22 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                    color: k == _i ? C.pink : Colors.white24, borderRadius: BorderRadius.circular(8)),
+                    color: k == _i ? C.pink : Color(0xFFE5E7EB), borderRadius: BorderRadius.circular(8)),
               ),
           ]),
           Padding(

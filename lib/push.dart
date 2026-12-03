@@ -135,9 +135,9 @@ class NoticeListener {
     case 'update':
       return (icon: Icons.system_update_rounded, colors: const [Color(0xFF10B981), Color(0xFF2563EB)], label: 'تحديث');
     case 'alert':
-      return (icon: Icons.warning_amber_rounded, colors: const [Color(0xFFF59E0B), Color(0xFFEF4444)], label: 'تنبيه');
+      return (icon: Icons.warning_amber_rounded, colors: const [Color(0xFFF59E0B), Color(0xFFFF5C8A)], label: 'تنبيه');
     default:
-      return (icon: Icons.campaign_rounded, colors: const [Color(0xFFD7263D), Color(0xFFEC4899)], label: 'إعلان');
+      return (icon: Icons.campaign_rounded, colors: const [Color(0xFFFF3B7F), Color(0xFFEC4899)], label: 'إعلان');
   }
 }
 
@@ -181,7 +181,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: C.pink))
           : _items.isEmpty
-              ? const Center(child: Text('لا توجد إشعارات', style: TextStyle(color: Colors.white60)))
+              ? const Center(child: Text('لا توجد إشعارات', style: TextStyle(color: Color(0xFF6B7280))))
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView.separated(
@@ -199,7 +199,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(18),
-                            color: const Color(0xFF3A1420),
+                            color: Colors.white,
                             border: Border.all(color: st.colors.first.withValues(alpha: 0.6)),
                           ),
                           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -220,7 +220,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                                 if (((r['body'] ?? '') as String).isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 2),
-                                    child: Text(r['body'] as String, style: const TextStyle(color: Colors.white70)),
+                                    child: Text(r['body'] as String, style: const TextStyle(color: Color(0xFF6B7280))),
                                   ),
                                 if (url != null && url.isNotEmpty)
                                   const Padding(

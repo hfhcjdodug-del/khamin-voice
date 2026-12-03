@@ -18,12 +18,12 @@ import 'settings_screen.dart';
 import 'visitors_screen.dart';
 import '../widgets/gem_icon.dart';
 
-const _ink = Color(0xFF2A0C14);
+const _ink = Color(0xFF1F2937);
 const _ink2 = Color(0xFF4A4458);
 const _sub = Color(0xFF9AA0AE);
 const _line = Color(0xFFEDEEF3);
 const _soft = Color(0xFFF7F7FA);
-const _violet = Color(0xFFD7263D);
+const _violet = Color(0xFFFF3B7F);
 
 class ProfileScreen extends StatefulWidget {
   final String userId;
@@ -101,7 +101,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final w = _wallet;
     final rubies = (w?.rubyPts ?? 0) ~/ rubyPtsPer;
     final part = (w?.rubyPts ?? 0) % rubyPtsPer;
-    const red = Color(0xFFEF4444);
+    const red = Color(0xFFFF5C8A);
     Widget conv(String label, int n, bool on) => Expanded(
           child: OutlinedButton(
             onPressed: on && !_converting ? () => _convert(n) : null,
@@ -596,7 +596,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _viewPhoto(String url) => showDialog(
         context: context,
         builder: (c) => Dialog.fullscreen(
-          backgroundColor: Colors.black87,
+          backgroundColor: const Color(0xFF374151),
           child: GestureDetector(
             onTap: () => Navigator.pop(c),
             child: InteractiveViewer(child: Center(child: Image.network(url))),
@@ -794,14 +794,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
           _load();
         }),
-        _tile(Icons.edit_rounded, const [C.violet, Color(0xFFB8233A)], 'تعديل الملف الشخصي',
+        _tile(Icons.edit_rounded, const [C.violet, Color(0xFFE8326F)], 'تعديل الملف الشخصي',
             'الصور والمعلومات والعلامات', _edit),
-        _tile(Icons.flag_rounded, const [Color(0xFFB8233A), C.cyan], 'لوحة التحديات',
+        _tile(Icons.flag_rounded, const [Color(0xFFE8326F), C.cyan], 'لوحة التحديات',
             'أكمل المهام اليومية',
             () => Navigator.push(
                 context, MaterialPageRoute(builder: (_) => ChallengesScreen(profile: p)))),
         if (_viewerAdmin)
-          _tile(Icons.admin_panel_settings_rounded, const [Color(0xFFEF4444), C.orange],
+          _tile(Icons.admin_panel_settings_rounded, const [Color(0xFFFF5C8A), C.orange],
               'لوحة المدير', 'إحصائيات وأدوات الإدارة',
               () => Navigator.push(
                   context, MaterialPageRoute(builder: (_) => const AdminScreen()))),
@@ -889,7 +889,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         _bbItem(Icons.ios_share_rounded, const [Color(0xFFFF8A5B), Color(0xFFFF4D8D)], 'مشاركة', () => _share(p)),
-        _bbItem(f ? Icons.check_rounded : Icons.add_rounded, const [Color(0xFFB8233A), Color(0xFFD7263D)],
+        _bbItem(f ? Icons.check_rounded : Icons.add_rounded, const [Color(0xFFE8326F), Color(0xFFFF3B7F)],
             f ? 'تتابعه' : 'متابعة', _toggleFollow,
             big: true),
         _bbItem(Icons.sports_esports_rounded, const [Color(0xFF60A5FA), Color(0xFF3B82F6)], 'تحدّي',

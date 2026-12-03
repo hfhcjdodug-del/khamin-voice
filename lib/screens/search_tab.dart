@@ -88,7 +88,7 @@ class _SearchTabState extends State<SearchTab> {
                 ? const Center(child: CircularProgressIndicator(color: C.pink))
                 : _res.isEmpty
                     ? const Center(
-                        child: Text('لا توجد نتائج', style: TextStyle(color: Colors.white60)))
+                        child: Text('لا توجد نتائج', style: TextStyle(color: Color(0xFF6B7280))))
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                         itemCount: _res.length,
@@ -119,7 +119,7 @@ class _SearchTabState extends State<SearchTab> {
                                               fontWeight: FontWeight.w800, fontSize: 16)),
                                       Text('@${u['username']} · ID ${u['num']}',
                                           style: const TextStyle(
-                                              color: Colors.white60, fontSize: 12)),
+                                              color: Color(0xFF6B7280), fontSize: 12)),
                                     ]),
                               ),
                               GradButton(

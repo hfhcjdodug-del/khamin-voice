@@ -119,7 +119,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     color: mine ? null : C.glass,
                     borderRadius: BorderRadius.circular(18),
                   ),
-                  child: Text(m['body'] as String, style: const TextStyle(fontSize: 15)),
+                  child: Text(m['body'] as String,
+                      style: TextStyle(fontSize: 15, color: mine ? Colors.white : C.ink)),
                 ),
               );
             },
@@ -141,7 +142,7 @@ class _ChatScreenState extends State<ChatScreen> {
               const SizedBox(width: 8),
               Container(
                 decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
-                child: IconButton(onPressed: _send, icon: const Icon(Icons.send_rounded)),
+                child: IconButton(onPressed: _send, icon: const Icon(Icons.send_rounded, color: Colors.white)),
               ),
             ]),
           ),

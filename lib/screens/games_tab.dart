@@ -32,7 +32,7 @@ const _games = [
     'خمّن الشخصية',
     'اعرف شخصيتك بأسئلة نعم/لا',
     Icons.face_retouching_natural_rounded,
-    [Color(0xFFB8233A), Color(0xFFFF4D8D)],
+    [Color(0xFFE8326F), Color(0xFFFF4D8D)],
     ['لاعبان', 'صوت'],
     ready: true,
   ),
@@ -238,9 +238,9 @@ class _GamesTabState extends State<GamesTab> {
                   SizedBox(width: 10),
                   Expanded(
                     child: Text('مكافآت مجانية: هدية يومية + عجلة الحظ + مهام',
-                        style: TextStyle(fontWeight: FontWeight.w900)),
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
                   ),
-                  Icon(Icons.chevron_left_rounded),
+                  Icon(Icons.chevron_left_rounded, color: Colors.white),
                 ]),
               ),
             ),
@@ -261,7 +261,7 @@ class _GamesTabState extends State<GamesTab> {
                       Text('${inv['from_name']} يتحداك!',
                           style: const TextStyle(fontWeight: FontWeight.w800)),
                       Text('خمّن الشخصية · ${inv['category_name']}',
-                          style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                          style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                     ]),
                   ),
                   IconButton(
@@ -362,11 +362,11 @@ class _GameCard extends StatelessWidget {
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(g.title,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
                 Text(g.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    style: const TextStyle(color: Colors.white, fontSize: 11)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 6, children: [
                   for (final t in g.tags)
@@ -376,7 +376,7 @@ class _GameCard extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(t, style: const TextStyle(fontSize: 10)),
+                      child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 10)),
                     ),
                 ]),
               ]),
@@ -384,16 +384,16 @@ class _GameCard extends StatelessWidget {
           ),
           if (!g.ready)
             Container(
-              color: Colors.black.withValues(alpha: 0.45),
+              color: Colors.transparent,
               alignment: Alignment.center,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.black54,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white38),
+                  border: Border.all(color: C.line),
                 ),
-                child: const Text('قريباً', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: const Text('قريباً', style: TextStyle(color: C.ink, fontWeight: FontWeight.w800)),
               ),
             ),
         ]),
@@ -443,7 +443,7 @@ class _RoundsChipState extends State<_RoundsChip> {
       child: Container(
         margin: const EdgeInsetsDirectional.only(end: 4),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(14)),
         child: Text(_text!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
       ),
     );

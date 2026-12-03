@@ -135,7 +135,7 @@ class _GuessLobbyScreenState extends State<GuessLobbyScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
-                      color: const Color(0xFF3A1420),
+                      color: Colors.white,
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
                       Text('كيف تلعب؟',
@@ -144,7 +144,7 @@ class _GuessLobbyScreenState extends State<GuessLobbyScreen> {
                       Text(
                         'ترى شخصية خصمك ولا ترى شخصيتك، وهو كذلك. اسألا بعضكما أسئلة (نعم/لا) بالصوت أو الكتابة '
                         'لتعرف كل واحد منكما شخصيته. من يعرف أولاً يفوز!',
-                        style: TextStyle(color: Colors.white70, height: 1.7),
+                        style: TextStyle(color: Color(0xFF6B7280), height: 1.7),
                       ),
                     ]),
                   ),
@@ -180,7 +180,7 @@ class _GuessLobbyScreenState extends State<GuessLobbyScreen> {
   }
 }
 
-const _gold = Color(0xFFE8CB8D);
+const _gold = Color(0xFFC9A24B);
 
 /// أغلفة الفئات المضمّنة داخل التطبيق (تعمل بدون نت). نطابق الفئة بالاسم.
 String? bundledCoverFor(String name) {
@@ -213,7 +213,7 @@ class _CatTile extends StatelessWidget {
               colors: [Color(0xFFF3D9A0), Color(0xFF8A6A2E), Color(0xFFE6C07A)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 10, offset: const Offset(0, 4))],
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 4))],
         ),
         child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
@@ -332,7 +332,7 @@ class _QueueScreenState extends State<_QueueScreen> {
           const Text('نبحث عن لاعب...',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _gold)),
           const SizedBox(height: 8),
-          const Text('اترك الشاشة مفتوحة', style: TextStyle(color: Colors.white60, fontSize: 15)),
+          const Text('اترك الشاشة مفتوحة', style: TextStyle(color: Color(0xFF6B7280), fontSize: 15)),
           const SizedBox(height: 34),
           GestureDetector(
             onTap: () => Navigator.pop(context),
@@ -349,7 +349,7 @@ class _QueueScreenState extends State<_QueueScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(38),
                   gradient: const LinearGradient(
-                      colors: [Color(0xFFD7263D), Color(0xFF8E1B2C)],
+                      colors: [Color(0xFFFF3B7F), Color(0xFFD6336C)],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter),
                 ),
@@ -411,11 +411,11 @@ class _SearchOrbState extends State<_SearchOrb> with SingleTickerProviderStateMi
               height: 150,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [Color(0xFF5B2AA8), Color(0xFF1B0B45)]),
+                gradient: RadialGradient(colors: [Color(0xFFFF8FB1), Color(0xFFFF3B7F)]),
               ),
               child: Transform.scale(
                 scale: 0.94 + 0.06 * pulse,
-                child: const Icon(Icons.theater_comedy_rounded, size: 84, color: Color(0xFFE2D1FF)),
+                child: const Icon(Icons.theater_comedy_rounded, size: 84, color: Colors.white),
               ),
             ),
           ]);
@@ -511,7 +511,7 @@ class _FriendPickScreenState extends State<_FriendPickScreen> {
                     padding: EdgeInsets.all(32),
                     child: Text('لا تتابع أحداً بعد.\nابحث عن أصدقائك وتابعهم من تبويب «بحث».',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white60, height: 1.7)),
+                        style: TextStyle(color: Color(0xFF6B7280), height: 1.7)),
                   ),
                 )
               : ListView.separated(
@@ -596,7 +596,7 @@ class InviteWaitState extends State<InviteWait> {
           Text('بانتظار ${widget.name}...',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          const Text('يظهر له التحدي في تبويب «ألعاب»', style: TextStyle(color: Colors.white60)),
+          const Text('يظهر له التحدي في تبويب «ألعاب»', style: TextStyle(color: Color(0xFF6B7280))),
           const SizedBox(height: 28),
           GradButton(label: 'إلغاء', outlined: true, dense: true, onPressed: () => Navigator.pop(context)),
         ]),

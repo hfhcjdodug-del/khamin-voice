@@ -21,10 +21,10 @@ class SettingsScreen extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
               if (sub != null)
-                Text(sub, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                Text(sub, style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
             ]),
           ),
-          if (onTap != null) const Icon(Icons.chevron_left_rounded, color: Colors.white38),
+          if (onTap != null) const Icon(Icons.chevron_left_rounded, color: Color(0xFFB0B7C3)),
         ]),
       ),
     );

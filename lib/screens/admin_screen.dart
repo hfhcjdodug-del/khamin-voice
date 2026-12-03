@@ -164,7 +164,7 @@ class _StatsTabState extends State<_StatsTab> {
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(it.$3, color: it.$4),
                 Text('${it.$2}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-                Text(it.$1, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                Text(it.$1, style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
               ]),
             ),
         ],
@@ -347,7 +347,7 @@ class _CategoriesTabState extends State<_CategoriesTab> {
                           Text(_mixedName,
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                           const Text('قسم ثابت (كل الصور)',
-                              style: TextStyle(color: Colors.white54, fontSize: 12)),
+                              style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                         ]),
                       ),
                       PopupMenuButton<String>(
@@ -514,7 +514,7 @@ class _CategoryImagesScreenState extends State<_CategoryImagesScreen> {
                     padding: EdgeInsets.all(32),
                     child: Text('لا توجد صور بعد.\nأضف صور شخصيات (حتى 10 أو أكثر دفعة واحدة).\nتحتاج صورتين على الأقل ليعمل اللعب.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white60, height: 1.7)),
+                        style: TextStyle(color: Color(0xFF6B7280), height: 1.7)),
                   ),
                 )
               : GridView.builder(
@@ -682,10 +682,10 @@ class _GamesAdminTabState extends State<_GamesAdminTab> {
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 Row(children: [
                   Icon(hasMusic ? Icons.music_note_rounded : Icons.music_off_rounded,
-                      size: 14, color: hasMusic ? C.green : Colors.white38),
+                      size: 14, color: hasMusic ? C.green : Color(0xFFB0B7C3)),
                   const SizedBox(width: 4),
                   Text(hasMusic ? 'فيها أغنية' : 'بدون أغنية',
-                      style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                      style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                 ]),
               ]),
             ),
@@ -817,7 +817,7 @@ class _NoticesAdminTabState extends State<_NoticesAdminTab> {
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
       const SizedBox(height: 4),
       const Text('يظهر كشريط لمن هو داخل التطبيق، وكإشعار نظام لمن هو خارجه.',
-          style: TextStyle(color: Colors.white60, fontSize: 12)),
+          style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
       const SizedBox(height: 14),
       Wrap(spacing: 8, children: [
         for (final k in const [('info', 'إعلان'), ('update', 'تحديث'), ('alert', 'تنبيه')])
@@ -948,9 +948,9 @@ class _UsersAdminTabState extends State<_UsersAdminTab> {
             Text(u['name'] as String, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
             Text('@${u['username']} · ID ${u['num']}',
                 textDirection: TextDirection.ltr,
-                style: const TextStyle(color: Colors.white60)),
+                style: const TextStyle(color: Color(0xFF6B7280))),
             const SizedBox(height: 6),
-            Text('النقاط: ${u['xp']}', style: const TextStyle(color: Colors.white70)),
+            Text('النقاط: ${u['xp']}', style: const TextStyle(color: Color(0xFF6B7280))),
           ]),
         ),
         const SizedBox(height: 12),
@@ -961,7 +961,7 @@ class _UsersAdminTabState extends State<_UsersAdminTab> {
         ),
         const SizedBox(height: 12),
         GradButton(label: 'تطبيق المستوى', icon: Icons.trending_up_rounded, onPressed: _setLevel),
-        const Divider(height: 32, color: Colors.white12),
+        const Divider(height: 32, color: Color(0xFFE5E7EB)),
         TextField(
           controller: _gem,
           keyboardType: const TextInputType.numberWithOptions(signed: true),
@@ -1077,14 +1077,14 @@ class _PaymentsAdminTabState extends State<_PaymentsAdminTab> {
             decoration: const InputDecoration(labelText: 'سعر نسخة بدون إعلانات (دينار)')),
         const SizedBox(height: 10),
         GradButton(label: 'حفظ', dense: true, onPressed: _saveSettings),
-        const Divider(height: 32, color: Colors.white12),
+        const Divider(height: 32, color: Color(0xFFE5E7EB)),
         Text('طلبات الشحن قيد المراجعة (${_pending.length})',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         if (_pending.isEmpty)
           const Padding(
             padding: EdgeInsets.all(20),
-            child: Center(child: Text('لا توجد طلبات', style: TextStyle(color: Colors.white54))),
+            child: Center(child: Text('لا توجد طلبات', style: TextStyle(color: Color(0xFF6B7280)))),
           ),
         for (final t in _pending)
           Padding(
@@ -1100,7 +1100,7 @@ class _PaymentsAdminTabState extends State<_PaymentsAdminTab> {
                         : 'نسخة بدون إعلانات — ${t['price_iqd']} د.ع',
                     style: const TextStyle(color: Color(0xFFFDE68A))),
                 Text('${t['method'] == 'asiacell' ? 'آسياسيل' : 'أثير'} · رقم العملية: ${t['ref']}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                    style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13)),
                 const SizedBox(height: 8),
                 Row(children: [
                   Expanded(
@@ -1240,7 +1240,7 @@ class _MissionsAdminTabState extends State<_MissionsAdminTab> {
     if (_loading) return const Center(child: CircularProgressIndicator(color: C.pink));
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('تختار التطبيق 3 مهام من الفعّالة كل يوم (بتوقيت بغداد) تتبدّل تلقائياً. أضف أكثر من 3 ليتنوّع اليوم.',
-          style: TextStyle(color: Colors.white60, fontSize: 12)),
+          style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
       const SizedBox(height: 10),
       GradButton(label: 'إضافة مهمة', icon: Icons.add_rounded, dense: true, onPressed: () => _edit()),
       const SizedBox(height: 12),
@@ -1254,7 +1254,7 @@ class _MissionsAdminTabState extends State<_MissionsAdminTab> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(m['title'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
                   Text('${_missionKinds[m['kind']] ?? m['kind']} · المطلوب ${m['target']} · المكافأة ${m['reward']} 💎',
-                      style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                      style: const TextStyle(color: Color(0xFF6B7280), fontSize: 11)),
                 ]),
               ),
               Switch(value: m['active'] == true, onChanged: (v) => _toggle(m, v)),
@@ -1432,7 +1432,7 @@ class _BadgesAdminTabState extends State<_BadgesAdminTab> {
           LevelBadge(level: level, size: 110),
           const SizedBox(height: 8),
           Text('يحتاج ${50 * (level - 1) * (level - 1)} نقطة',
-              style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
         ]),
         actions: [
           if (custom)
@@ -1496,7 +1496,7 @@ class _BadgesAdminTabState extends State<_BadgesAdminTab> {
         ),
         const SizedBox(height: 6),
         const Text('اضغط على أي مستوى لتغيير شكله. المستوى L يحتاج 50×(L-1)² نقطة.',
-            style: TextStyle(fontSize: 12, color: Colors.white60)),
+            style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
         const SizedBox(height: 10),
         GridView.count(
           crossAxisCount: 5,
@@ -1511,7 +1511,7 @@ class _BadgesAdminTabState extends State<_BadgesAdminTab> {
                 child: Column(children: [
                   Expanded(child: LevelBadge(level: l, size: 52)),
                   Text('$l${BadgeStore.levelUrls.containsKey(l) ? ' ✎' : ''}',
-                      style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
                 ]),
               ),
           ],
@@ -1646,7 +1646,7 @@ class _TutorialAdminTabState extends State<_TutorialAdminTab> {
     if (_loading) return const Center(child: CircularProgressIndicator(color: C.pink));
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('تظهر هذه الشرائح للمستخدم عند أول دخول، وبزر «؟» في صفحة الألعاب.',
-          style: TextStyle(color: Colors.white60)),
+          style: TextStyle(color: Color(0xFF6B7280))),
       const SizedBox(height: 10),
       GradButton(label: 'إضافة شريحة', icon: Icons.add_rounded, onPressed: _add),
       const SizedBox(height: 12),
@@ -1662,7 +1662,7 @@ class _TutorialAdminTabState extends State<_TutorialAdminTab> {
                   child: Container(
                     width: 72,
                     height: 72,
-                    color: Colors.white10,
+                    color: Color(0xFFF3F4F6),
                     child: _busy == _items[i]['id']
                         ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                         : ((_items[i]['image_url'] ?? '') as String).isEmpty
@@ -1678,7 +1678,7 @@ class _TutorialAdminTabState extends State<_TutorialAdminTab> {
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
                   Text((_items[i]['body'] ?? '') as String,
-                      maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                      maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                 ]),
               ),
               Column(children: [
@@ -1688,7 +1688,7 @@ class _TutorialAdminTabState extends State<_TutorialAdminTab> {
                 ]),
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.edit_rounded, size: 20), onPressed: () => _edit(_items[i])),
-                  IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.redAccent), onPressed: () => _delete(_items[i])),
+                  IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Color(0xFFFF3B7F)), onPressed: () => _delete(_items[i])),
                 ]),
               ]),
             ]),
@@ -1863,13 +1863,13 @@ class _LoginMediaTabState extends State<_LoginMediaTab> {
       const Text(
         'يظهر بتمويه خفيف خلف أزرار الدخول، بدون صوت ويعيد نفسه.\n'
         'الحد الأقصى $_maxMb ميغا. الأفضل: عمودي (9:16)، 720p، من 8 إلى 15 ثانية، صيغة MP4.',
-        style: TextStyle(color: Colors.white60, height: 1.6),
+        style: TextStyle(color: Color(0xFF6B7280), height: 1.6),
       ),
       const SizedBox(height: 14),
       GlassCard(
         child: Row(children: [
           Icon(_url.isEmpty ? Icons.videocam_off_rounded : Icons.videocam_rounded,
-              color: _url.isEmpty ? Colors.white38 : C.pink),
+              color: _url.isEmpty ? Color(0xFFB0B7C3) : C.pink),
           const SizedBox(width: 10),
           Expanded(child: Text(_url.isEmpty ? 'لا يوجد فيديو (تظهر خلفية بنفسجية)' : 'يوجد فيديو مرفوع',
               style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -1989,7 +1989,7 @@ class _GiftsAdminTabState extends State<_GiftsAdminTab> {
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
         const Text(
             'هذه هدايا المنافسة (تظهر بزر 🎁). ارفع ملف SVGA جديد أو احذف أي هدية لا تناسبك. الياقوت: كل 20 ماسة مستلمة = ياقوتة.',
-            style: TextStyle(color: Colors.white60, fontSize: 12)),
+            style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
         const SizedBox(height: 8),
         for (final g in _items)
           Card(
@@ -2043,7 +2043,7 @@ class _GiftsAdminTabState extends State<_GiftsAdminTab> {
                   const PopupMenuItem(value: 'emoji', child: Text('تعديل الإيموجي')),
                   const PopupMenuItem(value: 'svga', child: Text('رفع ملف SVGA')),
                   PopupMenuItem(value: 'active', child: Text(g['active'] == true ? 'إخفاء' : 'إظهار')),
-                  const PopupMenuItem(value: 'del', child: Text('حذف', style: TextStyle(color: Colors.redAccent))),
+                  const PopupMenuItem(value: 'del', child: Text('حذف', style: TextStyle(color: Color(0xFFFF3B7F)))),
                 ],
               ),
             ),

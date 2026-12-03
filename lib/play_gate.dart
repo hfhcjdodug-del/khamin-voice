@@ -118,7 +118,7 @@ class _PlayGateState extends State<_PlayGate> {
           onPressed: _busy ? null : () => _buy(kind, price),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            side: BorderSide(color: _gems >= price ? C.pink : Colors.white24),
+            side: BorderSide(color: _gems >= price ? C.pink : Color(0xFFE5E7EB)),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -137,7 +137,7 @@ class _PlayGateState extends State<_PlayGate> {
     return Container(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
       decoration: const BoxDecoration(
-        color: Color(0xFF1B1140),
+        color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SingleChildScrollView(
@@ -146,7 +146,7 @@ class _PlayGateState extends State<_PlayGate> {
               textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
           Text('تتجدد ${_n('free_total')} جولات مجانية كل يوم. أو تابع الآن:',
-              textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60)),
+              textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6B7280))),
           const SizedBox(height: 16),
           if (adRounds > 0)
             GradButton(
@@ -156,11 +156,11 @@ class _PlayGateState extends State<_PlayGate> {
             ),
           const SizedBox(height: 18),
           Row(children: [
-            const Expanded(child: Divider(color: Colors.white24)),
+            const Expanded(child: Divider(color: Color(0xFFE5E7EB))),
             const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 10),
-                child: Text('أو العب بلا حدود', style: TextStyle(color: Colors.white70))),
-            const Expanded(child: Divider(color: Colors.white24)),
+                child: Text('أو العب بلا حدود', style: TextStyle(color: Color(0xFF6B7280)))),
+            const Expanded(child: Divider(color: Color(0xFFE5E7EB))),
           ]),
           const SizedBox(height: 12),
           Row(children: [
@@ -170,7 +170,7 @@ class _PlayGateState extends State<_PlayGate> {
           ]),
           const SizedBox(height: 14),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Text('رصيدك: ', style: TextStyle(color: Colors.white60)),
+            const Text('رصيدك: ', style: TextStyle(color: Color(0xFF6B7280))),
             GemAmount(_gems, size: 16),
           ]),
           if (adGems > 0) ...[

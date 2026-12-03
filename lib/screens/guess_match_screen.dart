@@ -248,7 +248,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, height: 1.2, color: Colors.white70, fontWeight: FontWeight.w700)),
+                style: const TextStyle(fontSize: 12, height: 1.2, color: C.inkSoft, fontWeight: FontWeight.w700)),
           ),
         ),
         const SizedBox(height: 6),
@@ -380,8 +380,8 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                         _connected ? _toggleSpeaker : null),
                   ]),
                 ),
-                if (!kb) Text(_voiceNote, style: const TextStyle(fontSize: 11, color: Colors.white54)),
-                const Divider(color: Colors.white12),
+                if (!kb) Text(_voiceNote, style: const TextStyle(fontSize: 11, color: C.inkSoft)),
+                const Divider(color: C.line),
                 Expanded(
                   child: ListView.builder(
                     reverse: true,
@@ -401,7 +401,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                             color: mine ? null : C.glass,
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: Text(m['body'] as String),
+                          child: Text(m['body'] as String, style: TextStyle(color: mine ? Colors.white : C.ink)),
                         ),
                       );
                     },
@@ -424,7 +424,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                       const SizedBox(width: 8),
                       Container(
                         decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
-                        child: IconButton(onPressed: _send, icon: const Icon(Icons.send_rounded)),
+                        child: IconButton(onPressed: _send, icon: const Icon(Icons.send_rounded, color: Colors.white)),
                       ),
                     ]),
                   ),
@@ -440,9 +440,9 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   Widget _round(IconData i, bool on, VoidCallback? onTap) => IconButton.filled(
         onPressed: onTap,
         style: IconButton.styleFrom(
-          backgroundColor: on ? C.green : const Color(0x33FFFFFF),
-          foregroundColor: on ? Colors.black : Colors.white,
-          disabledBackgroundColor: const Color(0x14FFFFFF),
+          backgroundColor: on ? C.green : C.glass,
+          foregroundColor: on ? Colors.white : C.ink,
+          disabledBackgroundColor: const Color(0xFFF3F4F6),
         ),
         icon: Icon(i),
       );

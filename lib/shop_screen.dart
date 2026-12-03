@@ -61,15 +61,15 @@ class _AdsPromoState extends State<AdsPromo> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF3B0764), Color(0xFFBE185D)]),
+          gradient: const LinearGradient(colors: [Color(0xFFFF3B7F), Color(0xFFFF8FB1)]),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(children: [
-          const Icon(Icons.block_rounded, color: Color(0xFFFDE68A)),
+          const Icon(Icons.block_rounded, color: Color(0xFFF59E0B)),
           const SizedBox(width: 10),
           const Expanded(
             child: Text('هل تريد التخلص من الإعلانات؟',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
           ),
           GestureDetector(
             onTap: () async {
@@ -83,11 +83,11 @@ class _AdsPromoState extends State<AdsPromo> {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: const [
-                Icon(Icons.diamond_rounded, size: 16, color: Color(0xFFBE185D)),
+                Icon(Icons.diamond_rounded, size: 16, color: Color(0xFFE0407F)),
                 SizedBox(width: 4),
                 Text('شحن',
                     style: TextStyle(
-                        color: Color(0xFFBE185D), fontWeight: FontWeight.w900, fontSize: 13)),
+                        color: Color(0xFFE0407F), fontWeight: FontWeight.w900, fontSize: 13)),
               ]),
             ),
           ),
@@ -189,7 +189,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 4),
                 Text('المبلغ: ${_fmt(price)} دينار',
-                    style: const TextStyle(color: Color(0xFFFDE68A), fontWeight: FontWeight.w800)),
+                    style: const TextStyle(color: Color(0xFFF59E0B), fontWeight: FontWeight.w800)),
                 const SizedBox(height: 14),
                 Wrap(spacing: 8, children: [
                   ChoiceChip(
@@ -204,7 +204,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 const SizedBox(height: 12),
                 if (number.isEmpty)
                   const Text('لم يحدد المدير رقم الدفع لهذه الطريقة بعد.',
-                      style: TextStyle(color: Color(0xFFFF8A8A)))
+                      style: TextStyle(color: Color(0xFFFF5C8A)))
                 else
                   GlassCard(
                     onTap: () {
@@ -219,13 +219,13 @@ class _ShopScreenState extends State<ShopScreen> {
                             textDirection: TextDirection.ltr,
                             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                       ),
-                      const Text('رقم التحويل', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                      const Text('رقم التحويل', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                     ]),
                   ),
                 const SizedBox(height: 10),
                 const Text(
                     '١) حوّل المبلغ إلى الرقم أعلاه.\n٢) اكتب رقم العملية أو آخر 4 أرقام من رقمك الذي حوّلت منه.\n٣) اضغط إرسال، وتتم الموافقة بعد أن يتحقق المدير من التحويل.',
-                    style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 13)),
+                    style: TextStyle(color: Color(0xFF6B7280), height: 1.6, fontSize: 13)),
                 const SizedBox(height: 10),
                 TextField(
                   controller: ref,
@@ -307,12 +307,10 @@ class _ShopScreenState extends State<ShopScreen> {
           kind: 'gems', pkgId: p['id'] as String, title: '$gems جوهرة', price: price),
       child: Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              colors: [Color(0xFF1E1B4B), Color(0xFF8E1B2C)],
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: C.glassBorder),
+          border: Border.all(color: C.line),
+          boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 3))],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           const GemIcon(size: 34),
@@ -323,7 +321,7 @@ class _ShopScreenState extends State<ShopScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(gradient: brandGradient, borderRadius: BorderRadius.circular(12)),
             child: Text('${_fmt(price)} د.ع',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
           ),
         ]),
       ),
@@ -334,7 +332,6 @@ class _ShopScreenState extends State<ShopScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final lv = levelOf(_xp);
     return Scaffold(
       appBar: AppBar(title: const Text('متجر الشحن', style: TextStyle(fontWeight: FontWeight.w800))),
       body: _loading
@@ -345,7 +342,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF1E40AF), Color(0xFF6D28D9)]),
+                    gradient: const LinearGradient(colors: [Color(0xFFFF3B7F), Color(0xFFFF8FB1)]),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(children: [
@@ -355,7 +352,7 @@ class _ShopScreenState extends State<ShopScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Text('رصيدك', style: TextStyle(color: Colors.white70)),
                         Text('${_fmt(_gems)} جوهرة',
-                            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                            style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900)),
                       ]),
                     ),
                   ]),
@@ -377,39 +374,19 @@ class _ShopScreenState extends State<ShopScreen> {
                       : () => _payFlow(
                           kind: 'ads_free', title: 'نسخة بدون إعلانات', price: _adsPrice),
                   child: Row(children: [
-                    const Icon(Icons.block_rounded, color: Color(0xFFFDE68A), size: 30),
+                    const Icon(Icons.block_rounded, color: Color(0xFFF59E0B), size: 30),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Text('نسخة بدون إعلانات',
                             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         Text(_adsFree ? 'مفعّلة على حسابك ✓' : 'دفعة واحدة، تبقى دائمة',
-                            style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                            style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                       ]),
                     ),
                     if (!_adsFree)
                       Text('${_fmt(_adsPrice)} د.ع',
-                          style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFFDE68A))),
-                  ]),
-                ),
-                _section('اشترِ مستوى بالجواهر'),
-                GlassCard(
-                  child: Row(children: [
-                    LevelBadge(level: lv, size: 52),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('مستواك $lv',
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                        Text('المستوى التالي: $_nextCost جوهرة',
-                            style: const TextStyle(color: Colors.white60, fontSize: 12)),
-                      ]),
-                    ),
-                    GradButton(
-                      label: 'شراء',
-                      dense: true,
-                      onPressed: _nextCost > 0 && _gems >= _nextCost ? _buyLevel : null,
-                    ),
+                          style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFF59E0B))),
                   ]),
                 ),
                 if (_reqs.isNotEmpty) ...[
@@ -428,7 +405,7 @@ class _ShopScreenState extends State<ShopScreen> {
                                       : Icons.hourglass_top_rounded),
                               color: r['status'] == 'approved'
                                   ? C.green
-                                  : (r['status'] == 'rejected' ? const Color(0xFFFF6B6B) : C.orange)),
+                                  : (r['status'] == 'rejected' ? const Color(0xFFFF5C8A) : C.orange)),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -438,7 +415,7 @@ class _ShopScreenState extends State<ShopScreen> {
                                 style: const TextStyle(fontWeight: FontWeight.w700)),
                           ),
                           Text(_statusText(r['status'] as String),
-                              style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                              style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                         ]),
                       ),
                     ),

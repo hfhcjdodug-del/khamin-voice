@@ -137,7 +137,7 @@ Future<void> showGiftSheet(BuildContext context, String matchId) async {
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: const Color(0xFF1A1226),
+    backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (c) => StatefulBuilder(builder: (c, set) {
       bool busy = false;
@@ -184,7 +184,7 @@ Future<void> showGiftSheet(BuildContext context, String matchId) async {
                       },
                       child: Container(
                         decoration: BoxDecoration(
-                            color: C.glass, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12)),
+                            color: C.glass, borderRadius: BorderRadius.circular(14), border: Border.all(color: Color(0xFFE5E7EB))),
                         padding: const EdgeInsets.all(6),
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           Expanded(

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../level.dart';
 import '../main.dart';
 import '../theme.dart';
 import 'profile_screen.dart';
@@ -70,7 +69,7 @@ class _FollowsScreenState extends State<FollowsScreen> {
               : _items.isEmpty
                   ? Center(
                       child: Text(widget.followers ? 'لا يوجد متابعون بعد' : 'لا يتابع أحداً بعد',
-                          style: const TextStyle(color: Colors.white60)))
+                          style: const TextStyle(color: Color(0xFF6B7280))))
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.builder(
@@ -79,7 +78,6 @@ class _FollowsScreenState extends State<FollowsScreen> {
                         itemBuilder: (_, i) {
                           final u = _items[i];
                           final id = u['id'] as String;
-                          final lv = levelOf((u['xp'] as num?)?.toInt() ?? 0);
                           return ListTile(
                             contentPadding: EdgeInsets.zero,
                             onTap: () => Navigator.push(context,
@@ -100,13 +98,11 @@ class _FollowsScreenState extends State<FollowsScreen> {
                                 const Icon(Icons.verified_rounded,
                                     color: Color(0xFF4DA3FF), size: 16),
                               ],
-                              const SizedBox(width: 6),
-                              LevelBadge(level: lv, size: 22),
                             ]),
                             subtitle: Text('@${u['username']}',
                                 textDirection: TextDirection.ltr,
                                 textAlign: TextAlign.start,
-                                style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                                style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                             trailing: id == myId
                                 ? null
                                 : OutlinedButton(

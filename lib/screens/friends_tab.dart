@@ -78,7 +78,7 @@ class _FollowingListState extends State<_FollowingList> {
           padding: EdgeInsets.all(32),
           child: Text('لا تتابع أحداً بعد.\nابحث عن أصدقائك من تبويب «بحث».',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white60, height: 1.7)),
+              style: TextStyle(color: Color(0xFF6B7280), height: 1.7)),
         ),
       );
     }
@@ -101,10 +101,10 @@ class _FollowingListState extends State<_FollowingList> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(u['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
                   Text('@${u['username']}',
-                      style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                      style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                 ]),
               ),
-              const Icon(Icons.chevron_left_rounded, color: Colors.white38),
+              const Icon(Icons.chevron_left_rounded, color: Color(0xFFB0B7C3)),
             ]),
           );
         },

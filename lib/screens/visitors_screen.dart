@@ -84,7 +84,7 @@ class _VisListState extends State<_VisList> {
         child: Padding(
           padding: EdgeInsets.all(32),
           child: Text('لا يوجد أحد هنا بعد',
-              style: TextStyle(color: Colors.white60, fontSize: 16)),
+              style: TextStyle(color: Color(0xFF6B7280), fontSize: 16)),
         ),
       );
     }
@@ -120,7 +120,7 @@ class _VisListState extends State<_VisList> {
                       ),
                   ]),
                   Text('${timeAgo(DateTime.parse(u['last_at'] as String))} · @${u['username']}',
-                      style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                      style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                 ]),
               ),
               GradButton(

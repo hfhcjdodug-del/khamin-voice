@@ -60,14 +60,14 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              Text(sub, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+              Text(sub, style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
                 child: LinearProgressIndicator(
                   value: (cur / goal).clamp(0.0, 1.0),
                   minHeight: 6,
-                  backgroundColor: Colors.white12,
+                  backgroundColor: Color(0xFFE5E7EB),
                   valueColor: AlwaysStoppedAnimation(done ? C.green : c),
                 ),
               ),
@@ -83,8 +83,6 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final xp = (widget.profile['xp'] as num?)?.toInt() ?? 0;
-    final lv = levelOf(xp);
     return Scaffold(
       appBar: AppBar(title: const Text('لوحة التحديات', style: TextStyle(fontWeight: FontWeight.w800))),
       body: _loading
@@ -98,7 +96,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                          'مستواك $lv — تكسب نقاطاً ببطء عند دخول الغرف واللعب (حد أقصى 150 نقطة يومياً).',
+                          'تكسب نقاطاً ببطء عند دخول الغرف واللعب (حد أقصى 150 نقطة يومياً).',
                           style: const TextStyle(height: 1.6)),
                     ),
                   ]),
@@ -114,7 +112,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                     _games, 1),
                 const SizedBox(height: 8),
                 const Text('تتجدد المهام كل يوم عند منتصف الليل.',
-                    style: TextStyle(color: Colors.white54, fontSize: 12)),
+                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
               ]),
             ),
     );
@@ -148,7 +146,7 @@ class AchievementsScreen extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 Text(a.sub,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                    style: const TextStyle(color: Color(0xFF6B7280), fontSize: 11)),
               ]),
             ),
         ],

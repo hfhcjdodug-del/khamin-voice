@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
 
 class C {
-  static const bg1 = Color(0xFF2A0C14);
-  static const bg2 = Color(0xFF12050A);
-  static const violet = Color(0xFFD7263D);
-  static const pink = Color(0xFFFF4D8D);
+  static const bg1 = Color(0xFFFFFFFF);
+  static const bg2 = Color(0xFFF6F7F9);
+  static const violet = Color(0xFFFF3B7F);
+  static const pink = Color(0xFFFF6B9D);
   static const cyan = Color(0xFF3B82F6);
   static const green = Color(0xFF34D399);
   static const orange = Color(0xFFFB923C);
-  static const glass = Color(0x1AFFFFFF);
-  static const glassBorder = Color(0x26FFFFFF);
+  static const glass = Color(0xFFF3F4F6);
+  static const glassBorder = Color(0xFFE5E7EB);
   // ألوان التصميم الجديد (من ملف جيمناي)
   static const royalGold = Color(0xFFF5D076);
   static const rose = Color(0xFFFF3B7F);
   static const navCreamTop = Color(0xFFFFFDF7);
   static const navCreamBottom = Color(0xFFFFF7E2);
   static const inkSoft = Color(0xFF6B7280);
+  static const ink = Color(0xFF1F2937);
+  static const inkMid = Color(0xFF4B5563);
+  static const line = Color(0xFFE5E7EB);
+  static const iconSoft = Color(0xFFB0B7C3);
 }
 
 const brandGradient = LinearGradient(
@@ -39,34 +43,9 @@ class GradientBg extends StatelessWidget {
           end: Alignment.bottomCenter,
         ),
       ),
-      child: Stack(children: [
-        Positioned(
-          top: -120,
-          right: -100,
-          child: _glow(C.violet, 320),
-        ),
-        Positioned(
-          bottom: -140,
-          left: -120,
-          child: _glow(C.pink, 340),
-        ),
-        Positioned.fill(child: child),
-      ]),
+      child: child,
     );
   }
-
-  Widget _glow(Color c, double size) => IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [c.withValues(alpha: 0.35), c.withValues(alpha: 0)],
-            ),
-          ),
-        ),
-      );
 }
 
 class GlassCard extends StatelessWidget {
@@ -125,7 +104,7 @@ class GradButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: outlined ? null : brandGradient,
           borderRadius: BorderRadius.circular(h / 2),
-          border: outlined ? Border.all(color: Colors.white38) : null,
+          border: outlined ? Border.all(color: C.line) : null,
         ),
         child: Material(
           color: Colors.transparent,
@@ -139,12 +118,12 @@ class GradButton extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, color: Colors.white, size: dense ? 18 : 22),
+                    Icon(icon, color: outlined ? C.ink : Colors.white, size: dense ? 18 : 22),
                     const SizedBox(width: 8),
                   ],
                   Text(label,
                       style: TextStyle(
-                          color: Colors.white,
+                          color: outlined ? C.ink : Colors.white,
                           fontSize: dense ? 14 : 16,
                           fontWeight: FontWeight.w700)),
                 ],
@@ -192,7 +171,7 @@ class Avatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: speaking ? C.green : Colors.white24,
+          color: speaking ? C.green : C.line,
           width: speaking ? 3 : 1.5,
         ),
         boxShadow: speaking
@@ -216,7 +195,7 @@ void toast(BuildContext context, String msg) {
     ..showSnackBar(SnackBar(
       content: Text(msg),
       behavior: SnackBarBehavior.floating,
-      backgroundColor: const Color(0xFF2A1B52),
+      backgroundColor: const Color(0xFF374151),
     ));
 }
 

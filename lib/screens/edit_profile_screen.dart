@@ -6,10 +6,10 @@ import '../media.dart';
 import '../theme.dart';
 import 'profile_actions.dart';
 
-const _ink = Color(0xFF2A0C14);
+const _ink = Color(0xFF1F2937);
 const _sub = Color(0xFF9AA0AE);
 const _line = Color(0xFFEDEEF3);
-const _violet = Color(0xFFD7263D);
+const _violet = Color(0xFFFF3B7F);
 const _orange = Color(0xFFFF9F43);
 
 /// شاشة تعديل الملف الشخصي (تصميم فاتح): نسبة الاكتمال، الصورة، جدار الصور، الحقول، العلامات.
@@ -182,7 +182,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 title: const Text('نقلها إلى الأول'),
                 onTap: () => Navigator.pop(c, 'first')),
           ListTile(
-              leading: const Icon(Icons.delete_rounded, color: Colors.redAccent),
+              leading: const Icon(Icons.delete_rounded, color: Color(0xFFFF3B7F)),
               title: const Text('حذف الصورة'),
               onTap: () => Navigator.pop(c, 'del')),
         ]),

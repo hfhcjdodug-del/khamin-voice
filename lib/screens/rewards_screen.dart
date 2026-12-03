@@ -170,7 +170,7 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFFB8233A), Color(0xFFDB2777)]),
+                    gradient: const LinearGradient(colors: [Color(0xFFE8326F), Color(0xFFF0568F)]),
                     borderRadius: BorderRadius.circular(22),
                   ),
                   child: Row(children: [
@@ -178,7 +178,7 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('هدية اليوم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                        const Text('هدية اليوم', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
                         Text(_dailyAvail
                             ? (_adsFreeUser ? 'خذ $_dailyGems 💎 مباشرة' : 'شاهد إعلاناً واحصل على $_dailyGems 💎')
                             : 'استلمتها اليوم ✓ عُد غداً',
@@ -187,7 +187,7 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
                     ),
                     FilledButton(
                       onPressed: _dailyAvail && !_busy ? _claimDaily : null,
-                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFFB8233A)),
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFFE8326F)),
                       child: Text(_dailyAvail ? 'استلم' : 'تم'),
                     ),
                   ]),
@@ -220,11 +220,11 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
                 Row(children: const [
                   Text('مهام اليوم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
                   SizedBox(width: 8),
-                  Text('تتبدّل كل 24 ساعة', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                  Text('تتبدّل كل 24 ساعة', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
                 ]),
                 const SizedBox(height: 10),
                 if (_missions.isEmpty)
-                  const GlassCard(child: Text('لا توجد مهام اليوم', style: TextStyle(color: Colors.white60))),
+                  const GlassCard(child: Text('لا توجد مهام اليوم', style: TextStyle(color: Color(0xFF6B7280)))),
                 for (final m in _missions)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -239,13 +239,13 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
                               child: LinearProgressIndicator(
                                 value: ((m['progress'] as num) / (m['target'] as num)).clamp(0.0, 1.0).toDouble(),
                                 minHeight: 6,
-                                backgroundColor: Colors.white12,
+                                backgroundColor: C.line,
                                 valueColor: const AlwaysStoppedAnimation(C.green),
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text('${m['progress']}/${m['target']}',
-                                style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                                style: const TextStyle(color: Color(0xFF6B7280), fontSize: 11)),
                           ]),
                         ),
                         const SizedBox(width: 12),
@@ -307,10 +307,10 @@ class _WheelPainter extends CustomPainter {
   _WheelPainter(this.segs, this.angle);
 
   static const _colors = {
-    0: [Color(0xFF334155), Color(0xFF1E293B)],
-    5: [Color(0xFFB8233A), Color(0xFF8E1B2C)],
+    0: [Color(0xFFFF8FB1), Color(0xFFFF6B9D)],
+    5: [Color(0xFFE8326F), Color(0xFFD6336C)],
     10: [Color(0xFF06B6D4), Color(0xFF1E40AF)],
-    20: [Color(0xFFFF4D8D), Color(0xFFBE185D)],
+    20: [Color(0xFFFF4D8D), Color(0xFFE0407F)],
     100: [Color(0xFFFBBF24), Color(0xFFD97706)],
   };
 
@@ -380,7 +380,7 @@ class _WheelPainter extends CustomPainter {
     }
     // المحور
     canvas.drawCircle(c, 26, Paint()..shader = const RadialGradient(colors: [Color(0xFFFDE68A), Color(0xFFB45309)]).createShader(Rect.fromCircle(center: c, radius: 26)));
-    canvas.drawCircle(c, 18, Paint()..color = const Color(0xFF2A0C14));
+    canvas.drawCircle(c, 18, Paint()..color = Colors.white);
     _gem(canvas, c, 9, const Color(0xFF93C5FD));
   }
 

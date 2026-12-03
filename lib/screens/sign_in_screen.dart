@@ -42,6 +42,8 @@ class _SignInScreenState extends State<SignInScreen> {
       height: 56,
       child: Material(
         color: Colors.white,
+        elevation: 1.5,
+        shadowColor: const Color(0x33000000),
         borderRadius: BorderRadius.circular(28),
         child: InkWell(
           borderRadius: BorderRadius.circular(28),
@@ -51,7 +53,7 @@ class _SignInScreenState extends State<SignInScreen> {
             const SizedBox(width: 10),
             Text(label,
                 style: const TextStyle(
-                    color: Color(0xFF2A0C14), fontSize: 16, fontWeight: FontWeight.w800)),
+                    color: Color(0xFF1F2937), fontSize: 16, fontWeight: FontWeight.w800)),
           ]),
         ),
       ),
@@ -70,7 +72,7 @@ class _SignInScreenState extends State<SignInScreen> {
             const Spacer(flex: 2),
             ShaderMask(
               shaderCallback: (r) => const LinearGradient(
-                colors: [Colors.white, Color(0xFFD9C2FF)],
+                colors: [Color(0xFFFF3B7F), Color(0xFFFF8FB1)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ).createShader(r),
@@ -79,20 +81,15 @@ class _SignInScreenState extends State<SignInScreen> {
                     fontSize: 64,
                     fontWeight: FontWeight.w900,
                     color: Colors.white,
-                    shadows: [
-                      Shadow(color: C.violet.withValues(alpha: 0.9), blurRadius: 26),
-                      const Shadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 3)),
-                    ],
                   )),
             ),
             const SizedBox(height: 10),
             const Text('خمّن الشخصية وتحدَّ أصدقاءك',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF4B5563),
                     fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    shadows: [Shadow(color: Colors.black87, blurRadius: 10)])),
+                    fontWeight: FontWeight.w600)),
             const Spacer(flex: 2),
             _social('المتابعة بحساب Google', Icons.g_mobiledata_rounded, const Color(0xFFEA4335),
                 _busy ? null : () => _run(() => _oauth(OAuthProvider.google))),
@@ -168,7 +165,7 @@ class _LoginBackdropState extends State<_LoginBackdrop> {
       const DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF3B0F7A), Color(0xFF2A0C14)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFFFE4EE)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -188,8 +185,8 @@ class _LoginBackdropState extends State<_LoginBackdrop> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  const Color(0xFF2A0C14).withValues(alpha: 0.55),
-                  const Color(0xFF2A0C14).withValues(alpha: 0.78),
+                  Colors.white.withValues(alpha: 0.55),
+                  Colors.white.withValues(alpha: 0.80),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,

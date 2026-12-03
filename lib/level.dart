@@ -17,7 +17,7 @@ class Tier {
 }
 
 Tier tierOf(int level) {
-  if (level >= 20) return const Tier('الماسي', [Color(0xFF3B82F6), Color(0xFFD7263D)]);
+  if (level >= 20) return const Tier('الماسي', [Color(0xFF3B82F6), Color(0xFFFF3B7F)]);
   if (level >= 10) return const Tier('الذهبي', [Color(0xFFFBBF24), Color(0xFFF97316)]);
   if (level >= 5) return const Tier('الفضي', [Color(0xFFCBD5E1), Color(0xFF64748B)]);
   return const Tier('البرونزي', [Color(0xFFD08A4E), Color(0xFF8A4B1E)]);
@@ -37,19 +37,19 @@ class Achv {
 
 final achievements = <Achv>[
   Achv('verified', 'مستخدم مميز', 'حسابك موثّق', Icons.workspace_premium_rounded,
-      const [Color(0xFFD7263D), Color(0xFFB8233A)], (p) => p['verified'] == true),
+      const [Color(0xFFFF3B7F), Color(0xFFE8326F)], (p) => p['verified'] == true),
   Achv('rooms', 'مستكشف الغرف', 'ادخل 5 غرف', Icons.mic_rounded,
       const [Color(0xFF3B82F6), Color(0xFF2563EB)], (p) => _n(p, 'rooms_count') >= 5),
   Achv('presence', 'صاحب حضور قوي', '25 زيارة لملفك', Icons.local_fire_department_rounded,
-      const [Color(0xFFFB923C), Color(0xFFEF4444)], (p) => _n(p, 'visits') >= 25),
+      const [Color(0xFFFB923C), Color(0xFFFF5C8A)], (p) => _n(p, 'visits') >= 25),
   Achv('fans', 'فائق التفاعل', '10 متابعين', Icons.star_rounded,
-      const [Color(0xFFA78BFA), Color(0xFFFF4D8D)], (p) => _n(p, 'followers') >= 10),
+      const [Color(0xFFFF8FB1), Color(0xFFFF4D8D)], (p) => _n(p, 'followers') >= 10),
   Achv('active', 'عضو نشط', 'وصل المستوى 3', Icons.bolt_rounded,
       const [Color(0xFF34D399), Color(0xFF2563EB)], (p) => levelOf(_n(p, 'xp')) >= 3),
   Achv('friend', 'صديق الجميع', 'تابع 10 أشخاص', Icons.favorite_rounded,
-      const [Color(0xFFFF4D8D), Color(0xFFD7263D)], (p) => _n(p, 'following') >= 10),
+      const [Color(0xFFFF4D8D), Color(0xFFFF3B7F)], (p) => _n(p, 'following') >= 10),
   Achv('player', 'لاعب محترف', 'العب 10 مباريات', Icons.sports_esports_rounded,
-      const [Color(0xFFB8233A), Color(0xFF3B82F6)], (p) => _n(p, 'games_count') >= 10),
+      const [Color(0xFFE8326F), Color(0xFF3B82F6)], (p) => _n(p, 'games_count') >= 10),
   Achv('king', 'ملك التفاعل', 'وصل المستوى 10', Icons.emoji_events_rounded,
       const [Color(0xFFFBBF24), Color(0xFFF97316)], (p) => levelOf(_n(p, 'xp')) >= 10),
 ];
@@ -79,12 +79,12 @@ class AchBadge extends StatelessWidget {
               ? LinearGradient(colors: a.colors, begin: Alignment.topLeft, end: Alignment.bottomRight)
               : null,
           color: earned ? null : C.glass,
-          border: Border.all(color: earned ? Colors.white54 : Colors.white12, width: 1.5),
+          border: Border.all(color: earned ? Colors.white : C.line, width: 1.5),
           boxShadow: earned
               ? [BoxShadow(color: a.colors.first.withValues(alpha: 0.5), blurRadius: 16)]
               : null,
         ),
-        child: Icon(a.icon, size: size * 0.5, color: earned ? Colors.white : Colors.white30),
+        child: Icon(a.icon, size: size * 0.5, color: earned ? Colors.white : C.iconSoft),
       ),
       if (showLabel) ...[
         const SizedBox(height: 6),
@@ -96,7 +96,7 @@ class AchBadge extends StatelessWidget {
               style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: earned ? Colors.white : Colors.white38)),
+                  color: earned ? C.ink : C.iconSoft)),
         ),
       ],
     ]);
@@ -254,7 +254,7 @@ class TitleDefImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Text(def.name, style: TextStyle(fontSize: height * 0.4, color: Colors.white70));
+    final fallback = Text(def.name, style: TextStyle(fontSize: height * 0.4, color: C.inkSoft));
     if (def.url != null) {
       return Image.network(def.url!,
           height: height, fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback);
