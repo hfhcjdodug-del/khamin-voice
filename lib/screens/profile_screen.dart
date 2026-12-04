@@ -16,6 +16,7 @@ import 'profile_actions.dart';
 import 'rewards_screen.dart';
 import 'settings_screen.dart';
 import 'visitors_screen.dart';
+import '../vip.dart';
 import '../widgets/gem_icon.dart';
 
 const _ink = Color(0xFF1F2937);
@@ -42,6 +43,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   ({int gems, bool adsFree, int rubyPts})? _wallet;
   bool _converting = false;
   List<Map<String, dynamic>> _gifts = [];
+  int _vipLevel = 0;
+  Map<String, dynamic>? _couple;
 
   Future<void> _loadGifts() async {
     try {
@@ -251,6 +254,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _giveVip() async {
+    final lv = await showDialog<int>(
+      context: context,
+      builder: (d) => SimpleDialog(
+        title: const Text('اختر مستوى VIP (30 يوماً)'),
+        children: [
+          for (final t in kVipTiers)
+            SimpleDialogOption(
+                onPressed: () => Navigator.pop(d, t.level), child: Text('${t.level} · ${t.name}')),
+        ],
+      ),
+    );
+    if (lv == null) return;
+    try {
+      await supa.rpc('admin_give_vip', params: {'p_id': _p!['id'], 'p_level': lv, 'p_days': 30});
+      await _load();
+      await _loadExtra();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
   Future<void> _setLevel() async {
     final c = TextEditingController();
     final ok = await showDialog<bool>(
@@ -307,6 +332,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .single();
       _extra = Map<String, dynamic>.from(r);
     } catch (_) {} // الأعمدة غير موجودة قبل تشغيل v12
+    try {
+      final v = await supa.from('profiles').select('vip_level').eq('id', widget.userId).single();
+      _vipLevel = (v['vip_level'] as num?)?.toInt() ?? 0;
+    } catch (_) {} // قبل تشغيل v23
+    _couple = await fetchActiveCouple(widget.userId);
     if (mounted) setState(() {});
   }
 
@@ -490,6 +520,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           left: 16,
           bottom: 66,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (activeVipLevel(p, _vipLevel) > 0)
+              VipAvatarFrame(
+                  name: p['name'] as String,
+                  url: av.isEmpty ? null : av,
+                  size: 84,
+                  level: activeVipLevel(p, _vipLevel))
+            else
             Container(
               width: 92,
               height: 92,
@@ -561,6 +598,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () => _openFollows(true),
               ),
             ]),
+            if (_couple != null) ...[
+              const SizedBox(height: 8),
+              _pill(
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.favorite_rounded, size: 15, color: Color(0xFFFF8FB1)),
+                  const SizedBox(width: 6),
+                  Text(
+                      '${_couple!['partner_name']} · ${(_couple!['days'] as int) == 0 ? 'اليوم' : '${_couple!['days']} يوم'}',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                ]),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ProfileScreen(userId: _couple!['partner_id'] as String))),
+              ),
+            ],
           ]),
         ),
         // حافة بيضاء مدورة تتداخل مع الغلاف
@@ -782,14 +835,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     const soon = 'قريباً';
     void later() => toast(context, soon);
     final tiles = <Widget>[
-      _gridTile('VIP', Icons.diamond_rounded, const Color(0xFFFEF3C7),
-          () => _sheet(_vipCard(p))),
+      _gridTile('VIP', Icons.diamond_rounded, const Color(0xFFFEF3C7), () async {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen()));
+        await _load();
+        await _loadExtra();
+      }),
       _gridTile('مستوى اللعبة', Icons.sports_esports_rounded, const Color(0xFFFCE7F3), later),
       _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later),
       _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), later),
       _gridTile('متجر', Icons.storefront_rounded, const Color(0xFFE0F2FE),
           () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()))),
-      _gridTile('كابلز', Icons.favorite_rounded, const Color(0xFFFCE7F3), later),
+      _gridTile('كابلز', Icons.favorite_rounded, const Color(0xFFFCE7F3), () async {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => const CoupleScreen()));
+        await _loadExtra();
+      }),
       _gridTile('الغرفة المتقدمة', Icons.castle_rounded, const Color(0xFFF3E8FF), later),
       _gridTile('العائلة', Icons.shield_rounded, const Color(0xFFCCFBF1), later),
     ];
@@ -842,14 +901,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 item(Icons.admin_panel_settings_rounded, 'لوحة المدير',
                     () => Navigator.push(
                         context, MaterialPageRoute(builder: (_) => const AdminScreen()))),
-            ] else
+            ] else ...[
+              item(Icons.favorite_rounded, 'طلب كابلز', () async {
+                try {
+                  await supa.rpc('couple_request', params: {'p_peer': p['id']});
+                  if (mounted) toast(context, 'تم إرسال الطلب');
+                } catch (e) {
+                  final m = e.toString();
+                  if (!mounted) return;
+                  toast(
+                      context,
+                      m.contains('you already have a couple')
+                          ? 'أنت مرتبط بالفعل'
+                          : m.contains('peer already has a couple')
+                              ? 'هذا الشخص مرتبط بالفعل'
+                              : m.contains('request exists')
+                                  ? 'يوجد طلب سابق بينكما'
+                                  : friendlyError(e));
+                }
+              }),
               item(Icons.sports_esports_rounded, 'تحدّي / مشاهدة فيلم',
                   () => showFriendActions(context, peerId: p['id'] as String, peerName: p['name'] as String)),
+            ],
             item(Icons.ios_share_rounded, 'مشاركة الملف', () => _share(p)),
             if (_viewerAdmin && !_isMe) ...[
               item(Icons.verified_rounded,
                   p['verified'] == true ? 'إلغاء التوثيق' : 'توثيق الحساب', _toggleVerified),
-              item(Icons.diamond_rounded, 'VIP 30 يوم', () => _vip(30)),
+              item(Icons.diamond_rounded, 'منح VIP (اختيار المستوى)', _giveVip),
               item(Icons.block_rounded, 'إنهاء VIP', () => _vip(0)),
               item(Icons.trending_up_rounded, 'تعيين المستوى', _setLevel),
             ],
