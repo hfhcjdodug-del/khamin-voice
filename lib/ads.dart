@@ -191,6 +191,8 @@ Future<bool> watchRewardedAd(BuildContext context) async {
             if (!done.isCompleted) done.complete(false);
           },
         );
+        // يربط الإعلان بحسابك ليتحقق الخادم من Google أنك شاهدته فعلاً
+        ad.setServerSideOptions(ServerSideVerificationOptions(userId: myId));
         ad.show(onUserEarnedReward: (_, __) => earned = true);
       },
       onAdFailedToLoad: (_) {
@@ -205,4 +207,17 @@ Future<bool> watchRewardedAd(BuildContext context) async {
     toast(context, 'لم يكتمل الإعلان أو غير متوفر الآن، حاول لاحقاً');
   }
   return ok;
+}
+
+
+/// استدعاء دالة مكافأة على الخادم. إشعار Google قد يتأخر ثواني، فنعيد المحاولة عند «no ad reward».
+Future<dynamic> claimWithAd(String fn, {Map<String, dynamic>? params}) async {
+  for (var i = 0;; i++) {
+    try {
+      return await supa.rpc(fn, params: params);
+    } catch (e) {
+      if (!e.toString().contains('no ad reward') || i >= 7) rethrow;
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+  }
 }

@@ -71,7 +71,7 @@ class _PlayGateState extends State<_PlayGate> {
     setState(() => _busy = true);
     try {
       if (!await watchRewardedAd(context)) return;
-      await supa.rpc('claim_ad_round');
+      await claimWithAd('claim_ad_round');
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
@@ -84,7 +84,7 @@ class _PlayGateState extends State<_PlayGate> {
     setState(() => _busy = true);
     try {
       if (!await watchRewardedAd(context)) return;
-      final g = await supa.rpc('claim_ad_gems');
+      final g = await claimWithAd('claim_ad_gems');
       if (mounted) toast(context, 'حصلت على $g ماسة 💎');
       await _refresh();
     } catch (e) {

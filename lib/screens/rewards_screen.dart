@@ -79,7 +79,7 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
     setState(() => _busy = true);
     try {
       if (!await watchRewardedAd(context)) return;
-      final g = await supa.rpc('claim_daily') as int;
+      final g = await claimWithAd('claim_daily') as int;
       if (mounted) toast(context, 'حصلت على $g 💎 هدية اليوم');
       await _load();
     } catch (e) {
@@ -99,7 +99,7 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
     setState(() => _busy = true);
     try {
       if (viaAd && !await watchRewardedAd(context)) return;
-      final r = (await supa.rpc('roulette_spin', params: {'p_via_ad': viaAd}) as List).first as Map;
+      final r = (await claimWithAd('roulette_spin', params: {'p_via_ad': viaAd}) as List).first as Map;
       final seg = (r['seg'] as num).toInt();
       final gems = (r['gems'] as num).toInt();
       final sweep = 2 * math.pi / _segs.length;
