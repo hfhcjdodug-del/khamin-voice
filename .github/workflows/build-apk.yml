@@ -51,7 +51,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          flutter build apk --release --split-per-abi --build-number=$((2000 + ${{ github.run_number }})) 2>&1 | tee build.log
+          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --build-number=$((2000 + ${{ github.run_number }})) 2>&1 | tee build.log
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
             msg=$( (grep -nE "rror|FAILURE|went wrong|Could not|not found|incompatible|Unsupported|e: |Execution failed" build.log || true) | head -45 | cut -c1-320 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
@@ -95,7 +95,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flutter build appbundle --release --build-number=$((2000 + ${{ github.run_number }})) > aab.log 2>&1 || {
+          flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --build-number=$((2000 + ${{ github.run_number }})) > aab.log 2>&1 || {
             echo "::error title=aab-build::$(tail -c 900 aab.log | tr '\n' ' ')"
             exit 1
           }

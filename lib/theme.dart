@@ -208,6 +208,9 @@ String friendlyError(Object e) {
   if (s.contains('not enough gems') && !s.contains('الجواهر')) return 'جواهرك لا تكفي';
   if (s.contains('bad password')) return 'كلمة السر من 4 إلى 16 حرفاً';
   if (s.contains('update the app')) return 'حدّث التطبيق';
+  if (s.contains('sign in to earn gems')) return 'سجّل الدخول بحساب Google أو Facebook لتربح الجواهر';
+  if (s.contains('too fast')) return 'انتظر قليلاً قبل الإعلان التالي';
+  if (s.contains('ad gems limit')) return 'وصلت الحد اليومي لجواهر الإعلانات';
   if (s.contains('kicked')) return 'تم طردك من هذه الغرفة';
   if (s.contains('owner only')) return 'هذا الإجراء لصاحب الغرفة فقط';
   if (s.contains('not allowed')) return 'لا تملك صلاحية على هذا المستخدم';
