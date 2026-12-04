@@ -283,6 +283,7 @@ class _QueueScreenState extends State<_QueueScreen> {
       if (mid != null && !_done && mounted) {
         _done = true;
         _timer?.cancel();
+        dlog('queue_matched', '$mid');
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => GuessMatchScreen(matchId: mid as String)),

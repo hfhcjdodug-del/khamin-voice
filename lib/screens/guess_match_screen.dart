@@ -42,6 +42,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   @override
   void initState() {
     super.initState();
+    Crumbs.add('match.initState ${widget.matchId}');
     if (_open.contains(widget.matchId)) {
       // شاشة مكررة لنفس المباراة: نغلقها بصمت دون إنهاء المباراة
       _dup = true;
@@ -53,14 +54,18 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
     _open.add(widget.matchId);
     dlog('match_init', widget.matchId);
     Music.stop();
+    Crumbs.add('match.music_stopped');
     Future(() async {
       try {
         await supa.rpc('add_xp', params: {'p_kind': 'game'});
       } catch (_) {}
     });
+    Crumbs.add('match.refresh_call');
     _refresh();
     _poll = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
+    Crumbs.add('match.voice_call');
     _startVoice();
+    Crumbs.add('match.initState_done');
   }
 
   String? _startMsg;
@@ -156,6 +161,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
       try {
         final res = await supa.functions.invoke('livekit-token', body: {'game_id': widget.matchId});
         final data = res.data;
+        Crumbs.add('voice.token_ok');
         if (data is! Map || data['token'] == null) {
           throw (data is Map ? data['error'] : null) ?? 'لا يوجد توكن';
         }
@@ -171,6 +177,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
             }
           });
         }
+        Crumbs.add('voice.connecting');
         await _room
             .connect(data['url'] as String, data['token'] as String)
             .timeout(const Duration(seconds: 20));
@@ -219,7 +226,9 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
     final lp = _room.localParticipant;
     if (lp == null) return;
     if (on) {
+      Crumbs.add('mic.permission_request');
       final st = await Permission.microphone.request();
+      Crumbs.add('mic.permission ${st.name}');
       if (!st.isGranted) {
         if (mounted) toast(context, 'يلزم السماح باستخدام الميكروفون');
         return;
@@ -369,6 +378,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   @override
   Widget build(BuildContext context) {
     if (_dup) return const Scaffold(body: SizedBox());
+    Crumbs.add('match.build v=${_v != null}');
     final v = _v;
     final revealedMe = v?['reveal_me'] == true;
     // عند ظهور الكيبورد نخفي البطاقات حتى لا تدفع خانة الكتابة خارج الشاشة في الهواتف الصغيرة

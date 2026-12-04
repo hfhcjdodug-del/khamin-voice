@@ -18,12 +18,19 @@ String get myId => supa.auth.currentUser?.id ?? '';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  Crumbs.init();
+  Crumbs.add('boot');
   FlutterError.onError = (d) {
     FlutterError.presentError(d);
     dlog('flutter_error', '${d.exceptionAsString()}\n${shortStack(d.stack)}');
   };
   PlatformDispatcher.instance.onError = (e, st) {
-    dlog('uncaught', '$e\n${shortStack(st)}');
+    final t = '$e';
+    if (t.contains('RealtimeSubscribeException')) {
+      Crumbs.add('realtime_error'); // ضجيج متكرر: أثر محلي فقط
+    } else {
+      dlog('uncaught', '$t\n${shortStack(st)}');
+    }
     return true;
   };
   WidgetsBinding.instance.addObserver(_LifeLog());
@@ -69,6 +76,7 @@ class _BootState extends State<_Boot> {
           .timeout(const Duration(seconds: 20));
       initPush();
       initAds();
+      Future.delayed(const Duration(seconds: 6), Crumbs.uploadPrev);
       if (mounted) setState(() => _ready = true);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -124,6 +132,7 @@ class KhaminApp extends StatelessWidget {
     final base = ThemeData.light(useMaterial3: true);
     return MaterialApp(
       title: 'نستأنس',
+      navigatorObservers: [RouteCrumb()],
       scaffoldMessengerKey: messengerKey,
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
