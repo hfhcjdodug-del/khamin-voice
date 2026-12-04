@@ -5,6 +5,7 @@ import 'package:livekit_client/livekit_client.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../ads.dart';
+import '../dlog.dart';
 import '../main.dart';
 import '../audio.dart';
 import '../theme.dart';
@@ -50,6 +51,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
       return;
     }
     _open.add(widget.matchId);
+    dlog('match_init', widget.matchId);
     Music.stop();
     Future(() async {
       try {
@@ -147,6 +149,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   Future<void> _startVoice() async {
     if (_voiceBusy) return;
     _voiceBusy = true;
+    dlog('voice', 'start');
     if (mounted) setState(() => _voiceNote = 'جاري ربط الصوت...');
     Object? last;
     for (var attempt = 0; attempt < 3; attempt++) {
@@ -175,12 +178,14 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
         try {
           await Hardware.instance.setSpeakerphoneOn(_speakerOn);
         } catch (_) {}
+        dlog('voice', 'connected');
         if (mounted) setState(() => _voiceNote = 'الصوت متصل');
         _voiceBusy = false;
         await _setMic(true);
         return;
       } catch (e) {
         last = e;
+        dlog('voice_fail', '$e');
         try {
           await _room.disconnect();
         } catch (_) {}

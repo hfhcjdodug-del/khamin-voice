@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -5,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'ads.dart';
 import 'config.dart';
+import 'dlog.dart';
 import 'push.dart';
 import 'screens/shell_screen.dart';
 import 'screens/sign_in_screen.dart';
@@ -15,6 +18,15 @@ String get myId => supa.auth.currentUser?.id ?? '';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (d) {
+    FlutterError.presentError(d);
+    dlog('flutter_error', '${d.exceptionAsString()}\n${shortStack(d.stack)}');
+  };
+  PlatformDispatcher.instance.onError = (e, st) {
+    dlog('uncaught', '$e\n${shortStack(st)}');
+    return true;
+  };
+  WidgetsBinding.instance.addObserver(_LifeLog());
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
@@ -23,6 +35,14 @@ Future<void> main() async {
   ));
   // نعرض شاشة فوراً ثم نجهّز الخلفية، حتى لا يبقى التطبيق معلّقاً بلا أي إشارة لو تأخر الاتصال.
   runApp(const _Boot());
+}
+
+class _LifeLog with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => dlog('lifecycle', state.name);
+
+  @override
+  void didHaveMemoryPressure() => dlog('memory_pressure');
 }
 
 class _Boot extends StatefulWidget {

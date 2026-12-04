@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../main.dart';
 import '../audio.dart';
 import '../theme.dart';
+import '../dlog.dart';
 import 'guess_match_screen.dart';
 
 class GuessLobbyScreen extends StatefulWidget {
@@ -566,6 +567,7 @@ class InviteWaitState extends State<InviteWait> {
       if (st == 'accepted' && r.first['match_id'] != null) {
         _done = true;
         _timer?.cancel();
+        dlog('invite_accepted', '${r.first['match_id']}');
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => GuessMatchScreen(matchId: r.first['match_id'] as String)),
