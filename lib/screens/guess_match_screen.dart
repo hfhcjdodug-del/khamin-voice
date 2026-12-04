@@ -33,10 +33,23 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   final _giftKey = GlobalKey<GiftOverlayState>();
   int _lastGift = -1; // -1 = لم نحدد خط الأساس بعد
   String _voiceNote = 'جاري ربط الصوت...';
+  bool _voiceBusy = false;
+  int _endHits = 0;
+  bool _dup = false;
+  static final Set<String> _open = {}; // المباريات المفتوحة حالياً (لمنع فتح نفس المباراة مرتين)
 
   @override
   void initState() {
     super.initState();
+    if (_open.contains(widget.matchId)) {
+      // شاشة مكررة لنفس المباراة: نغلقها بصمت دون إنهاء المباراة
+      _dup = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop();
+      });
+      return;
+    }
+    _open.add(widget.matchId);
     Music.stop();
     Future(() async {
       try {
@@ -74,6 +87,8 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
           .limit(60);
       if (!mounted) return;
       if (r.isEmpty || r.first['status'] == 'finished') {
+        // لا نعتبرها منتهية إلا بعد قراءتين متتاليتين (تجنباً لقراءة عابرة خاطئة)
+        if (++_endHits < 2) return;
         _ended = true;
         _poll?.cancel();
         await showDialog<void>(
@@ -91,6 +106,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
         showRoundEndAd();
         return;
       }
+      _endHits = 0;
       _pollGifts();
       final first = _v == null;
       setState(() {
@@ -129,26 +145,69 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   }
 
   Future<void> _startVoice() async {
-    try {
-      final res = await supa.functions.invoke('livekit-token', body: {'game_id': widget.matchId});
-      final data = res.data;
-      if (data is! Map || data['token'] == null) {
-        throw (data is Map ? data['error'] : null) ?? 'لا يوجد توكن';
-      }
-      _events = _room.createListener();
-      _events!.listen((_) {
-        if (mounted) setState(() {});
-      });
-      await _room.connect(data['url'] as String, data['token'] as String);
-      _connected = true;
+    if (_voiceBusy) return;
+    _voiceBusy = true;
+    if (mounted) setState(() => _voiceNote = 'جاري ربط الصوت...');
+    Object? last;
+    for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        await Hardware.instance.setSpeakerphoneOn(true);
-      } catch (_) {}
-      if (mounted) setState(() => _voiceNote = 'الصوت متصل');
-      await _setMic(true);
-    } catch (e) {
-      if (mounted) setState(() => _voiceNote = 'تعذّر ربط الصوت: ${friendlyError(e)}');
+        final res = await supa.functions.invoke('livekit-token', body: {'game_id': widget.matchId});
+        final data = res.data;
+        if (data is! Map || data['token'] == null) {
+          throw (data is Map ? data['error'] : null) ?? 'لا يوجد توكن';
+        }
+        if (_events == null) {
+          _events = _room.createListener();
+          _events!.listen((e) {
+            if (e is RoomDisconnectedEvent && mounted) {
+              _connected = false;
+              _micOn = false;
+              setState(() => _voiceNote = 'انقطع الصوت، اضغط زر التحديث 🔄');
+            } else if (mounted) {
+              setState(() {});
+            }
+          });
+        }
+        await _room
+            .connect(data['url'] as String, data['token'] as String)
+            .timeout(const Duration(seconds: 20));
+        _connected = true;
+        try {
+          await Hardware.instance.setSpeakerphoneOn(_speakerOn);
+        } catch (_) {}
+        if (mounted) setState(() => _voiceNote = 'الصوت متصل');
+        _voiceBusy = false;
+        await _setMic(true);
+        return;
+      } catch (e) {
+        last = e;
+        try {
+          await _room.disconnect();
+        } catch (_) {}
+        if (!mounted) break;
+        await Future.delayed(const Duration(seconds: 2));
+      }
     }
+    _voiceBusy = false;
+    _connected = false;
+    if (mounted) {
+      final net = '$last'.contains('Socket') || '$last'.contains('Client');
+      setState(() => _voiceNote = net
+          ? 'لا يوجد اتصال بالإنترنت، اضغط زر التحديث 🔄'
+          : 'تعذّر ربط الصوت، اضغط زر التحديث 🔄');
+    }
+  }
+
+  /// زر تحديث الصوت: يقطع الاتصال الحالي ويعيد الربط والمايك
+  Future<void> _reconnectVoice() async {
+    if (_voiceBusy) return;
+    try {
+      await _room.disconnect();
+    } catch (_) {}
+    _connected = false;
+    _micOn = false;
+    if (mounted) setState(() {});
+    await _startVoice();
   }
 
   Future<void> _setMic(bool on) async {
@@ -161,12 +220,16 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
         return;
       }
     }
-    try {
-      await lp.setMicrophoneEnabled(on);
-      if (mounted) setState(() => _micOn = on);
-    } catch (e) {
-      if (mounted) toast(context, 'تعذّر تشغيل الميكروفون');
+    for (var i = 0; i < 2; i++) {
+      try {
+        await lp.setMicrophoneEnabled(on);
+        if (mounted) setState(() => _micOn = on);
+        return;
+      } catch (_) {
+        await Future.delayed(const Duration(milliseconds: 600));
+      }
     }
+    if (mounted) toast(context, 'تعذّر تشغيل الميكروفون، اضغط زر التحديث 🔄');
   }
 
   Future<void> _toggleSpeaker() async {
@@ -243,6 +306,12 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
 
   @override
   void dispose() {
+    if (_dup) {
+      _room.dispose();
+      super.dispose();
+      return;
+    }
+    _open.remove(widget.matchId);
     _poll?.cancel();
     _events?.dispose();
     _input.dispose();
@@ -290,15 +359,11 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
     );
   }
 
-  Widget _img(String? url) => url == null
-      ? Container(color: C.glass)
-      : Image.network(url,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_rounded)),
-          loadingBuilder: (c, w, p) => p == null ? w : const Center(child: CircularProgressIndicator(color: C.pink)));
+  Widget _img(String? url) => url == null ? Container(color: C.glass) : _RetryImage(url: url);
 
   @override
   Widget build(BuildContext context) {
+    if (_dup) return const Scaffold(body: SizedBox());
     final v = _v;
     final revealedMe = v?['reveal_me'] == true;
     // عند ظهور الكيبورد نخفي البطاقات حتى لا تدفع خانة الكتابة خارج الشاشة في الهواتف الصغيرة
@@ -413,6 +478,13 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                     const SizedBox(width: 8),
                     _round(_speakerOn ? Icons.volume_up_rounded : Icons.volume_off_rounded, _speakerOn,
                         _connected ? _toggleSpeaker : null),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: 'تحديث الصوت',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _voiceBusy ? null : _reconnectVoice,
+                      icon: Icon(Icons.sync_rounded, size: 22, color: _connected ? C.inkSoft : C.pink),
+                    ),
                   ]),
                 ),
                 if (!kb) Text(_voiceNote, style: const TextStyle(fontSize: 11, color: C.inkSoft)),
@@ -481,4 +553,57 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
         ),
         icon: Icon(i),
       );
+}
+
+/// صورة بطاقة مع إعادة محاولة تلقائية عند فشل التحميل
+class _RetryImage extends StatefulWidget {
+  final String url;
+  const _RetryImage({required this.url});
+
+  @override
+  State<_RetryImage> createState() => _RetryImageState();
+}
+
+class _RetryImageState extends State<_RetryImage> {
+  int _try = 0;
+  Timer? _t;
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleRetry() {
+    if (_t != null || _try >= 6) return;
+    _t = Timer(const Duration(seconds: 2), () {
+      _t = null;
+      if (mounted) setState(() => _try++);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final failed = _try >= 6;
+    return Image.network(
+      widget.url,
+      key: ValueKey('${widget.url}#$_try'),
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) {
+        _scheduleRetry();
+        return Center(
+          child: failed
+              ? IconButton(
+                  onPressed: () => setState(() => _try = 0),
+                  icon: const Icon(Icons.refresh_rounded, color: C.pink, size: 34))
+              : const CircularProgressIndicator(color: C.pink),
+        );
+      },
+      loadingBuilder: (c, w, p) =>
+          p == null ? w : const Center(child: CircularProgressIndicator(color: C.pink)),
+    );
+  }
 }

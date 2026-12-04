@@ -217,6 +217,7 @@ String friendlyError(Object e) {
   if (s.contains('not allowed')) return 'لا تملك صلاحية على هذا المستخدم';
   if (s.contains('duplicate key') || s.contains('username_key')) return 'اليوزر مستخدم، جرّب غيره';
   if (s.contains('username_fmt')) return 'اليوزر: 3-20 حرفاً إنكليزياً أو أرقاماً أو _';
+  if (s.contains('TimeoutException') || s.contains('Future not completed')) return 'انتهت مهلة الاتصال، حاول مرة أخرى';
   if (s.contains('SocketException') || s.contains('ClientException')) return 'تحقق من اتصال الإنترنت';
   return s.length > 120 ? s.substring(0, 120) : s;
 }
