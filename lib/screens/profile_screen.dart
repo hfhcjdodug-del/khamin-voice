@@ -16,6 +16,7 @@ import 'profile_actions.dart';
 import 'rewards_screen.dart';
 import 'settings_screen.dart';
 import 'visitors_screen.dart';
+import 'vip_unban_screen.dart';
 import '../vip.dart';
 import '../widgets/gem_icon.dart';
 
@@ -284,6 +285,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await supa.rpc('admin_give_vip', params: {'p_id': _p!['id'], 'p_level': lv, 'p_days': 30});
       await _load();
       await _loadExtra();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  Future<void> _ban(String kind) async {
+    final c = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(kind == 'global' ? 'باند عام' : 'حظر عادي'),
+        content: TextField(controller: c, decoration: const InputDecoration(hintText: 'السبب (اختياري)')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('حظر')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await supa.rpc('admin_ban', params: {'p_id': _p!['id'], 'p_kind': kind, 'p_reason': c.text.trim()});
+      if (mounted) toast(context, 'تم الحظر');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  Future<void> _unban() async {
+    try {
+      await supa.rpc('admin_unban', params: {'p_id': _p!['id']});
+      if (mounted) toast(context, 'تم فك الحظر');
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
     }
@@ -917,6 +949,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await _load();
         await _loadExtra();
       }),
+      if (activeVipLevel(p, _vipLevel) > 0)
+        _gridTile('فك الحظر', Icons.lock_open_rounded, const Color(0xFFE0F2FE),
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipUnbanScreen()))),
       _gridTile('مستوى اللعبة', Icons.sports_esports_rounded, const Color(0xFFFCE7F3), later),
       _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later),
       _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), later),
@@ -1005,6 +1040,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               item(Icons.diamond_rounded, 'منح VIP (اختيار المستوى)', _giveVip),
               item(Icons.block_rounded, 'إنهاء VIP', () => _vip(0)),
               item(Icons.trending_up_rounded, 'تعيين المستوى', _setLevel),
+              item(Icons.gpp_bad_rounded, 'حظر الحساب (عادي)', () => _ban('normal')),
+              item(Icons.gavel_rounded, 'باند عام', () => _ban('global')),
+              item(Icons.lock_open_rounded, 'فك الحظر', _unban),
             ],
           ]),
         ),

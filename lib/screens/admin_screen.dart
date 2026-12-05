@@ -70,7 +70,7 @@ class AdminScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 12,
+      length: 13,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -90,6 +90,7 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'الجولات والأسعار'),
               Tab(text: 'شاشة الدخول'),
               Tab(text: 'الهدايا'),
+              Tab(text: 'فك الحظر'),
             ],
           ),
         ),
@@ -106,6 +107,7 @@ class AdminScreen extends StatelessWidget {
           _PlaySettingsTab(),
           _LoginMediaTab(),
           _GiftsAdminTab(),
+          _UnbanLogTab(),
         ]),
       ),
     );
@@ -1886,6 +1888,71 @@ class _LoginMediaTabState extends State<_LoginMediaTab> {
         GradButton(label: 'حذف الفيديو', icon: Icons.delete_outline_rounded, outlined: true, onPressed: _busy ? null : _remove),
       ],
     ]);
+  }
+}
+
+// ===================== سجل فك الحظر =====================
+class _UnbanLogTab extends StatefulWidget {
+  const _UnbanLogTab();
+
+  @override
+  State<_UnbanLogTab> createState() => _UnbanLogTabState();
+}
+
+class _UnbanLogTabState extends State<_UnbanLogTab> {
+  List<Map<String, dynamic>> _rows = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await supa.rpc('admin_unban_log') as List;
+      if (mounted) setState(() => _rows = r.map((e) => Map<String, dynamic>.from(e as Map)).toList());
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator(color: C.pink));
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: _rows.isEmpty
+          ? ListView(children: const [
+              SizedBox(height: 120),
+              Center(child: Text('لا توجد عمليات فك حظر بعد', style: TextStyle(color: C.inkSoft))),
+            ])
+          : ListView.separated(
+              padding: const EdgeInsets.all(12),
+              itemCount: _rows.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (_, i) {
+                final r = _rows[i];
+                final d = DateTime.tryParse('${r['created_at']}')?.toLocal();
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(14)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${r['vip_name']} (ID ${r['vip_num']}) فك الحظر عن ${r['target_name']} (ID ${r['target_num']})',
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    const SizedBox(height: 4),
+                    Text(
+                        '${r['kind'] == 'global' ? 'باند عام' : 'حظر عادي'} · ${r['cost']} نقطة'
+                        '${d == null ? '' : ' · ${d.year}/${d.month}/${d.day} ${d.hour}:${d.minute.toString().padLeft(2, '0')}'}',
+                        style: const TextStyle(color: C.inkSoft, fontSize: 12)),
+                  ]),
+                );
+              },
+            ),
+    );
   }
 }
 

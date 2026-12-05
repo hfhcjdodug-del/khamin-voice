@@ -9,6 +9,7 @@ import 'ads.dart';
 import 'config.dart';
 import 'dlog.dart';
 import 'push.dart';
+import 'screens/ban_gate.dart';
 import 'screens/shell_screen.dart';
 import 'screens/sign_in_screen.dart';
 import 'theme.dart';
@@ -189,7 +190,7 @@ class AuthGate extends StatelessWidget {
       stream: supa.auth.onAuthStateChange,
       builder: (context, snap) {
         final session = snap.data?.session ?? supa.auth.currentSession;
-        return session == null ? const SignInScreen() : const ShellScreen();
+        return session == null ? const SignInScreen() : const BanGate(child: ShellScreen());
       },
     );
   }

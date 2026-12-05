@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'level.dart';
 import 'main.dart';
+import 'screens/vip_unban_screen.dart';
 import 'shop_screen.dart';
 import 'theme.dart';
 import 'widgets/gem_icon.dart';
@@ -61,7 +62,7 @@ const List<VipTier> kVipTiers = [
     badgeText: Color(0xFF475569),
     features: [
       VipFeature('وضع صورة متحركة للملف الشخصي'),
-      VipFeature('التواصل مع الإدارة لفك الحظر عن المستخدمين: 200 نقطة، وكل حساب يُفتح بـ 30 نقطة'),
+      VipFeature('فك الحظر عن المستخدمين برقم الـ ID: 200 نقطة شهرياً، وكل حساب يُفتح بـ 30 نقطة', soon: false),
     ],
   ),
   VipTier(
@@ -76,7 +77,7 @@ const List<VipTier> kVipTiers = [
     badgeBg: Color(0xFFFFF3E3),
     badgeText: Color(0xFF8A5A1F),
     features: [
-      VipFeature('400 نقطة شهرياً'),
+      VipFeature('400 نقطة شهرياً', soon: false),
       VipFeature('موسيقى خاصة بك يسمعها كل من يزور ملفك الشخصي'),
       VipFeature('لقب «إداري» يظهر مطبوعاً في ملفك'),
     ],
@@ -93,7 +94,7 @@ const List<VipTier> kVipTiers = [
     badgeBg: Color(0xFFFFF8DC),
     badgeText: Color(0xFF8A6508),
     features: [
-      VipFeature('600 نقطة شهرياً'),
+      VipFeature('600 نقطة شهرياً', soon: false),
       VipFeature('إرسال الصور داخل المحادثات (في الغرف ولعبة التخمين)'),
       VipFeature('هدية 500 جوهرة'),
     ],
@@ -110,7 +111,7 @@ const List<VipTier> kVipTiers = [
     badgeBg: Color(0xFFFFEAF2),
     badgeText: Color(0xFFD6336C),
     features: [
-      VipFeature('700 نقطة شهرياً'),
+      VipFeature('700 نقطة شهرياً', soon: false),
       VipFeature('رفع الأغاني في الغرف'),
       VipFeature('خانة «عرض إطار»: صمّم إطارات وبعها في المتجر بالجواهر'),
       VipFeature('ID مميز من 4 أرقام (مثل 1122)'),
@@ -128,7 +129,7 @@ const List<VipTier> kVipTiers = [
     badgeBg: Color(0xFFE6FBF7),
     badgeText: Color(0xFF0F766E),
     features: [
-      VipFeature('نقاط مفتوحة وتواصل مفتوح مع الإدارة'),
+      VipFeature('نقاط مفتوحة: فك حظر بلا حدود', soon: false),
       VipFeature('مكافأة 1500 جوهرة'),
       VipFeature('لقب إداري فخم في الملف الشخصي'),
       VipFeature('ID مميز من 3 أرقام (مثل 113)'),
@@ -146,9 +147,9 @@ const List<VipTier> kVipTiers = [
     badgeBg: Color(0xFFFFF1D6),
     badgeText: Color(0xFF9A5B00),
     features: [
-      VipFeature('نقاط مفتوحة'),
+      VipFeature('نقاط مفتوحة', soon: false),
       VipFeature('ID مميز من رقمين (مثل 16 أو 22)'),
-      VipFeature('فتح حسابات المحظورين حظراً عاماً (باند عام)'),
+      VipFeature('فتح حسابات المحظورين حظراً عاماً (باند عام)', soon: false),
     ],
   ),
 ];
@@ -748,6 +749,16 @@ class _VipScreenState extends State<VipScreen> {
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
                 _accountCard(),
+                if (_int(_st['level']) > 0) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.lock_open_rounded),
+                    label: const Text('فك الحظر عن مستخدم', style: TextStyle(fontWeight: FontWeight.w800)),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                    onPressed: () => Navigator.push(
+                        context, MaterialPageRoute(builder: (_) => const VipUnbanScreen())),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 _selector(),
                 const SizedBox(height: 12),

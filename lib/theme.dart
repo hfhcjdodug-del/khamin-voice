@@ -213,6 +213,13 @@ String friendlyError(Object e) {
   if (s.contains('too fast')) return 'انتظر قليلاً قبل الإعلان التالي';
   if (s.contains('ad gems limit')) return 'وصلت الحد اليومي لجواهر الإعلانات';
   if (s.contains('kicked')) return 'تم طردك من هذه الغرفة';
+  if (s.contains('not vip')) return 'هذه الميزة لأصحاب VIP فقط';
+  if (s.contains('user not found')) return 'لا يوجد مستخدم بهذا الـ ID';
+  if (s.contains('not banned')) return 'هذا الحساب غير محظور';
+  if (s.contains('global ban')) return 'هذا باند عام ولا يفكه إلا VIP 6';
+  if (s.contains('not enough points')) return 'نقاطك لا تكفي (30 نقطة لكل حساب)';
+  if (s.contains('cannot ban admin')) return 'لا يمكن حظر مدير';
+  if (s.contains('cannot ban self')) return 'لا يمكنك حظر نفسك';
   if (s.contains('owner only')) return 'هذا الإجراء لصاحب الغرفة فقط';
   if (s.contains('not allowed')) return 'لا تملك صلاحية على هذا المستخدم';
   if (s.contains('duplicate key') || s.contains('username_key')) return 'اليوزر مستخدم، جرّب غيره';
