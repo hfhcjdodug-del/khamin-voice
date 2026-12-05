@@ -536,23 +536,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 width: 80,
                 height: 92,
                 child: Center(
-                  child: lvl > 0
-                      ? VipAvatarFrame(name: name, url: av.isEmpty ? null : av, size: 64, level: lvl)
-                      : Container(
-                          width: 72,
-                          height: 72,
-                          padding: const EdgeInsets.all(2.5),
-                          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brandGradient),
-                          child: ClipOval(
-                            child: av.isEmpty
-                                ? _avatarFallback(name)
-                                : Image.network(av,
-                                    fit: BoxFit.cover,
-                                    width: 67,
-                                    height: 67,
-                                    errorBuilder: (_, __, ___) => _avatarFallback(name)),
-                          ),
-                        ),
+                  // صورة دائرية نظيفة لكل المستخدمين — الـ VIP يظهر كشارة بجانب الاسم
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    child: ClipOval(
+                      child: av.isEmpty
+                          ? _avatarFallback(name)
+                          : Image.network(av,
+                              fit: BoxFit.cover,
+                              width: 67,
+                              height: 67,
+                              errorBuilder: (_, __, ___) => _avatarFallback(name)),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -569,6 +568,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               fontWeight: FontWeight.w900,
                               shadows: [Shadow(blurRadius: 6, color: Colors.black54)])),
                     ),
+                    if (lvl > 0) ...[
+                      const SizedBox(width: 6),
+                      VipBadge(level: lvl, height: 28),
+                    ],
                     if (p['verified'] == true) ...[
                       const SizedBox(width: 5),
                       const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 20),

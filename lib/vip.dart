@@ -4,36 +4,46 @@ import 'package:flutter/material.dart';
 
 import 'level.dart';
 import 'main.dart';
+import 'shop_screen.dart';
 import 'theme.dart';
 import 'widgets/gem_icon.dart';
 
 // ============================================================================
-// مستويات VIP (ألوان فاتحة: فضي، برونزي، ذهبي، وردي، فيروزي، سيادة)
+// مستويات VIP (تزداد تلقائياً بحسب الشحن خلال الشهر — لا تُشترى مباشرة)
+// الألوان فاتحة فقط: فضي، برونزي، ذهبي، وردي، فيروزي، سيادة (ذهب + وردي)
 // ============================================================================
+
+class VipFeature {
+  final String text;
+  final bool soon; // لم تُفعّل بعد في التطبيق
+  const VipFeature(this.text, {this.soon = true});
+}
 
 class VipTier {
   final int level;
   final String name;
   final String subtitle;
-  final int price;
+  final int need; // مجموع الشحن المطلوب خلال الشهر (جوهرة)
+  final int? points; // null = مفتوحة
   final Color primary;
   final Color secondary;
   final Color accent;
   final Color badgeBg;
   final Color badgeText;
-  final bool halo;
+  final List<VipFeature> features;
 
   const VipTier({
     required this.level,
     required this.name,
     required this.subtitle,
-    required this.price,
+    required this.need,
+    required this.points,
     required this.primary,
     required this.secondary,
     required this.accent,
     required this.badgeBg,
     required this.badgeText,
-    this.halo = false,
+    required this.features,
   });
 }
 
@@ -41,72 +51,105 @@ const List<VipTier> kVipTiers = [
   VipTier(
     level: 1,
     name: 'الوسام الفضي',
-    subtitle: 'إطار فضي ناعم بلمعان هادئ',
-    price: 150,
+    subtitle: 'بداية الامتيازات',
+    need: 550,
+    points: 200,
     primary: Color(0xFFB8C2D0),
     secondary: Color(0xFF8B97A8),
     accent: Color(0xFFFFFFFF),
     badgeBg: Color(0xFFEEF2F7),
     badgeText: Color(0xFF475569),
+    features: [
+      VipFeature('وضع صورة متحركة للملف الشخصي'),
+      VipFeature('التواصل مع الإدارة لفك الحظر عن المستخدمين: 200 نقطة، وكل حساب يُفتح بـ 30 نقطة'),
+    ],
   ),
   VipTier(
     level: 2,
     name: 'الوسام البرونزي',
-    subtitle: 'إطار برونزي دافئ بحواف مصقولة',
-    price: 450,
+    subtitle: 'موسيقى في ملفك',
+    need: 1000,
+    points: 400,
     primary: Color(0xFFD9A066),
     secondary: Color(0xFFB07A3F),
     accent: Color(0xFFFBE3C0),
     badgeBg: Color(0xFFFFF3E3),
     badgeText: Color(0xFF8A5A1F),
+    features: [
+      VipFeature('400 نقطة شهرياً'),
+      VipFeature('موسيقى خاصة بك يسمعها كل من يزور ملفك الشخصي'),
+      VipFeature('لقب «إداري» يظهر مطبوعاً في ملفك'),
+    ],
   ),
   VipTier(
     level: 3,
     name: 'التاج الذهبي',
-    subtitle: 'ذهب لامع بهالة دوّارة',
-    price: 1200,
+    subtitle: 'الصور والهدايا',
+    need: 1500,
+    points: 600,
     primary: Color(0xFFF5C542),
     secondary: Color(0xFFD9A21B),
     accent: Color(0xFFFFF3B0),
     badgeBg: Color(0xFFFFF8DC),
     badgeText: Color(0xFF8A6508),
-    halo: true,
+    features: [
+      VipFeature('600 نقطة شهرياً'),
+      VipFeature('إرسال الصور داخل المحادثات (في الغرف ولعبة التخمين)'),
+      VipFeature('هدية 500 جوهرة'),
+    ],
   ),
   VipTier(
     level: 4,
     name: 'الوردي الملكي',
-    subtitle: 'وردي متوهج بلمسات ذهبية',
-    price: 2800,
+    subtitle: 'متجر الإطارات والـ ID المميز',
+    need: 2000,
+    points: 700,
     primary: Color(0xFFFF6B9D),
     secondary: Color(0xFFFF3B7F),
     accent: Color(0xFFFFD1E3),
     badgeBg: Color(0xFFFFEAF2),
     badgeText: Color(0xFFD6336C),
-    halo: true,
+    features: [
+      VipFeature('700 نقطة شهرياً'),
+      VipFeature('رفع الأغاني في الغرف'),
+      VipFeature('خانة «عرض إطار»: صمّم إطارات وبعها في المتجر بالجواهر'),
+      VipFeature('ID مميز من 4 أرقام (مثل 1122)'),
+    ],
   ),
   VipTier(
     level: 5,
     name: 'الفيروز الملكي',
-    subtitle: 'فيروزي صافٍ بهالة متحركة',
-    price: 5500,
+    subtitle: 'نقاط وتواصل مفتوح',
+    need: 10000,
+    points: null,
     primary: Color(0xFF2DD4BF),
     secondary: Color(0xFF0EA5A4),
     accent: Color(0xFFCCFBF1),
     badgeBg: Color(0xFFE6FBF7),
     badgeText: Color(0xFF0F766E),
-    halo: true,
+    features: [
+      VipFeature('نقاط مفتوحة وتواصل مفتوح مع الإدارة'),
+      VipFeature('مكافأة 1500 جوهرة'),
+      VipFeature('لقب إداري فخم في الملف الشخصي'),
+      VipFeature('ID مميز من 3 أرقام (مثل 113)'),
+    ],
   ),
   VipTier(
     level: 6,
     name: 'السيادة المطلقة',
-    subtitle: 'ذهب ووردي بهالة سيادية',
-    price: 12000,
+    subtitle: 'أعلى المستويات',
+    need: 20000,
+    points: null,
     primary: Color(0xFFF5C542),
     secondary: Color(0xFFFF3B7F),
     accent: Color(0xFFFFF3B0),
     badgeBg: Color(0xFFFFF1D6),
     badgeText: Color(0xFF9A5B00),
-    halo: true,
+    features: [
+      VipFeature('نقاط مفتوحة'),
+      VipFeature('ID مميز من رقمين (مثل 16 أو 22)'),
+      VipFeature('فتح حسابات المحظورين حظراً عاماً (باند عام)'),
+    ],
   ),
 ];
 
@@ -119,78 +162,51 @@ int activeVipLevel(Map<String, dynamic> p, int level) {
   return level <= 0 ? 1 : level;
 }
 
-// ============================================================================
-// التاج (مرسوم بالكود)
-// ============================================================================
-
-class RoyalCrownPainter extends CustomPainter {
-  final Color fill;
-  final Color stroke;
-  const RoyalCrownPainter({required this.fill, required this.stroke});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final path = Path()
-      ..moveTo(w * 0.12, h * 0.82)
-      ..lineTo(w * 0.06, h * 0.30)
-      ..lineTo(w * 0.28, h * 0.56)
-      ..lineTo(w * 0.50, h * 0.14)
-      ..lineTo(w * 0.72, h * 0.56)
-      ..lineTo(w * 0.94, h * 0.30)
-      ..lineTo(w * 0.88, h * 0.82)
-      ..close();
-    final f = Paint()..color = fill;
-    final s = Paint()
-      ..color = stroke
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, f);
-    canvas.drawPath(path, s);
-    final base = RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.12, h * 0.80, w * 0.76, h * 0.14), const Radius.circular(3));
-    canvas.drawRRect(base, f);
-    canvas.drawRRect(base, s);
-    final gem = Paint()..color = stroke;
-    canvas.drawCircle(Offset(w * 0.50, h * 0.12), w * 0.055, gem);
-    canvas.drawCircle(Offset(w * 0.06, h * 0.28), w * 0.045, gem);
-    canvas.drawCircle(Offset(w * 0.94, h * 0.28), w * 0.045, gem);
+String _n(int v) {
+  final s = v.toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
   }
-
-  @override
-  bool shouldRepaint(covariant RoyalCrownPainter old) => old.fill != fill || old.stroke != stroke;
+  return b.toString();
 }
 
 // ============================================================================
-// إطار الصورة الشخصية لـ VIP
+// الشارة الفخمة (مرسومة بالكود): درع معدني + تاج + أجنحة تزداد مع المستوى
 // ============================================================================
 
-class VipAvatarFrame extends StatefulWidget {
-  final String name;
-  final String? url;
-  final double size;
+class VipBadge extends StatefulWidget {
   final int level;
-  const VipAvatarFrame({
-    super.key,
-    required this.name,
-    this.url,
-    this.size = 84,
-    required this.level,
-  });
+  final double height;
+  final bool wings; // الأجنحة للمستوى 3 فأعلى
+  final bool animate; // لمعان المستوى 6
+  const VipBadge({super.key, required this.level, this.height = 30, this.wings = true, this.animate = false});
 
   @override
-  State<VipAvatarFrame> createState() => _VipAvatarFrameState();
+  State<VipBadge> createState() => _VipBadgeState();
 }
 
-class _VipAvatarFrameState extends State<VipAvatarFrame> with SingleTickerProviderStateMixin {
+class _VipBadgeState extends State<VipBadge> with SingleTickerProviderStateMixin {
   late final AnimationController _c;
+
+  bool get _anim => widget.animate && widget.level >= 5;
 
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
+    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+    if (_anim) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant VipBadge old) {
+    super.didUpdateWidget(old);
+    if (_anim && !_c.isAnimating) {
+      _c.repeat();
+    } else if (!_anim && _c.isAnimating) {
+      _c.stop();
+    }
   }
 
   @override
@@ -199,90 +215,249 @@ class _VipAvatarFrameState extends State<VipAvatarFrame> with SingleTickerProvid
     super.dispose();
   }
 
-  Widget _fallback() {
-    final t = widget.name.trim();
-    return Container(
-      color: C.pink,
-      alignment: Alignment.center,
-      child: Text(t.isEmpty ? '?' : t.characters.first,
-          style: TextStyle(fontSize: widget.size * 0.42, fontWeight: FontWeight.w800, color: Colors.white)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final tier = vipTierOf(widget.level);
-    final s = widget.size;
-    final total = s + 14;
-    final url = widget.url;
-    final photo = (url == null || url.isEmpty)
-        ? _fallback()
-        : Image.network(url, width: s, height: s, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _fallback());
-    if (tier == null) {
-      return SizedBox(width: s, height: s, child: ClipOval(child: photo));
-    }
+    if (tier == null) return const SizedBox.shrink();
+    final h = widget.height;
+    final hasWings = widget.wings && widget.level >= 3;
+    final w = h * (hasWings ? 1.7 : 0.9);
     return SizedBox(
-      width: total,
-      height: total + 12,
-      child: Stack(alignment: Alignment.center, children: [
-        if (tier.halo)
-          AnimatedBuilder(
-            animation: _c,
-            builder: (_, __) => Transform.rotate(
-              angle: _c.value * 2 * math.pi,
-              child: Container(
-                width: total,
-                height: total,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: SweepGradient(
-                      colors: [tier.primary, tier.accent, tier.secondary, tier.primary]),
-                ),
-              ),
-            ),
-          ),
-        Container(
-          width: s + 8,
-          height: s + 8,
-          padding: const EdgeInsets.all(2.5),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [tier.accent, tier.primary, tier.secondary]),
-            boxShadow: [BoxShadow(color: tier.primary.withValues(alpha: 0.45), blurRadius: 10)],
-          ),
-          child: ClipOval(child: photo),
+      width: w,
+      height: h,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => CustomPaint(
+          painter: _BadgePainter(tier, hasWings, _anim ? _c.value : 0.35, _anim),
         ),
-        Positioned(
-          top: 0,
-          child: SizedBox(
-            width: s * 0.42,
-            height: s * 0.28,
-            child: CustomPaint(painter: RoyalCrownPainter(fill: tier.primary, stroke: tier.secondary)),
-          ),
-        ),
-        Positioned(
-          bottom: 0,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
-            decoration: BoxDecoration(
-              color: tier.badgeBg,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: tier.primary),
-            ),
-            child: Text('VIP ${tier.level}',
-                style: TextStyle(color: tier.badgeText, fontSize: 10, fontWeight: FontWeight.w800)),
-          ),
-        ),
-      ]),
+      ),
     );
   }
 }
 
+class _BadgePainter extends CustomPainter {
+  final VipTier t;
+  final bool wings;
+  final double anim;
+  final bool shimmer;
+  _BadgePainter(this.t, this.wings, this.anim, this.shimmer);
+
+  Path _shield(double cx, double top, double bot, double sw) {
+    final l = cx - sw / 2, r = cx + sw / 2;
+    final mid = top + (bot - top) * 0.52;
+    final k = sw * 0.14;
+    return Path()
+      ..moveTo(l + k, top)
+      ..lineTo(r - k, top)
+      ..quadraticBezierTo(r, top, r, top + k)
+      ..lineTo(r, mid)
+      ..quadraticBezierTo(r, mid + (bot - mid) * 0.62, cx, bot)
+      ..quadraticBezierTo(l, mid + (bot - mid) * 0.62, l, mid)
+      ..lineTo(l, top + k)
+      ..quadraticBezierTo(l, top, l + k, top)
+      ..close();
+  }
+
+  void _star(Canvas c, Offset o, double r, Paint p) {
+    final path = Path()
+      ..moveTo(o.dx, o.dy - r)
+      ..quadraticBezierTo(o.dx, o.dy, o.dx + r, o.dy)
+      ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy + r)
+      ..quadraticBezierTo(o.dx, o.dy, o.dx - r, o.dy)
+      ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy - r)
+      ..close();
+    c.drawPath(path, p);
+  }
+
+  @override
+  void paint(Canvas c, Size s) {
+    final h = s.height;
+    final cx = s.width / 2;
+    final sw = h * 0.7;
+    final top = h * 0.24;
+    final bot = h * 0.98;
+    final lv = t.level;
+    final rect = Rect.fromLTWH(cx - sw / 2, top, sw, bot - top);
+
+    // الأجنحة: عدد الريش يزداد مع المستوى
+    if (wings) {
+      final n = lv - 1; // 2..5
+      for (final side in [1, -1]) {
+        c.save();
+        if (side < 0) {
+          c.translate(2 * cx, 0);
+          c.scale(-1, 1);
+        }
+        for (var i = 0; i < n; i++) {
+          final a = -1.0 + i * (1.15 / math.max(1, n - 1));
+          final len = h * (0.30 + 0.035 * lv) * (1 - 0.07 * i);
+          final fw = h * 0.13;
+          c.save();
+          c.translate(cx + sw * 0.34, top + (bot - top) * 0.34);
+          c.rotate(a);
+          final fr = RRect.fromRectAndRadius(
+              Rect.fromLTWH(0, -fw / 2, len, fw), Radius.circular(fw / 2));
+          c.drawRRect(
+              fr,
+              Paint()
+                ..shader = LinearGradient(colors: [t.secondary, t.primary, t.accent])
+                    .createShader(Rect.fromLTWH(0, -fw, len, fw * 2)));
+          c.drawRRect(
+              fr,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = h * 0.012
+                ..color = Colors.white.withValues(alpha: 0.7));
+          c.restore();
+        }
+        c.restore();
+      }
+    }
+
+    final path = _shield(cx, top, bot, sw);
+    // ظل ناعم
+    c.drawPath(
+        path.shift(Offset(0, h * 0.03)),
+        Paint()
+          ..color = t.secondary.withValues(alpha: 0.35)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, h * 0.05));
+    // الإطار المعدني
+    c.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [t.accent, t.primary, t.secondary, t.primary])
+              .createShader(rect));
+    // وجه الدرع (أصغر)
+    final m = Matrix4.identity()
+      ..translate(cx, (top + bot) / 2)
+      ..scale(0.80, 0.82)
+      ..translate(-cx, -(top + bot) / 2);
+    final face = path.transform(m.storage);
+    c.drawPath(
+        face,
+        Paint()
+          ..shader = LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.white, t.badgeBg, t.accent.withValues(alpha: 0.9)])
+              .createShader(rect));
+    c.drawPath(
+        face,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = h * 0.014
+          ..color = t.primary.withValues(alpha: 0.9));
+
+    // الرقم
+    final tp = TextPainter(
+      text: TextSpan(
+          text: '$lv',
+          style: TextStyle(
+              fontSize: h * 0.40,
+              fontWeight: FontWeight.w900,
+              color: t.badgeText,
+              height: 1.0,
+              shadows: [Shadow(color: Colors.white.withValues(alpha: 0.9), blurRadius: h * 0.02)])),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(c, Offset(cx - tp.width / 2, top + (bot - top) * 0.36 - tp.height / 2));
+    if (h >= 44) {
+      final vp = TextPainter(
+        text: TextSpan(
+            text: 'VIP',
+            style: TextStyle(
+                fontSize: h * 0.12, fontWeight: FontWeight.w900, letterSpacing: 1, color: t.badgeText)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      vp.paint(c, Offset(cx - vp.width / 2, top + (bot - top) * 0.62));
+    }
+
+    // التاج (من المستوى 2)
+    if (lv >= 2) {
+      final cw = sw * 0.78;
+      final cl = cx - cw / 2;
+      final ch = h * 0.27;
+      final cp = Path()
+        ..moveTo(cl + cw * 0.06, ch * 0.92)
+        ..lineTo(cl, ch * 0.30)
+        ..lineTo(cl + cw * 0.27, ch * 0.62)
+        ..lineTo(cx, ch * 0.05)
+        ..lineTo(cl + cw * 0.73, ch * 0.62)
+        ..lineTo(cl + cw, ch * 0.30)
+        ..lineTo(cl + cw * 0.94, ch * 0.92)
+        ..close();
+      c.drawPath(
+          cp,
+          Paint()
+            ..shader = LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [t.accent, t.primary, t.secondary])
+                .createShader(Rect.fromLTWH(cl, 0, cw, ch)));
+      c.drawPath(
+          cp,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = h * 0.014
+            ..strokeJoin = StrokeJoin.round
+            ..color = Colors.white.withValues(alpha: 0.85));
+      if (lv >= 4) {
+        final g = Paint()..color = Colors.white;
+        c.drawCircle(Offset(cx, ch * 0.10), h * 0.025, g);
+        c.drawCircle(Offset(cl, ch * 0.32), h * 0.02, g);
+        c.drawCircle(Offset(cl + cw, ch * 0.32), h * 0.02, g);
+      }
+    }
+
+    // جوهرة أسفل الدرع من المستوى 4
+    if (lv >= 4) {
+      final gp = Path()
+        ..moveTo(cx, bot - h * 0.20)
+        ..lineTo(cx + h * 0.05, bot - h * 0.14)
+        ..lineTo(cx, bot - h * 0.08)
+        ..lineTo(cx - h * 0.05, bot - h * 0.14)
+        ..close();
+      c.drawPath(gp, Paint()..color = t.primary);
+      c.drawPath(
+          gp,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = h * 0.01
+            ..color = Colors.white);
+    }
+
+    // لمعان متحرك + نجوم (المستويان 5 و6)
+    if (lv >= 5) {
+      c.save();
+      c.clipPath(path);
+      final dx = (anim * 2 - 1) * sw * 1.3;
+      c.translate(cx + dx, (top + bot) / 2);
+      c.rotate(0.5);
+      c.drawRect(
+          Rect.fromCenter(center: Offset.zero, width: sw * 0.22, height: h * 1.4),
+          Paint()
+            ..shader = LinearGradient(colors: [
+              Colors.white.withValues(alpha: 0),
+              Colors.white.withValues(alpha: 0.6),
+              Colors.white.withValues(alpha: 0),
+            ]).createShader(Rect.fromCenter(center: Offset.zero, width: sw * 0.22, height: h * 1.4)));
+      c.restore();
+      final pulse = 0.55 + 0.45 * math.sin(anim * 2 * math.pi);
+      final sp = Paint()..color = Colors.white.withValues(alpha: pulse);
+      _star(c, Offset(cx - sw * 0.62, h * 0.30), h * 0.07 * pulse, sp);
+      _star(c, Offset(cx + sw * 0.64, h * 0.62), h * 0.06 * (1.1 - pulse * 0.5), sp);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BadgePainter old) => old.anim != anim || old.t != t || old.wings != wings;
+}
+
 // ============================================================================
-// شاشة VIP: اختيار المستوى وشراؤه بالجواهر
+// شاشة VIP: التقدم بحسب الشحن الشهري + شرح كل مستوى
 // ============================================================================
 
 class VipScreen extends StatefulWidget {
@@ -294,15 +469,17 @@ class VipScreen extends StatefulWidget {
 
 class _VipScreenState extends State<VipScreen> {
   Map<String, dynamic>? _me;
-  int _gems = 0;
-  int _level = 0;
-  bool _busy = false;
+  Map<String, dynamic> _st = {};
+  int _sel = 1;
+  bool _loaded = false;
 
   @override
   void initState() {
     super.initState();
     _load();
   }
+
+  int _int(Object? v) => (v as num?)?.toInt() ?? 0;
 
   Future<void> _load() async {
     try {
@@ -312,119 +489,276 @@ class _VipScreenState extends State<VipScreen> {
           .eq('id', myId)
           .single();
       _me = Map<String, dynamic>.from(r);
-      _level = (_me!['vip_level'] as num?)?.toInt() ?? 0;
     } catch (_) {}
     try {
-      final w = await supa.from('wallets').select('gems').eq('user_id', myId).maybeSingle();
-      _gems = (w?['gems'] as num?)?.toInt() ?? 0;
+      final s = await supa.rpc('vip_status');
+      _st = Map<String, dynamic>.from(s as Map);
     } catch (_) {}
+    if (!_loaded) {
+      final act = _int(_st['level']);
+      final nx = _st['next_level'];
+      _sel = nx != null ? _int(nx) : (act > 0 ? act : 1);
+      _sel = _sel.clamp(1, 6);
+      _loaded = true;
+    }
     if (mounted) setState(() {});
   }
 
-  Future<void> _buy(VipTier t) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: Text('شراء ${t.name}'),
-        content: Text('السعر ${t.price} جوهرة لمدة 30 يوماً. هل تريد المتابعة؟'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('شراء')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    setState(() => _busy = true);
-    try {
-      await supa.rpc('buy_vip', params: {'p_level': t.level});
-      if (mounted) toast(context, 'تم تفعيل ${t.name} 🎉');
-      await _load();
-    } catch (e) {
-      final s = e.toString();
-      if (mounted) {
-        toast(context, s.contains('lower vip') ? 'لديك مستوى أعلى فعّال حالياً' : friendlyError(e));
+  VipTier _tier(int lv) {
+    final base = kVipTiers[lv - 1];
+    for (final x in (_st['tiers'] as List? ?? const [])) {
+      if (_int((x as Map)['level']) == lv) {
+        return VipTier(
+          level: base.level,
+          name: base.name,
+          subtitle: base.subtitle,
+          need: _int(x['need']) > 0 ? _int(x['need']) : base.need,
+          points: x['points'] == null ? null : _int(x['points']),
+          primary: base.primary,
+          secondary: base.secondary,
+          accent: base.accent,
+          badgeBg: base.badgeBg,
+          badgeText: base.badgeText,
+          features: base.features,
+        );
       }
     }
-    if (mounted) setState(() => _busy = false);
+    return base;
   }
 
-  @override
-  Widget build(BuildContext context) {
+  void _rules() => showDialog<void>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: const Text('كيف يعمل VIP؟', style: TextStyle(fontWeight: FontWeight.w800)),
+          content: const Text(
+            '• لا يمكن شراء VIP مباشرة، بل يرتفع مستواك تلقائياً بحسب ما تشحنه من الجواهر خلال الشهر.\n'
+            '• عندما تبلغ مجموع الشحن المطلوب لمستوى معيّن يُفعَّل لك فوراً ويبقى حتى نهاية الشهر التالي.\n'
+            '• تتجدد المستويات والنقاط كل شهر، ولا تُرحَّل النقاط غير المستخدمة.\n'
+            '• الأرقام المميزة تختفي عند انتهاء صلاحية VIP.',
+            style: TextStyle(height: 1.7),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('حسناً'))],
+        ),
+      );
+
+  Widget _accountCard() {
     final me = _me;
-    final active = me != null && vipState(me) == 'active';
-    final activeLv = active ? (_level <= 0 ? 1 : _level) : 0;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('VIP', style: TextStyle(fontWeight: FontWeight.w800))),
-      body: me == null
-          ? const Center(child: CircularProgressIndicator(color: C.pink))
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(18)),
-                child: Row(children: [
-                  VipAvatarFrame(
-                      name: '${me['name']}',
-                      url: me['avatar_url'] as String?,
-                      size: 56,
-                      level: activeLv),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(active ? (vipTierOf(activeLv)?.name ?? 'VIP') : 'لا يوجد VIP فعّال',
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                      const SizedBox(height: 2),
-                      Text(
-                          active
-                              ? 'ينتهي ${fmtDate(me['vip_end'])} (باقي ${vipDaysLeft(me)} يوم)'
-                              : 'اختر مستوى لتظهر الصورة بإطار وتاج',
-                          style: const TextStyle(color: C.inkSoft, fontSize: 12)),
-                    ]),
-                  ),
-                  GemAmount(_gems, style: const TextStyle(fontWeight: FontWeight.w800)),
-                ]),
-              ),
-              const SizedBox(height: 14),
-              for (final t in kVipTiers) _tierCard(t, me, activeLv),
-            ]),
-    );
-  }
-
-  Widget _tierCard(VipTier t, Map<String, dynamic> me, int activeLv) {
-    final current = activeLv == t.level;
-    final lower = activeLv > t.level;
+    final act = _int(_st['level']);
+    final total = _int(_st['month_recharge']);
+    final nx = _st['next_level'];
+    final need = _int(_st['next_need']);
+    final remaining = _int(_st['remaining']);
+    final vend = _st['vip_end'];
+    final bar = nx == null || need <= 0 ? 1.0 : (total / need).clamp(0.0, 1.0);
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: current ? t.primary : C.line, width: current ? 2 : 1),
-        boxShadow: const [BoxShadow(color: Color(0x10000000), blurRadius: 8, offset: Offset(0, 3))],
+        gradient: const LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFFBEA), Color(0xFFFFEFC4)]),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF1D58A)),
+        boxShadow: const [BoxShadow(color: Color(0x14B07A3F), blurRadius: 12, offset: Offset(0, 4))],
       ),
-      child: Row(children: [
-        VipAvatarFrame(
-            name: '${me['name']}', url: me['avatar_url'] as String?, size: 56, level: t.level),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-            const SizedBox(height: 2),
-            Text(t.subtitle, style: const TextStyle(color: C.inkSoft, fontSize: 12)),
-            const SizedBox(height: 6),
-            GemAmount(t.price, size: 15, style: const TextStyle(fontWeight: FontWeight.w800)),
-          ]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+            padding: const EdgeInsets.all(2),
+            child: ClipOval(
+              child: (me?['avatar_url'] as String?)?.isNotEmpty == true
+                  ? Image.network(me!['avatar_url'] as String, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, color: C.inkSoft))
+                  : const Icon(Icons.person_rounded, color: C.inkSoft),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${me?['name'] ?? ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: C.ink)),
+              const SizedBox(height: 2),
+              Text(
+                  act > 0
+                      ? 'مستواك الحالي: VIP $act' '${vend != null ? ' · ينتهي ${fmtDate(vend)}' : ''}'
+                      : 'لا يوجد VIP فعّال',
+                  style: const TextStyle(color: C.inkMid, fontSize: 12)),
+            ]),
+          ),
+          if (act > 0) VipBadge(level: act, height: 52, animate: true),
+        ]),
+        const SizedBox(height: 14),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('الشحن هذا الشهر',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: C.ink)),
+          GemAmount(_n(total), size: 16, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+        ]),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            value: bar,
+            minHeight: 10,
+            backgroundColor: const Color(0xFFF3E6BC),
+            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF5B82E)),
+          ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(height: 8),
+        Text(
+          nx == null
+              ? 'وصلت إلى أعلى مستوى هذا الشهر 🎉'
+              : 'تحتاج شحن ${_n(remaining)} جوهرة للوصول إلى VIP $nx',
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF8A5A1F)),
+        ),
+        const SizedBox(height: 12),
         SizedBox(
-          width: 82,
-          child: GradButton(
-            label: current ? 'تمديد' : (lower ? 'أدنى' : 'شراء'),
-            dense: true,
-            onPressed: (_busy || lower) ? null : () => _buy(t),
+          width: double.infinity,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+                backgroundColor: C.pink, padding: const EdgeInsets.symmetric(vertical: 11)),
+            icon: const Icon(Icons.add_circle_rounded, size: 20),
+            label: const Text('شحن الجواهر', style: TextStyle(fontWeight: FontWeight.w800)),
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
+              _load();
+            },
           ),
         ),
       ]),
+    );
+  }
+
+  Widget _selector() {
+    final act = _int(_st['level']);
+    return SizedBox(
+      height: 92,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: 6,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final lv = i + 1;
+          final on = _sel == lv;
+          final t = kVipTiers[i];
+          return GestureDetector(
+            onTap: () => setState(() => _sel = lv),
+            child: Container(
+              width: 64,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              decoration: BoxDecoration(
+                color: on ? t.badgeBg : const Color(0xFFF7F7FA),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: on ? t.primary : C.line, width: on ? 2 : 1),
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                VipBadge(level: lv, height: 44, wings: false),
+                const SizedBox(height: 4),
+                Text(act == lv ? 'VIP $lv ✓' : 'VIP $lv',
+                    style: TextStyle(
+                        fontSize: 11.5, fontWeight: FontWeight.w800, color: on ? t.badgeText : C.inkMid)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _detail() {
+    final t = _tier(_sel);
+    final act = _int(_st['level']);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: t.primary, width: 1.5),
+        boxShadow: [BoxShadow(color: t.primary.withValues(alpha: 0.18), blurRadius: 14, offset: const Offset(0, 5))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Center(child: VipBadge(level: t.level, height: 110, animate: true)),
+        const SizedBox(height: 10),
+        Center(
+          child: Text('${t.name} · VIP ${t.level}',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: t.badgeText)),
+        ),
+        Center(child: Text(t.subtitle, style: const TextStyle(color: C.inkSoft, fontSize: 12.5))),
+        const SizedBox(height: 14),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          _chip(Row(mainAxisSize: MainAxisSize.min, children: [
+            const Text('الشحن المطلوب خلال الشهر: ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+            GemAmount(_n(t.need), size: 15, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+          ]), t.badgeBg),
+          _chip(
+              Text(t.points == null ? 'نقاط مفتوحة' : '${t.points} نقطة شهرياً',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+              const Color(0xFFEAF3FF)),
+          if (act >= t.level)
+            _chip(const Text('✓ مستواك الحالي أو أقل', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                const Color(0xFFE6F7EE)),
+        ]),
+        const SizedBox(height: 14),
+        if (t.level > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text('يشمل كل مزايا VIP ${t.level - 1} إضافة إلى:',
+                style: const TextStyle(color: C.inkSoft, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          ),
+        for (final f in t.features)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.check_circle_rounded, size: 19, color: t.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text(f.text, style: const TextStyle(fontSize: 13.5, height: 1.5, color: C.ink))),
+              if (f.soon) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(color: const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(8)),
+                  child: const Text('قريباً', style: TextStyle(fontSize: 10.5, color: C.inkSoft, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  Widget _chip(Widget child, Color bg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+        child: child,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: const Text('امتيازات VIP', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [IconButton(icon: const Icon(Icons.help_outline_rounded), onPressed: _rules)],
+      ),
+      body: _me == null
+          ? const Center(child: CircularProgressIndicator(color: C.pink))
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
+                _accountCard(),
+                const SizedBox(height: 16),
+                _selector(),
+                const SizedBox(height: 12),
+                _detail(),
+                const SizedBox(height: 12),
+                const Text(
+                  'تتجدد المستويات والنقاط كل شهر. يرتفع مستواك تلقائياً عند بلوغ الشحن المطلوب، ويبقى فعّالاً حتى نهاية الشهر التالي.',
+                  style: TextStyle(color: C.inkSoft, fontSize: 12, height: 1.6),
+                ),
+              ]),
+            ),
     );
   }
 }
