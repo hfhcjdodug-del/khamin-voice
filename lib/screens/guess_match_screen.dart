@@ -10,6 +10,7 @@ import '../main.dart';
 import '../audio.dart';
 import '../theme.dart';
 import '../gifts.dart';
+import 'vip_tools.dart';
 
 class GuessMatchScreen extends StatefulWidget {
   final String matchId;
@@ -298,6 +299,28 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
     }
   }
 
+  Future<void> _sendImage() async {
+    final lvl = await myVipLevel();
+    if (!mounted) return;
+    if (lvl < 3) {
+      toast(context, 'إرسال الصور متاح من VIP 3');
+      return;
+    }
+    final url = await pickAndUploadChatImage(context);
+    if (url == null) return;
+    try {
+      await supa.from('game_messages').insert({
+        'match_id': widget.matchId,
+        'user_id': myId,
+        'body': '📷 صورة',
+        'image_url': url,
+      });
+      await _refresh();
+    } catch (e) {
+      if (mounted) toast(context, 'تعذّر الإرسال: ${friendlyError(e)}');
+    }
+  }
+
   Future<void> _send() async {
     final t = _input.text.trim();
     if (t.isEmpty) return;
@@ -547,7 +570,9 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                             color: mine ? null : C.glass,
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: Text(m['body'] as String, style: TextStyle(color: mine ? Colors.white : C.ink)),
+                          child: (m['image_url'] as String?) != null
+                              ? ChatImage(m['image_url'] as String)
+                              : Text(m['body'] as String, style: TextStyle(color: mine ? Colors.white : C.ink)),
                         ),
                       );
                     },
@@ -558,6 +583,11 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
                     child: Row(children: [
+                      IconButton(
+                        tooltip: 'صورة (VIP 3)',
+                        onPressed: _sendImage,
+                        icon: const Icon(Icons.image_rounded, color: C.pink),
+                      ),
                       Expanded(
                         child: TextField(
                           controller: _input,

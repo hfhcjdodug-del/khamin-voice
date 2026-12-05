@@ -1,0 +1,936 @@
+import 'dart:typed_data';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../main.dart';
+import '../media.dart';
+import '../theme.dart';
+import '../widgets/gem_icon.dart';
+
+// ============================================================================
+// أدوات مشتركة لميزات VIP
+// ============================================================================
+
+/// مستوى VIP الفعّال للمستخدم الحالي (0 إن لم يكن VIP).
+Future<int> myVipLevel() async {
+  try {
+    final r = await supa.from('profiles').select('vip_level, vip_end').eq('id', myId).single();
+    final end = DateTime.tryParse('${r['vip_end']}');
+    if (end == null || !end.isAfter(DateTime.now())) return 0;
+    final l = (r['vip_level'] as num?)?.toInt() ?? 0;
+    return l <= 0 ? 1 : l;
+  } catch (_) {
+    return 0;
+  }
+}
+
+/// يحذف ملفاً قديماً من Storage انطلاقاً من رابطه العام (إن كان لنا).
+Future<void> deleteByUrl(String bucket, String? url) async {
+  if (url == null) return;
+  final key = '/object/public/$bucket/';
+  final i = url.indexOf(key);
+  if (i < 0) return;
+  final path = Uri.decodeComponent(url.substring(i + key.length).split('?').first);
+  if (!path.startsWith('$myId/')) return;
+  try {
+    await supa.storage.from(bucket).remove([path]);
+  } catch (_) {}
+}
+
+String _mime(String ext) => switch (ext) {
+      'gif' => 'image/gif',
+      'webp' => 'image/webp',
+      'png' => 'image/png',
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'mp3' => 'audio/mpeg',
+      'm4a' => 'audio/mp4',
+      'aac' => 'audio/aac',
+      'ogg' => 'audio/ogg',
+      'wav' => 'audio/wav',
+      _ => 'application/octet-stream',
+    };
+
+/// اختيار صورة من المعرض وضغطها ورفعها لمحادثة (VIP 3+). تعيد الرابط أو null.
+Future<String?> pickAndUploadChatImage(BuildContext context) async {
+  try {
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 75);
+    if (x == null) return null;
+    final bytes = await x.readAsBytes();
+    if (bytes.length > 4 * 1024 * 1024) {
+      if (context.mounted) toast(context, 'الصورة كبيرة (الحد 4 ميغا)');
+      return null;
+    }
+    final ext = extOf(x.name, ['jpg', 'jpeg', 'png', 'webp'], 'jpg');
+    return await uploadMedia(
+        bucket: 'avatars', folder: '$myId/chat', bytes: bytes, ext: ext, contentType: _mime(ext));
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+    return null;
+  }
+}
+
+/// صورة داخل رسالة؛ تُكبَّر عند النقر.
+class ChatImage extends StatelessWidget {
+  final String url;
+  const ChatImage(this.url, {super.key});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (d) => Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.all(10),
+            child: GestureDetector(
+              onTap: () => Navigator.pop(d),
+              child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+            ),
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.network(url,
+              width: 200,
+              fit: BoxFit.cover,
+              loadingBuilder: (c, w, p) => p == null
+                  ? w
+                  : const SizedBox(width: 200, height: 120, child: Center(child: CircularProgressIndicator(color: C.pink))),
+              errorBuilder: (_, __, ___) => const SizedBox(
+                  width: 200, height: 80, child: Center(child: Icon(Icons.broken_image_rounded, color: C.inkSoft)))),
+        ),
+      );
+}
+
+/// صورة شخصية بإطار اختياري (يُرسم فوق الصورة بحجم أكبر).
+class FramedAvatar extends StatelessWidget {
+  final Widget child;
+  final double size;
+  final String? frameUrl;
+  const FramedAvatar({super.key, required this.child, required this.size, this.frameUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    if (frameUrl == null || frameUrl!.isEmpty) return child;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+        child,
+        Positioned(
+          left: -size * 0.2,
+          right: -size * 0.2,
+          top: -size * 0.2,
+          bottom: -size * 0.2,
+          child: IgnorePointer(child: Image.network(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
+        ),
+      ]),
+    );
+  }
+}
+
+// ============================================================================
+// ملفي المميز: صورة متحركة (VIP 1+) وموسيقى (VIP 2+)
+// ============================================================================
+
+class VipMediaScreen extends StatefulWidget {
+  const VipMediaScreen({super.key});
+
+  @override
+  State<VipMediaScreen> createState() => _VipMediaScreenState();
+}
+
+class _VipMediaScreenState extends State<VipMediaScreen> {
+  int _lvl = 0;
+  String? _anim, _music, _title;
+  bool _busy = false, _loading = true;
+  AudioPlayer? _pl;
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _pl?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    _lvl = await myVipLevel();
+    try {
+      final r = await supa.from('profiles').select('anim_url, music_url, music_title').eq('id', myId).single();
+      _anim = r['anim_url'] as String?;
+      _music = r['music_url'] as String?;
+      _title = r['music_title'] as String?;
+    } catch (_) {}
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _run(Future<void> Function() f) async {
+    setState(() => _busy = true);
+    try {
+      await f();
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _pickAnim() => _run(() async {
+        final r = await FilePicker.platform.pickFiles(
+            type: FileType.custom, allowedExtensions: ['gif', 'webp', 'png', 'jpg', 'jpeg'], withData: true);
+        if (r == null || r.files.isEmpty) return;
+        final f = r.files.first;
+        final Uint8List? b = f.bytes;
+        if (b == null) throw 'تعذّر قراءة الملف';
+        if (b.length > 3 * 1024 * 1024) throw 'الحجم كبير، الحد الأقصى 3 ميغا';
+        final ext = extOf(f.name, ['gif', 'webp', 'png', 'jpg', 'jpeg'], 'gif');
+        final old = _anim;
+        final url = await uploadMedia(
+            bucket: 'avatars', folder: '$myId/anim', bytes: b, ext: ext, contentType: _mime(ext));
+        await supa.rpc('set_vip_media', params: {'p_kind': 'anim', 'p_url': url});
+        await deleteByUrl('avatars', old);
+        if (mounted) toast(context, 'تم تحديث صورتك المتحركة ✨');
+      });
+
+  Future<void> _removeAnim() => _run(() async {
+        final old = _anim;
+        await supa.rpc('set_vip_media', params: {'p_kind': 'anim', 'p_url': ''});
+        await deleteByUrl('avatars', old);
+      });
+
+  Future<void> _pickMusic() => _run(() async {
+        final r = await FilePicker.platform.pickFiles(
+            type: FileType.custom, allowedExtensions: ['mp3', 'm4a', 'aac', 'ogg', 'wav'], withData: true);
+        if (r == null || r.files.isEmpty) return;
+        final f = r.files.first;
+        final Uint8List? b = f.bytes;
+        if (b == null) throw 'تعذّر قراءة الملف';
+        if (b.length > 6 * 1024 * 1024) throw 'الحجم كبير، الحد الأقصى 6 ميغا';
+        final ext = extOf(f.name, ['mp3', 'm4a', 'aac', 'ogg', 'wav'], 'mp3');
+        final title = f.name.contains('.') ? f.name.substring(0, f.name.lastIndexOf('.')) : f.name;
+        final old = _music;
+        final url = await uploadMedia(
+            bucket: 'songs', folder: '$myId/profile', bytes: b, ext: ext, contentType: _mime(ext));
+        await supa.rpc('set_vip_media', params: {'p_kind': 'music', 'p_url': url, 'p_title': title});
+        await deleteByUrl('songs', old);
+        await _stop();
+        if (mounted) toast(context, 'تم تحديث موسيقى ملفك 🎵');
+      });
+
+  Future<void> _removeMusic() => _run(() async {
+        final old = _music;
+        await supa.rpc('set_vip_media', params: {'p_kind': 'music', 'p_url': ''});
+        await deleteByUrl('songs', old);
+        await _stop();
+      });
+
+  Future<void> _stop() async {
+    try {
+      await _pl?.stop();
+    } catch (_) {}
+    if (mounted) setState(() => _playing = false);
+  }
+
+  Future<void> _togglePlay() async {
+    if (_music == null) return;
+    try {
+      if (_playing) {
+        await _stop();
+      } else {
+        _pl ??= AudioPlayer();
+        await _pl!.setReleaseMode(ReleaseMode.loop);
+        await _pl!.play(UrlSource(_music!));
+        if (mounted) setState(() => _playing = true);
+      }
+    } catch (_) {}
+  }
+
+  Widget _card({required IconData icon, required String title, required String sub, required Widget body, bool locked = false}) =>
+      Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: C.line),
+          boxShadow: const [BoxShadow(color: Color(0x10000000), blurRadius: 8, offset: Offset(0, 3))],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(icon, color: locked ? C.iconSoft : C.pink),
+            const SizedBox(width: 8),
+            Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+          ]),
+          const SizedBox(height: 4),
+          Text(sub, style: const TextStyle(color: C.inkSoft, fontSize: 12.5, height: 1.5)),
+          const SizedBox(height: 12),
+          body,
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(title: const Text('ملفي المميز', style: TextStyle(fontWeight: FontWeight.w800))),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: C.pink))
+          : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
+              _card(
+                icon: Icons.gif_box_rounded,
+                title: 'صورة متحركة للملف الشخصي (VIP 1)',
+                sub: 'تظهر بدل صورتك الثابتة في ملفك الشخصي. GIF أو WebP متحرك، الحد الأقصى 3 ميغا.',
+                locked: _lvl < 1,
+                body: _lvl < 1
+                    ? const Text('تحتاج VIP 1 أو أعلى', style: TextStyle(color: C.inkMid, fontWeight: FontWeight.w700))
+                    : Row(children: [
+                        if (_anim != null)
+                          ClipOval(child: Image.network(_anim!, width: 64, height: 64, fit: BoxFit.cover))
+                        else
+                          const CircleAvatar(radius: 32, backgroundColor: C.glass, child: Icon(Icons.person_rounded, color: C.inkSoft)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Wrap(spacing: 8, runSpacing: 6, children: [
+                            FilledButton(
+                                style: FilledButton.styleFrom(backgroundColor: C.pink, visualDensity: VisualDensity.compact),
+                                onPressed: _busy ? null : _pickAnim,
+                                child: Text(_anim == null ? 'اختيار صورة' : 'تغيير')),
+                            if (_anim != null)
+                              OutlinedButton(
+                                  style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                                  onPressed: _busy ? null : _removeAnim,
+                                  child: const Text('إزالة')),
+                          ]),
+                        ),
+                      ]),
+              ),
+              _card(
+                icon: Icons.music_note_rounded,
+                title: 'موسيقى ملفك الشخصي (VIP 2)',
+                sub: 'يسمعها كل من يزور ملفك. MP3 أو M4A، الحد الأقصى 6 ميغا، وتُحفظ مؤقتاً على هاتف الزائر.',
+                locked: _lvl < 2,
+                body: _lvl < 2
+                    ? const Text('تحتاج VIP 2 أو أعلى', style: TextStyle(color: C.inkMid, fontWeight: FontWeight.w700))
+                    : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        if (_music != null)
+                          Row(children: [
+                            IconButton.filled(
+                              style: IconButton.styleFrom(backgroundColor: C.pink),
+                              onPressed: _togglePlay,
+                              icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                                child: Text(_title ?? 'موسيقاي',
+                                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+                          ]),
+                        const SizedBox(height: 8),
+                        Wrap(spacing: 8, runSpacing: 6, children: [
+                          FilledButton(
+                              style: FilledButton.styleFrom(backgroundColor: C.pink, visualDensity: VisualDensity.compact),
+                              onPressed: _busy ? null : _pickMusic,
+                              child: Text(_music == null ? 'اختيار أغنية' : 'تغيير الأغنية')),
+                          if (_music != null)
+                            OutlinedButton(
+                                style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                                onPressed: _busy ? null : _removeMusic,
+                                child: const Text('إزالة')),
+                        ]),
+                      ]),
+              ),
+              if (_busy) const LinearProgressIndicator(color: C.pink),
+            ]),
+    );
+  }
+}
+
+// ============================================================================
+// الأيدي المميز (VIP 4: 4 أرقام، VIP 5: 3 أرقام، VIP 6: رقمان)
+// ============================================================================
+
+class VipIdScreen extends StatefulWidget {
+  const VipIdScreen({super.key});
+
+  @override
+  State<VipIdScreen> createState() => _VipIdScreenState();
+}
+
+class _VipIdScreenState extends State<VipIdScreen> {
+  int _lvl = 0;
+  int _digits = 4;
+  List<int> _ids = [];
+  int? _myNum, _base;
+  bool _busy = false, _loading = true;
+
+  List<int> get _allowed => [if (_lvl >= 4) 4, if (_lvl >= 5) 3, if (_lvl >= 6) 2];
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    _lvl = await myVipLevel();
+    await _me();
+    if (_allowed.isNotEmpty) {
+      _digits = _allowed.first;
+      await _suggest();
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _me() async {
+    try {
+      final r = await supa.from('profiles').select('num, base_num').eq('id', myId).single();
+      _myNum = (r['num'] as num?)?.toInt();
+      _base = (r['base_num'] as num?)?.toInt();
+    } catch (_) {}
+  }
+
+  Future<void> _suggest() async {
+    try {
+      final r = await supa.rpc('vip_special_ids', params: {'p_digits': _digits}) as List;
+      _ids = r.map((e) => ((e is Map ? e['num'] : e) as num).toInt()).toList();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _choose(int n) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('اعتماد الـ ID', style: TextStyle(fontWeight: FontWeight.w800)),
+        content: Text('سيصبح رقمك $n. يعود رقمك الأصلي تلقائياً عند انتهاء VIP.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('اعتماد')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await supa.rpc('vip_set_id', params: {'p_num': n});
+      await _me();
+      if (mounted) toast(context, 'تم اعتماد الـ ID $n ✨');
+      await _suggest();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+      await _suggest();
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(title: const Text('الـ ID المميز', style: TextStyle(fontWeight: FontWeight.w800))),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: C.pink))
+          : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFFFFFBEA), Color(0xFFFFEFC4)]),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFF1D58A)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.tag_rounded, size: 32, color: Color(0xFFF5B82E)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('رقمك الحالي', style: TextStyle(color: C.inkMid, fontWeight: FontWeight.w700, fontSize: 13)),
+                      Text('${_myNum ?? '-'}', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+                      if (_base != null)
+                        Text('رقمك الأصلي: $_base', style: const TextStyle(color: C.inkSoft, fontSize: 12)),
+                    ]),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'VIP 4: ID من 4 أرقام · VIP 5: من 3 أرقام · VIP 6: من رقمين. يختفي الـ ID المميز عند انتهاء صلاحية VIP ويعود رقمك الأصلي.',
+                style: TextStyle(color: C.inkSoft, fontSize: 12.5, height: 1.6),
+              ),
+              const SizedBox(height: 14),
+              if (_allowed.isEmpty)
+                const Text('تحتاج VIP 4 أو أعلى لاختيار ID مميز.', style: TextStyle(color: C.inkMid, fontWeight: FontWeight.w800))
+              else ...[
+                Row(children: [
+                  for (final d in _allowed) ...[
+                    ChoiceChip(
+                      label: Text('$d أرقام'),
+                      selected: _digits == d,
+                      onSelected: (_) async {
+                        setState(() => _digits = d);
+                        await _suggest();
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  const Spacer(),
+                  TextButton.icon(onPressed: _busy ? null : _suggest, icon: const Icon(Icons.refresh_rounded), label: const Text('اقتراحات جديدة')),
+                ]),
+                const SizedBox(height: 10),
+                Wrap(spacing: 10, runSpacing: 10, children: [
+                  for (final n in _ids)
+                    GestureDetector(
+                      onTap: _busy ? null : () => _choose(n),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF8DC),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFF1D58A)),
+                        ),
+                        child: Text('$n', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF8A6508))),
+                      ),
+                    ),
+                ]),
+                if (_ids.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Text('لا توجد أرقام متاحة بهذا الطول حالياً.', style: TextStyle(color: C.inkSoft)),
+                  ),
+              ],
+            ]),
+    );
+  }
+}
+
+// ============================================================================
+// الإطارات: المتجر، إطاراتي، وعرض إطار للبيع (VIP 4)
+// ============================================================================
+
+class FramesScreen extends StatefulWidget {
+  const FramesScreen({super.key});
+
+  @override
+  State<FramesScreen> createState() => _FramesScreenState();
+}
+
+class _FramesScreenState extends State<FramesScreen> {
+  int _lvl = 0;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    myVipLevel().then((l) {
+      if (mounted) setState(() {
+            _lvl = l;
+            _loading = false;
+          });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator(color: C.pink)));
+    final canSell = _lvl >= 4;
+    return DefaultTabController(
+      length: canSell ? 3 : 2,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          title: const Text('الإطارات', style: TextStyle(fontWeight: FontWeight.w800)),
+          bottom: TabBar(indicatorColor: C.pink, tabs: [
+            const Tab(text: 'المتجر'),
+            const Tab(text: 'إطاراتي'),
+            if (canSell) const Tab(text: 'عرض إطار'),
+          ]),
+        ),
+        body: TabBarView(children: [
+          const _FramesShopTab(),
+          const _MyFramesTab(),
+          if (canSell) const _SellFrameTab(),
+        ]),
+      ),
+    );
+  }
+}
+
+class _FramesShopTab extends StatefulWidget {
+  const _FramesShopTab();
+
+  @override
+  State<_FramesShopTab> createState() => _FramesShopTabState();
+}
+
+class _FramesShopTabState extends State<_FramesShopTab> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await supa.rpc('shop_frames') as List;
+      if (mounted) setState(() => _items = r.map((e) => Map<String, dynamic>.from(e as Map)).toList());
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _buy(Map<String, dynamic> f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('شراء «${f['name']}»'),
+        content: Text('السعر ${f['price']} جوهرة. هل تريد المتابعة؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('شراء')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await supa.rpc('buy_frame', params: {'p_id': f['id']});
+      if (mounted) toast(context, 'تم الشراء 🎉 فعّله من «إطاراتي»');
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator(color: C.pink));
+    if (_items.isEmpty) {
+      return const Center(child: Text('لا توجد إطارات في المتجر بعد', style: TextStyle(color: C.inkSoft)));
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: GridView.builder(
+        padding: const EdgeInsets.all(14),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 0.82),
+        itemCount: _items.length,
+        itemBuilder: (_, i) {
+          final f = _items[i];
+          final owned = f['owned'] == true;
+          return Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(18)),
+            child: Column(children: [
+              Expanded(child: _FramePreview(url: f['image_url'] as String)),
+              const SizedBox(height: 6),
+              Text('${f['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text('من ${f['owner_name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.inkSoft, fontSize: 11)),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: owned
+                    ? const Center(child: Text('✓ تملكه', style: TextStyle(color: C.green, fontWeight: FontWeight.w800)))
+                    : FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: C.pink, visualDensity: VisualDensity.compact),
+                        onPressed: () => _buy(f),
+                        child: GemAmount('${f['price']}', size: 14, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                      ),
+              ),
+            ]),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// معاينة إطار على صورة دائرية افتراضية.
+class _FramePreview extends StatelessWidget {
+  final String url;
+  const _FramePreview({required this.url});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (c, box) {
+        final s = (box.maxHeight < box.maxWidth ? box.maxHeight : box.maxWidth) * 0.62;
+        return Center(
+          child: FramedAvatar(
+            size: s,
+            frameUrl: url,
+            child: CircleAvatar(radius: s / 2, backgroundColor: Colors.white, child: const Icon(Icons.person_rounded, color: C.iconSoft)),
+          ),
+        );
+      });
+}
+
+class _MyFramesTab extends StatefulWidget {
+  const _MyFramesTab();
+
+  @override
+  State<_MyFramesTab> createState() => _MyFramesTabState();
+}
+
+class _MyFramesTabState extends State<_MyFramesTab> {
+  List<Map<String, dynamic>> _items = [];
+  String? _current;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await supa
+          .from('user_frames')
+          .select('frame_id, frames(id, name, image_url, status)')
+          .eq('user_id', myId);
+      _items = List<Map<String, dynamic>>.from(r)
+          .map((e) => Map<String, dynamic>.from(e['frames'] as Map))
+          .where((f) => f['status'] == 'approved')
+          .toList();
+      final p = await supa.from('profiles').select('frame_url').eq('id', myId).single();
+      _current = p['frame_url'] as String?;
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _equip(String? id) async {
+    try {
+      await supa.rpc('equip_frame', params: {'p_id': id});
+      await _load();
+      if (mounted) toast(context, id == null ? 'تمت إزالة الإطار' : 'تم تفعيل الإطار ✨');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator(color: C.pink));
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(padding: const EdgeInsets.all(14), children: [
+        if (_current != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(onPressed: () => _equip(null), icon: const Icon(Icons.block_rounded), label: const Text('إزالة الإطار الحالي')),
+          ),
+        if (_items.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 80),
+            child: Center(child: Text('لا تملك إطارات بعد. اشترِ من المتجر.', style: TextStyle(color: C.inkSoft))),
+          )
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 0.9),
+            itemCount: _items.length,
+            itemBuilder: (_, i) {
+              final f = _items[i];
+              final on = f['image_url'] == _current;
+              return Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: C.glass,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: on ? C.pink : Colors.transparent, width: 2),
+                ),
+                child: Column(children: [
+                  Expanded(child: _FramePreview(url: f['image_url'] as String)),
+                  Text('${f['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: on ? C.green : C.pink, visualDensity: VisualDensity.compact),
+                      onPressed: on ? null : () => _equip(f['id'] as String),
+                      child: Text(on ? 'مفعّل' : 'تفعيل'),
+                    ),
+                  ),
+                ]),
+              );
+            },
+          ),
+      ]),
+    );
+  }
+}
+
+class _SellFrameTab extends StatefulWidget {
+  const _SellFrameTab();
+
+  @override
+  State<_SellFrameTab> createState() => _SellFrameTabState();
+}
+
+class _SellFrameTabState extends State<_SellFrameTab> {
+  final _name = TextEditingController();
+  final _price = TextEditingController(text: '100');
+  Uint8List? _bytes;
+  String _ext = 'png';
+  bool _busy = false;
+  List<Map<String, dynamic>> _mine = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMine();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadMine() async {
+    try {
+      final r = await supa
+          .from('frames')
+          .select('id, name, image_url, price, status, reject_reason, sales')
+          .eq('owner', myId)
+          .order('created_at', ascending: false);
+      if (mounted) setState(() => _mine = List<Map<String, dynamic>>.from(r));
+    } catch (_) {}
+  }
+
+  Future<void> _pick() async {
+    final r = await FilePicker.platform
+        .pickFiles(type: FileType.custom, allowedExtensions: ['png', 'webp', 'gif'], withData: true);
+    if (r == null || r.files.isEmpty) return;
+    final f = r.files.first;
+    if (f.bytes == null) return;
+    if (f.bytes!.length > 2 * 1024 * 1024) {
+      if (mounted) toast(context, 'الحجم كبير، الحد الأقصى 2 ميغا');
+      return;
+    }
+    setState(() {
+      _bytes = f.bytes;
+      _ext = extOf(f.name, ['png', 'webp', 'gif'], 'png');
+    });
+  }
+
+  Future<void> _submit() async {
+    final name = _name.text.trim();
+    final price = int.tryParse(_price.text.trim()) ?? 0;
+    if (_bytes == null) return toast(context, 'اختر صورة الإطار');
+    if (name.length < 2) return toast(context, 'اكتب اسم الإطار');
+    if (price < 10 || price > 100000) return toast(context, 'السعر بين 10 و 100000 جوهرة');
+    setState(() => _busy = true);
+    try {
+      final url = await uploadMedia(
+          bucket: 'avatars', folder: '$myId/frames', bytes: _bytes!, ext: _ext, contentType: _mime(_ext));
+      await supa.rpc('submit_frame', params: {'p_name': name, 'p_url': url, 'p_price': price});
+      if (mounted) {
+        toast(context, 'أُرسل الإطار للمراجعة ✅');
+        setState(() {
+          _bytes = null;
+          _name.clear();
+        });
+      }
+      await _loadMine();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  String _st(String s) => switch (s) { 'approved' => 'منشور في المتجر', 'rejected' => 'مرفوض', _ => 'قيد المراجعة' };
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text(
+        'صمّم إطاراً (PNG أو WebP أو GIF بخلفية شفافة وفراغ في المنتصف للصورة الشخصية)، حدّد سعره بالجواهر، وبعد موافقة الإدارة يُعرض في المتجر وتربح حصة من كل عملية بيع.',
+        style: TextStyle(color: C.inkSoft, fontSize: 12.5, height: 1.6),
+      ),
+      const SizedBox(height: 12),
+      GestureDetector(
+        onTap: _busy ? null : _pick,
+        child: Container(
+          height: 150,
+          decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line)),
+          child: _bytes == null
+              ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.add_photo_alternate_rounded, size: 36, color: C.iconSoft),
+                  SizedBox(height: 6),
+                  Text('اختيار صورة الإطار', style: TextStyle(color: C.inkSoft)),
+                ]))
+              : Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: FramedAvatar(
+                    size: 100,
+                    child: const CircleAvatar(radius: 50, backgroundColor: Colors.white, child: Icon(Icons.person_rounded, color: C.iconSoft)),
+                    frameUrl: null,
+                  ),
+                ),
+        ),
+      ),
+      if (_bytes != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Center(child: Image.memory(_bytes!, height: 110)),
+        ),
+      const SizedBox(height: 12),
+      TextField(controller: _name, maxLength: 30, decoration: const InputDecoration(labelText: 'اسم الإطار', counterText: '')),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _price,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: const InputDecoration(labelText: 'السعر بالجواهر (10 - 100000)'),
+      ),
+      const SizedBox(height: 14),
+      FilledButton.icon(
+        style: FilledButton.styleFrom(backgroundColor: C.pink, padding: const EdgeInsets.symmetric(vertical: 13)),
+        onPressed: _busy ? null : _submit,
+        icon: _busy
+            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            : const Icon(Icons.send_rounded),
+        label: const Text('إرسال للمراجعة', style: TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      if (_mine.isNotEmpty) ...[
+        const SizedBox(height: 22),
+        const Text('إطاراتي المعروضة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+        const SizedBox(height: 8),
+        for (final f in _mine)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              Image.network(f['image_url'] as String, width: 48, height: 48, errorBuilder: (_, __, ___) => const Icon(Icons.image_rounded)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${f['name']} · ${f['price']} جوهرة', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(
+                      '${_st('${f['status']}')}${f['status'] == 'approved' ? ' · بيع ${f['sales']} مرة' : ''}${f['status'] == 'rejected' && (f['reject_reason'] ?? '').toString().isNotEmpty ? ' — ${f['reject_reason']}' : ''}',
+                      style: const TextStyle(color: C.inkSoft, fontSize: 12)),
+                ]),
+              ),
+            ]),
+          ),
+      ],
+    ]);
+  }
+}

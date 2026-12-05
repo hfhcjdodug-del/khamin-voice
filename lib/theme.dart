@@ -214,6 +214,13 @@ String friendlyError(Object e) {
   if (s.contains('ad gems limit')) return 'وصلت الحد اليومي لجواهر الإعلانات';
   if (s.contains('kicked')) return 'تم طردك من هذه الغرفة';
   if (s.contains('not vip')) return 'هذه الميزة لأصحاب VIP فقط';
+  final vl = RegExp(r'vip level (\d)').firstMatch(s);
+  if (vl != null) return 'تحتاج VIP ${vl.group(1)} أو أعلى';
+  if (s.contains('id taken')) return 'هذا الـ ID محجوز، اختر رقماً آخر';
+  if (s.contains('already owned')) return 'تملك هذا الإطار بالفعل';
+  if (s.contains('not owned')) return 'لا تملك هذا الإطار';
+  if (s.contains('too many pending')) return 'لديك 5 إطارات قيد المراجعة، انتظر الرد عليها';
+  if (s.contains('bad url') || s.contains('bad type')) return 'ملف غير مقبول';
   if (s.contains('user not found')) return 'لا يوجد مستخدم بهذا الـ ID';
   if (s.contains('not banned')) return 'هذا الحساب غير محظور';
   if (s.contains('global ban')) return 'هذا باند عام ولا يفكه إلا VIP 6';

@@ -6,6 +6,7 @@ import '../main.dart';
 import '../theme.dart';
 import 'challenge.dart';
 import 'profile_screen.dart';
+import 'vip_tools.dart';
 
 class ChatScreen extends StatefulWidget {
   final String peerId;
@@ -75,6 +76,28 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _sendImage() async {
+    final lvl = await myVipLevel();
+    if (!mounted) return;
+    if (lvl < 3) {
+      toast(context, 'إرسال الصور متاح من VIP 3');
+      return;
+    }
+    final url = await pickAndUploadChatImage(context);
+    if (url == null) return;
+    try {
+      await supa.from('dms').insert({
+        'sender_id': myId,
+        'receiver_id': widget.peerId,
+        'body': '📷 صورة',
+        'image_url': url,
+      });
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, 'تعذّر الإرسال: ${friendlyError(e)}');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -119,8 +142,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     color: mine ? null : C.glass,
                     borderRadius: BorderRadius.circular(18),
                   ),
-                  child: Text(m['body'] as String,
-                      style: TextStyle(fontSize: 15, color: mine ? Colors.white : C.ink)),
+                  child: (m['image_url'] as String?) != null
+                      ? ChatImage(m['image_url'] as String)
+                      : Text(m['body'] as String,
+                          style: TextStyle(fontSize: 15, color: mine ? Colors.white : C.ink)),
                 ),
               );
             },
@@ -131,6 +156,11 @@ class _ChatScreenState extends State<ChatScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
             child: Row(children: [
+              IconButton(
+                tooltip: 'صورة (VIP 3)',
+                onPressed: _sendImage,
+                icon: const Icon(Icons.image_rounded, color: C.pink),
+              ),
               Expanded(
                 child: TextField(
                   controller: _input,

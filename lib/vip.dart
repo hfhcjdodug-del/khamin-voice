@@ -61,7 +61,7 @@ const List<VipTier> kVipTiers = [
     badgeBg: Color(0xFFEEF2F7),
     badgeText: Color(0xFF475569),
     features: [
-      VipFeature('وضع صورة متحركة للملف الشخصي'),
+      VipFeature('وضع صورة متحركة للملف الشخصي', soon: false),
       VipFeature('فك الحظر عن المستخدمين برقم الـ ID: 200 نقطة شهرياً، وكل حساب يُفتح بـ 30 نقطة', soon: false),
     ],
   ),
@@ -78,8 +78,8 @@ const List<VipTier> kVipTiers = [
     badgeText: Color(0xFF8A5A1F),
     features: [
       VipFeature('400 نقطة شهرياً', soon: false),
-      VipFeature('موسيقى خاصة بك يسمعها كل من يزور ملفك الشخصي'),
-      VipFeature('لقب «إداري» يظهر مطبوعاً في ملفك'),
+      VipFeature('موسيقى خاصة بك يسمعها كل من يزور ملفك الشخصي', soon: false),
+      VipFeature('لقب «إداري» يظهر مطبوعاً في ملفك', soon: false),
     ],
   ),
   VipTier(
@@ -95,8 +95,8 @@ const List<VipTier> kVipTiers = [
     badgeText: Color(0xFF8A6508),
     features: [
       VipFeature('600 نقطة شهرياً', soon: false),
-      VipFeature('إرسال الصور داخل المحادثات (في الغرف ولعبة التخمين)'),
-      VipFeature('هدية 500 جوهرة'),
+      VipFeature('إرسال الصور في المحادثات الخاصة ولعبة التخمين', soon: false),
+      VipFeature('هدية 500 جوهرة', soon: false),
     ],
   ),
   VipTier(
@@ -113,8 +113,8 @@ const List<VipTier> kVipTiers = [
     features: [
       VipFeature('700 نقطة شهرياً', soon: false),
       VipFeature('رفع الأغاني في الغرف'),
-      VipFeature('خانة «عرض إطار»: صمّم إطارات وبعها في المتجر بالجواهر'),
-      VipFeature('ID مميز من 4 أرقام (مثل 1122)'),
+      VipFeature('خانة «عرض إطار»: صمّم إطارات وبعها في المتجر بالجواهر', soon: false),
+      VipFeature('ID مميز من 4 أرقام (مثل 1122)', soon: false),
     ],
   ),
   VipTier(
@@ -130,9 +130,9 @@ const List<VipTier> kVipTiers = [
     badgeText: Color(0xFF0F766E),
     features: [
       VipFeature('نقاط مفتوحة: فك حظر بلا حدود', soon: false),
-      VipFeature('مكافأة 1500 جوهرة'),
-      VipFeature('لقب إداري فخم في الملف الشخصي'),
-      VipFeature('ID مميز من 3 أرقام (مثل 113)'),
+      VipFeature('مكافأة 1500 جوهرة', soon: false),
+      VipFeature('لقب إداري فخم في الملف الشخصي', soon: false),
+      VipFeature('ID مميز من 3 أرقام (مثل 113)', soon: false),
     ],
   ),
   VipTier(
@@ -148,7 +148,7 @@ const List<VipTier> kVipTiers = [
     badgeText: Color(0xFF9A5B00),
     features: [
       VipFeature('نقاط مفتوحة', soon: false),
-      VipFeature('ID مميز من رقمين (مثل 16 أو 22)'),
+      VipFeature('ID مميز من رقمين (مثل 16 أو 22)', soon: false),
       VipFeature('فتح حسابات المحظورين حظراً عاماً (باند عام)', soon: false),
     ],
   ),

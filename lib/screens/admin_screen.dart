@@ -70,7 +70,7 @@ class AdminScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 13,
+      length: 14,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -91,6 +91,7 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'شاشة الدخول'),
               Tab(text: 'الهدايا'),
               Tab(text: 'فك الحظر'),
+              Tab(text: 'الإطارات'),
             ],
           ),
         ),
@@ -108,6 +109,7 @@ class AdminScreen extends StatelessWidget {
           _LoginMediaTab(),
           _GiftsAdminTab(),
           _UnbanLogTab(),
+          _FramesAdminTab(),
         ]),
       ),
     );
@@ -2117,5 +2119,178 @@ class _GiftsAdminTabState extends State<_GiftsAdminTab> {
           ),
       ]),
     );
+  }
+}
+
+
+class _FramesAdminTab extends StatefulWidget {
+  const _FramesAdminTab();
+
+  @override
+  State<_FramesAdminTab> createState() => _FramesAdminTabState();
+}
+
+class _FramesAdminTabState extends State<_FramesAdminTab> {
+  List<Map<String, dynamic>> _rows = [];
+  bool _loading = true;
+  String _status = 'pending';
+  final _share = TextEditingController(text: '50');
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _loadShare();
+  }
+
+  @override
+  void dispose() {
+    _share.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadShare() async {
+    try {
+      final r = await supa.from('app_settings').select('value').eq('key', 'frame_seller_share').maybeSingle();
+      if (r != null && mounted) _share.text = '${r['value']}';
+    } catch (_) {}
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final r = await supa.rpc('admin_frames', params: {'p_status': _status}) as List;
+      if (mounted) setState(() => _rows = r.map((e) => Map<String, dynamic>.from(e as Map)).toList());
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _decide(Map<String, dynamic> f, bool ok) async {
+    String? reason;
+    if (!ok) {
+      final c = TextEditingController();
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: const Text('سبب الرفض'),
+          content: TextField(controller: c, decoration: const InputDecoration(hintText: 'اختياري')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('رفض')),
+          ],
+        ),
+      );
+      if (go != true) return;
+      reason = c.text.trim();
+    }
+    try {
+      await supa.rpc('admin_decide_frame', params: {'p_id': f['id'], 'p_approve': ok, 'p_reason': reason});
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  Future<void> _saveShare() async {
+    final v = int.tryParse(_share.text.trim());
+    if (v == null || v < 0 || v > 100) return toast(context, 'اكتب نسبة بين 0 و 100');
+    try {
+      await _setSetting('frame_seller_share', '$v');
+      if (mounted) toast(context, 'تم حفظ نسبة صاحب الإطار');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              controller: _share,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'نسبة صاحب الإطار من كل بيع %', isDense: true),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: C.pink), onPressed: _saveShare, child: const Text('حفظ')),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Wrap(spacing: 8, children: [
+          for (final e in const {'pending': 'بانتظار المراجعة', 'approved': 'المقبولة', 'rejected': 'المرفوضة'}.entries)
+            ChoiceChip(
+              label: Text(e.value),
+              selected: _status == e.key,
+              onSelected: (_) {
+                _status = e.key;
+                _load();
+              },
+            ),
+        ]),
+      ),
+      Expanded(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator(color: C.pink))
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: _rows.isEmpty
+                    ? ListView(children: const [
+                        SizedBox(height: 100),
+                        Center(child: Text('لا توجد إطارات', style: TextStyle(color: C.inkSoft))),
+                      ])
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: _rows.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) {
+                          final f = _rows[i];
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(14)),
+                            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Container(
+                                width: 84,
+                                height: 84,
+                                color: Colors.white,
+                                child: Image.network(f['image_url'] as String,
+                                    fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_rounded)),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('${f['name']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                                  Text('الرافع: ${f['owner_name']} (ID ${f['owner_num']})', style: const TextStyle(fontSize: 12.5)),
+                                  Text('النوع: ${f['ftype']} · السعر: ${f['price']} جوهرة', style: const TextStyle(fontSize: 12.5)),
+                                  if (_status == 'pending')
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Row(children: [
+                                        FilledButton(
+                                            style: FilledButton.styleFrom(backgroundColor: C.green, visualDensity: VisualDensity.compact),
+                                            onPressed: () => _decide(f, true),
+                                            child: const Text('قبول')),
+                                        const SizedBox(width: 8),
+                                        OutlinedButton(
+                                            style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                                            onPressed: () => _decide(f, false),
+                                            child: const Text('رفض')),
+                                      ]),
+                                    ),
+                                ]),
+                              ),
+                            ]),
+                          );
+                        },
+                      ),
+              ),
+      ),
+    ]);
   }
 }

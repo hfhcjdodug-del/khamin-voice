@@ -18,6 +18,9 @@ import 'settings_screen.dart';
 import 'visitors_screen.dart';
 import 'vip_unban_screen.dart';
 import '../vip.dart';
+import '../audio.dart';
+import 'vip_tools.dart';
+import 'package:audioplayers/audioplayers.dart';
 import '../widgets/gem_icon.dart';
 
 const _ink = Color(0xFF1F2937);
@@ -45,6 +48,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _converting = false;
   List<Map<String, dynamic>> _gifts = [];
   int _vipLevel = 0;
+  String? _animUrl, _musicUrl, _musicTitle, _frameUrl;
+  AudioPlayer? _mp;
+  bool _musicOn = true, _musicStarted = false;
+
+  Future<void> _maybePlayMusic(int lvl) async {
+    if (_musicStarted || widget.embedded || _musicUrl == null || lvl < 2) return;
+    _musicStarted = true;
+    try {
+      await Music.stop();
+      final pl = _mp ??= AudioPlayer();
+      await pl.setReleaseMode(ReleaseMode.loop);
+      await pl.setVolume(0.7);
+      await pl.play(UrlSource(_musicUrl!));
+    } catch (_) {}
+  }
+
+  Future<void> _toggleMusic() async {
+    setState(() => _musicOn = !_musicOn);
+    try {
+      if (_musicOn) {
+        await _mp?.resume();
+      } else {
+        await _mp?.pause();
+      }
+    } catch (_) {}
+  }
   Map<String, dynamic>? _couple;
 
   Future<void> _loadGifts() async {
@@ -186,6 +215,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   void dispose() {
+    _mp?.dispose();
     _walletTick.dispose();
     super.dispose();
   }
@@ -376,8 +406,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _extra = Map<String, dynamic>.from(r);
     } catch (_) {} // الأعمدة غير موجودة قبل تشغيل v12
     try {
-      final v = await supa.from('profiles').select('vip_level').eq('id', widget.userId).single();
+      final v = await supa
+          .from('profiles')
+          .select('vip_level, anim_url, music_url, music_title, frame_url')
+          .eq('id', widget.userId)
+          .single();
       _vipLevel = (v['vip_level'] as num?)?.toInt() ?? 0;
+      _animUrl = v['anim_url'] as String?;
+      _musicUrl = v['music_url'] as String?;
+      _musicTitle = v['music_title'] as String?;
+      _frameUrl = v['frame_url'] as String?;
     } catch (_) {} // قبل تشغيل v23
     _couple = await fetchActiveCouple(widget.userId);
     if (mounted) setState(() {});
@@ -521,6 +559,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
+  Widget _adminChip(int lvl) {
+    final fancy = lvl >= 5;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+            colors: fancy
+                ? const [Color(0xFFFFE082), Color(0xFFF5B82E), Color(0xFFFFD54F)]
+                : const [Color(0xFF7DD3FC), Color(0xFF38BDF8)]),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white, width: 1),
+        boxShadow: fancy ? const [BoxShadow(color: Color(0x88F5B82E), blurRadius: 6)] : null,
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(fancy ? Icons.stars_rounded : Icons.shield_rounded, size: 12, color: Colors.white),
+        const SizedBox(width: 3),
+        const Text('إداري', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11)),
+      ]),
+    );
+  }
+
   Widget _header(Map<String, dynamic> p) {
     final top = MediaQuery.paddingOf(context).top;
     final cover = (p['cover_url'] ?? '') as String;
@@ -531,6 +590,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final male = g.contains('ذكر') || g.toLowerCase() == 'male';
     final age = p['age'];
     final lvl = activeVipLevel(p, _vipLevel);
+    _maybePlayMusic(lvl);
     final name = p['name'] as String;
     return SizedBox(
       height: top + 268,
@@ -556,6 +616,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Row(children: [
               if (!widget.embedded) _topBtn(Icons.chevron_right_rounded, () => Navigator.pop(context)),
               const Spacer(),
+              if (_musicStarted && !widget.embedded) ...[
+                _topBtn(_musicOn ? Icons.music_note_rounded : Icons.music_off_rounded, _toggleMusic),
+                const SizedBox(width: 8),
+              ],
               if (_isMe) ...[
                 _topBtn(Icons.edit_rounded, _edit),
                 const SizedBox(width: 8),
@@ -569,13 +633,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 height: 92,
                 child: Center(
                   // صورة دائرية نظيفة لكل المستخدمين — الـ VIP يظهر كشارة بجانب الاسم
-                  child: Container(
+                  child: FramedAvatar(
+                    size: 72,
+                    frameUrl: _frameUrl,
+                    child: Container(
                     width: 72,
                     height: 72,
                     padding: const EdgeInsets.all(2.5),
                     decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                     child: ClipOval(
-                      child: av.isEmpty
+                      child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
+                          ? Image.network(_animUrl!,
+                              fit: BoxFit.cover,
+                              width: 67,
+                              height: 67,
+                              errorBuilder: (_, __, ___) => _avatarFallback(name))
+                          : av.isEmpty
                           ? _avatarFallback(name)
                           : Image.network(av,
                               fit: BoxFit.cover,
@@ -583,6 +656,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               height: 67,
                               errorBuilder: (_, __, ___) => _avatarFallback(name)),
                     ),
+                  ),
                   ),
                 ),
               ),
@@ -603,6 +677,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (lvl > 0) ...[
                       const SizedBox(width: 6),
                       VipBadge(level: lvl, height: 28),
+                    ],
+                    if (lvl >= 2) ...[
+                      const SizedBox(width: 5),
+                      _adminChip(lvl),
                     ],
                     if (p['verified'] == true) ...[
                       const SizedBox(width: 5),
@@ -952,6 +1030,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (activeVipLevel(p, _vipLevel) > 0)
         _gridTile('فك الحظر', Icons.lock_open_rounded, const Color(0xFFE0F2FE),
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipUnbanScreen()))),
+      if (_isMe) ...[
+        _gridTile('ملفي المميز', Icons.auto_awesome_rounded, const Color(0xFFFEF3C7), () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const VipMediaScreen()));
+          await _loadExtra();
+        }),
+        _gridTile('ID مميز', Icons.tag_rounded, const Color(0xFFFFEDD5), () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const VipIdScreen()));
+          await _load();
+        }),
+        _gridTile('الإطارات', Icons.filter_frames_rounded, const Color(0xFFE0F2FE), () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const FramesScreen()));
+          await _loadExtra();
+        }),
+      ],
       _gridTile('مستوى اللعبة', Icons.sports_esports_rounded, const Color(0xFFFCE7F3), later),
       _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later),
       _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), later),
