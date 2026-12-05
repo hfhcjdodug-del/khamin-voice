@@ -10,6 +10,8 @@ import 'main.dart';
 class Crumbs {
   static File? _file;
   static String prev = '';
+  /// true إذا انتهت الجلسة السابقة وهي في منتصف تهيئة الصوت (انهيار محتمل)
+  static bool voiceCrashed = false;
 
   static void init() {
     for (final p in [
@@ -21,6 +23,9 @@ class Crumbs {
         final f = File('$p/crumbs.txt');
         if (f.existsSync()) {
           prev = f.readAsStringSync();
+          final a = prev.lastIndexOf('room.create_start');
+          final b = prev.lastIndexOf('room.create_done');
+          voiceCrashed = a >= 0 && b < a;
         }
         f.writeAsStringSync('', flush: true);
         _file = f;

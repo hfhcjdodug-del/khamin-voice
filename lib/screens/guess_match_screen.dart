@@ -20,7 +20,9 @@ class GuessMatchScreen extends StatefulWidget {
 }
 
 class _GuessMatchScreenState extends State<GuessMatchScreen> {
-  final Room _room = Room();
+  // كائن الصوت (WebRTC) لا يُنشأ مع الشاشة بل بعد ظهورها وبعد إذن المايك، لأنه قد ينهار على بعض الهواتف
+  Room? _roomObj;
+  Room get _room => _roomObj ??= Room();
   EventsListener<RoomEvent>? _events;
   Timer? _poll;
   final _input = TextEditingController();
@@ -151,11 +153,31 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
     } catch (_) {}
   }
 
-  Future<void> _startVoice() async {
+  Future<void> _startVoice({bool manual = false}) async {
     if (_voiceBusy) return;
+    if (Crumbs.voiceCrashed && !manual) {
+      if (mounted) setState(() => _voiceNote = 'الصوت متوقف لأن التطبيق انهار عند تشغيله سابقاً، اضغط 🔄 للمحاولة');
+      return;
+    }
     _voiceBusy = true;
     dlog('voice', 'start');
     if (mounted) setState(() => _voiceNote = 'جاري ربط الصوت...');
+    // ننتظر حتى تظهر الشاشة كاملة قبل لمس الصوت
+    await Future.delayed(const Duration(milliseconds: 900));
+    if (!mounted) {
+      _voiceBusy = false;
+      return;
+    }
+    final mic = await Permission.microphone.request();
+    Crumbs.add('voice.mic ${mic.name}');
+    if (!mic.isGranted) {
+      _voiceBusy = false;
+      if (mounted) setState(() => _voiceNote = 'اسمح للتطبيق باستخدام الميكروفون ثم اضغط 🔄');
+      return;
+    }
+    Crumbs.add('room.create_start');
+    _room;
+    Crumbs.add('room.create_done');
     Object? last;
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
@@ -194,7 +216,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
         last = e;
         dlog('voice_fail', '$e');
         try {
-          await _room.disconnect();
+          await _roomObj?.disconnect();
         } catch (_) {}
         if (!mounted) break;
         await Future.delayed(const Duration(seconds: 2));
@@ -214,16 +236,17 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   Future<void> _reconnectVoice() async {
     if (_voiceBusy) return;
     try {
-      await _room.disconnect();
+      await _roomObj?.disconnect();
     } catch (_) {}
     _connected = false;
     _micOn = false;
+    Crumbs.voiceCrashed = false;
     if (mounted) setState(() {});
-    await _startVoice();
+    await _startVoice(manual: true);
   }
 
   Future<void> _setMic(bool on) async {
-    final lp = _room.localParticipant;
+    final lp = _roomObj?.localParticipant;
     if (lp == null) return;
     if (on) {
       Crumbs.add('mic.permission_request');
@@ -321,7 +344,6 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   @override
   void dispose() {
     if (_dup) {
-      _room.dispose();
       super.dispose();
       return;
     }
@@ -334,9 +356,11 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
         await supa.rpc('leave_match', params: {'p_id': widget.matchId});
       } catch (_) {}
       try {
-        await _room.disconnect();
+        await _roomObj?.disconnect();
       } catch (_) {}
-      await _room.dispose();
+      try {
+        await _roomObj?.dispose();
+      } catch (_) {}
     }();
     super.dispose();
   }
