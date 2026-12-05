@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../play_gate.dart';
 import '../push.dart';
@@ -132,8 +133,29 @@ class _ShellScreenState extends State<ShellScreen> {
     );
   }
 
+  Future<void> _confirmExit() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('الخروج', style: TextStyle(fontWeight: FontWeight.w800)),
+        content: const Text('هل تريد الخروج من اللعبة؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لا')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('نعم')),
+        ],
+      ),
+    );
+    if (ok == true) SystemNavigator.pop();
+  }
+
   @override
-  Widget build(BuildContext context) => _scaffold();
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _confirmExit();
+        },
+        child: _scaffold(),
+      );
 
   Widget _scaffold() {
     return Scaffold(

@@ -83,12 +83,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final w = await fetchWallet();
       if (mounted) setState(() => _wallet = w);
+      _walletTick.value++;
     } catch (_) {}
   }
 
   Future<void> _convert(int n) async {
     if (_converting) return;
     setState(() => _converting = true);
+    _walletTick.value++;
     try {
       final g = await supa.rpc('convert_rubies', params: {'p_count': n}) as int;
       if (mounted) toast(context, 'تم تحويل الياقوت إلى $g 💎');
@@ -97,6 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) toast(context, e.toString().contains('no rubies') ? 'لا توجد ياقوتات كافية' : friendlyError(e));
     } finally {
       if (mounted) setState(() => _converting = false);
+      _walletTick.value++;
     }
   }
 
@@ -181,6 +184,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   @override
+  void dispose() {
+    _walletTick.dispose();
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     if (widget.seed != null) {
@@ -211,6 +220,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (_) {}
     try {
       final r = await supa.rpc('get_profile', params: {'p_id': widget.userId}) as List;
+      try {
+        final v = await supa.from('profiles').select('vip_level').eq('id', widget.userId).single();
+        _vipLevel = (v['vip_level'] as num?)?.toInt() ?? 0;
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _p = r.isEmpty ? null : Map<String, dynamic>.from(r.first as Map);
@@ -316,8 +329,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _avatar() async {
     if (await changeAvatar(context)) await _load();
   }
-
-  int _n(String k) => (_p![k] as num?)?.toInt() ?? 0;
 
   Future<void> _loadExtra() async {
     try {
@@ -442,31 +453,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return '${days ~/ 365} سنة';
   }
 
-  String _k(int n) => n >= 1000 ? '${(n / 1000).toStringAsFixed(1)}k' : '$n';
-
   List<String> _plist(String k) => ((_extra[k] ?? const []) as List).map((e) => '$e').toList();
 
-  Widget _roundBtn(IconData i, VoidCallback onTap) => GestureDetector(
+  Widget _topBtn(IconData i, VoidCallback onTap) => GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(color: Colors.black38, shape: BoxShape.circle),
-          child: Icon(i, size: 24, color: Colors.white),
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: Colors.black26,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white30),
+          ),
+          child: Icon(i, size: 20, color: Colors.white),
         ),
       );
 
-  Widget _pill(Widget child, {VoidCallback? onTap}) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(16)),
-          child: child,
+  Widget _bannerStat(String label, Object v, {VoidCallback? onTap}) => Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('$v',
+                style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                    color: Colors.white,
+                    shadows: [Shadow(blurRadius: 4, color: Colors.black54)])),
+            Text(label,
+                style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    shadows: [Shadow(blurRadius: 4, color: Colors.black54)])),
+          ]),
         ),
       );
 
   Widget _header(Map<String, dynamic> p) {
-    final h = (MediaQuery.sizeOf(context).height * 0.44).clamp(340.0, 440.0).toDouble();
+    final top = MediaQuery.paddingOf(context).top;
     final cover = (p['cover_url'] ?? '') as String;
     final av = (p['avatar_url'] ?? '') as String;
     final img = cover.isNotEmpty ? cover : av;
@@ -474,8 +498,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final female = g.contains('أنثى') || g.toLowerCase().contains('female');
     final male = g.contains('ذكر') || g.toLowerCase() == 'male';
     final age = p['age'];
+    final lvl = activeVipLevel(p, _vipLevel);
+    final name = p['name'] as String;
     return SizedBox(
-      height: h,
+      height: top + 268,
       child: Stack(fit: StackFit.expand, children: [
         if (img.isNotEmpty)
           Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _defaultCover())
@@ -486,134 +512,120 @@ class _ProfileScreenState extends State<ProfileScreen> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x73000000), Color(0x00000000), Color(0x00000000), Color(0xCC000000)],
-              stops: [0, 0.25, 0.5, 1],
+              colors: [Color(0x59000000), Color(0x00000000), Color(0x40000000), Color(0xB3000000)],
+              stops: [0, 0.3, 0.55, 1],
             ),
           ),
         ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+        // كل العناصر في عمود واحد فلا يتداخل شيء مع سهم الرجوع
+        Padding(
+          padding: EdgeInsets.fromLTRB(16, top + 8, 16, 30),
+          child: Column(children: [
+            Row(children: [
+              if (!widget.embedded) _topBtn(Icons.chevron_right_rounded, () => Navigator.pop(context)),
+              const Spacer(),
+              if (_isMe) ...[
+                _topBtn(Icons.edit_rounded, _edit),
+                const SizedBox(width: 8),
+              ],
+              _topBtn(Icons.more_horiz_rounded, _menu),
+            ]),
+            const Spacer(),
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              SizedBox(
+                width: 80,
+                height: 92,
+                child: Center(
+                  child: lvl > 0
+                      ? VipAvatarFrame(name: name, url: av.isEmpty ? null : av, size: 64, level: lvl)
+                      : Container(
+                          width: 72,
+                          height: 72,
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brandGradient),
+                          child: ClipOval(
+                            child: av.isEmpty
+                                ? _avatarFallback(name)
+                                : Image.network(av,
+                                    fit: BoxFit.cover,
+                                    width: 67,
+                                    height: 67,
+                                    errorBuilder: (_, __, ___) => _avatarFallback(name)),
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(
+                      child: Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              shadows: [Shadow(blurRadius: 6, color: Colors.black54)])),
+                    ),
+                    if (p['verified'] == true) ...[
+                      const SizedBox(width: 5),
+                      const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 20),
+                    ],
+                    if (age != null || male || female) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                        decoration: BoxDecoration(
+                            color: const Color(0xFFE3F1FF), borderRadius: BorderRadius.circular(12)),
+                        child: Text('${age ?? ''} ${female ? '♀' : (male ? '♂' : '')}'.trim(),
+                            style: TextStyle(
+                                color: female ? const Color(0xFFE0407F) : const Color(0xFF3B9BFF),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12)),
+                      ),
+                    ],
+                  ]),
+                  const SizedBox(height: 6),
+                  GestureDetector(
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: '${p['num']}'));
+                      toast(context, 'تم نسخ الرقم');
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text('ID: ${p['num']}',
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.copy_rounded, size: 13, color: Colors.white70),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.only(top: 8),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Colors.white24))),
               child: Row(children: [
-                if (!widget.embedded)
-                  _roundBtn(Icons.chevron_right_rounded, () => Navigator.pop(context))
-                else
-                  const SizedBox(width: 40),
-                const Spacer(),
-                if (_isMe) ...[
-                  _roundBtn(Icons.edit_rounded, _edit),
-                  const SizedBox(width: 8),
-                ],
-                _roundBtn(Icons.more_horiz_rounded, _menu),
+                _bannerStat('الزوار', p['visits'] ?? 0,
+                    onTap: _isMe
+                        ? () => Navigator.push(
+                            context, MaterialPageRoute(builder: (_) => const VisitorsScreen()))
+                        : null),
+                _bannerStat('المتابعون', p['followers'] ?? 0, onTap: () => _openFollows(true)),
+                _bannerStat('يتابع', p['following'] ?? 0, onTap: () => _openFollows(false)),
               ]),
             ),
-          ),
-        ),
-        // الصورة والاسم والأرقام (يمين الغلاف)
-        Positioned(
-          right: 16,
-          left: 16,
-          bottom: 66,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            if (activeVipLevel(p, _vipLevel) > 0)
-              VipAvatarFrame(
-                  name: p['name'] as String,
-                  url: av.isEmpty ? null : av,
-                  size: 84,
-                  level: activeVipLevel(p, _vipLevel))
-            else
-            Container(
-              width: 92,
-              height: 92,
-              padding: const EdgeInsets.all(2.5),
-              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brandGradient),
-              child: ClipOval(
-                child: av.isEmpty
-                    ? _avatarFallback(p['name'] as String)
-                    : Image.network(av,
-                        fit: BoxFit.cover,
-                        width: 87,
-                        height: 87,
-                        errorBuilder: (_, __, ___) => _avatarFallback(p['name'] as String)),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(
-                child: Text(p['name'] as String,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 23,
-                        fontWeight: FontWeight.w900,
-                        shadows: [Shadow(blurRadius: 6, color: Colors.black54)])),
-              ),
-              if (p['verified'] == true) ...[
-                const SizedBox(width: 6),
-                const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 22),
-              ],
-              if (vipState(p) == 'active') ...[
-                const SizedBox(width: 6),
-                const Icon(Icons.diamond_rounded, color: Color(0xFFFBBF24), size: 20),
-              ],
-              if (age != null || male || female) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                  decoration: BoxDecoration(
-                      color: const Color(0xFFE3F1FF), borderRadius: BorderRadius.circular(14)),
-                  child: Text('${age ?? ''} ${female ? '♀' : (male ? '♂' : '')}'.trim(),
-                      style: TextStyle(
-                          color: female ? const Color(0xFFE0407F) : const Color(0xFF3B9BFF),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14)),
-                ),
-              ],
-            ]),
-            const SizedBox(height: 8),
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              _pill(
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('ID:${p['num']}',
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.copy_rounded, size: 15, color: Colors.white70),
-                ]),
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: '${p['num']}'));
-                  toast(context, 'تم نسخ الرقم');
-                },
-              ),
-              const SizedBox(width: 8),
-              _pill(
-                Text('${_k(_n('followers'))} متابعين',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                onTap: () => _openFollows(true),
-              ),
-            ]),
-            if (_couple != null) ...[
-              const SizedBox(height: 8),
-              _pill(
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.favorite_rounded, size: 15, color: Color(0xFFFF8FB1)),
-                  const SizedBox(width: 6),
-                  Text(
-                      '${_couple!['partner_name']} · ${(_couple!['days'] as int) == 0 ? 'اليوم' : '${_couple!['days']} يوم'}',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                ]),
-                onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => ProfileScreen(userId: _couple!['partner_id'] as String))),
-              ),
-            ],
           ]),
         ),
         // حافة بيضاء مدورة تتداخل مع الغلاف
@@ -622,7 +634,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           right: 0,
           bottom: -1,
           child: Container(
-            height: 24,
+            height: 22,
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -630,6 +642,83 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ]),
+    );
+  }
+
+  Widget _coupleCard() {
+    final c = _couple;
+    if (c == null) return const SizedBox.shrink();
+    final d = (c['days'] as int?) ?? 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GestureDetector(
+        onTap: () => Navigator.push(
+            context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: c['partner_id'] as String))),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFFFFF1F5), Color(0xFFFFFBEB)]),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFF5D0D8)),
+          ),
+          child: Row(children: [
+            const Icon(Icons.favorite_rounded, size: 16, color: Color(0xFFFF5C8A)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('مرتبط مع ${c['partner_name']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(color: const Color(0xFFFFE4EC), borderRadius: BorderRadius.circular(14)),
+              child: Text(d == 0 ? 'اليوم' : '$d يوم',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFDB3E73))),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  final _walletTick = ValueNotifier<int>(0);
+
+  void _chargeSheet() {
+    _loadWallet();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sc) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SingleChildScrollView(
+            child: ValueListenableBuilder<int>(
+              valueListenable: _walletTick,
+              builder: (_, __, ___) => Column(mainAxisSize: MainAxisSize.min, children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: C.pink, padding: const EdgeInsets.symmetric(vertical: 12)),
+                    icon: const Icon(Icons.add_circle_rounded, size: 20),
+                    label: const Text('شحن الجواهر', style: TextStyle(fontWeight: FontWeight.w800)),
+                    onPressed: () async {
+                      Navigator.pop(sc);
+                      await Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
+                      _loadWallet();
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _walletCard(),
+              ]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -733,34 +822,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
-  Widget _statItem(String label, Object v, {VoidCallback? onTap}) => Expanded(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Column(children: [
-            Text('$v', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: _ink)),
-            const SizedBox(height: 2),
-            Text(label, style: const TextStyle(color: _sub, fontSize: 13)),
-          ]),
-        ),
-      );
-
-  Widget _statsRow(Map<String, dynamic> p) => Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 6),
-        child: Row(children: [
-          _statItem('الزوار', p['visits'] ?? 0,
-              onTap: _isMe ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitorsScreen())) : null),
-          _statItem('المتابعون', p['followers'] ?? 0, onTap: () => _openFollows(true)),
-          _statItem('يتابع', p['following'] ?? 0, onTap: () => _openFollows(false)),
-        ]),
-      );
-
   Widget _summaryCard(Color bg, String label, Widget icon, Widget value, VoidCallback onTap) => Expanded(
         child: GestureDetector(
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
             child: Row(children: [
               icon,
               const SizedBox(width: 8),
@@ -785,7 +852,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'الجواهر',
         const GemIcon(size: 26),
         Text('${w?.gems ?? 0}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _ink)),
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen())),
+        _chargeSheet,
       ),
       const SizedBox(width: 10),
       _summaryCard(
@@ -801,15 +868,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _inviteCard() => _lcard(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(children: [
-          const Icon(Icons.card_giftcard_rounded, color: C.pink),
+          const Icon(Icons.card_giftcard_rounded, color: C.pink, size: 22),
           const SizedBox(width: 8),
           const Expanded(
-            child: Text('ادعُ أصدقاءك إلى نستأنس', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+            child: Text('ادعُ أصدقاءك إلى نستأنس', style: TextStyle(fontWeight: FontWeight.w800, color: _ink, fontSize: 13)),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: C.pink),
+            style: FilledButton.styleFrom(
+                backgroundColor: C.pink,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 12)),
             onPressed: () => _share(_p!),
             child: const Text('+ دعوة صديق'),
           ),
@@ -821,13 +891,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         onTap: onTap,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
-            child: Icon(icon, size: 28, color: _ink2),
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, size: 22, color: _ink2),
           ),
-          const SizedBox(height: 6),
-          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink)),
+          const SizedBox(height: 5),
+          Text(label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _ink)),
         ]),
       );
 
@@ -852,13 +926,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _gridTile('الغرفة المتقدمة', Icons.castle_rounded, const Color(0xFFF3E8FF), later),
       _gridTile('العائلة', Icons.shield_rounded, const Color(0xFFCCFBF1), later),
     ];
-    return GridView.count(
-      crossAxisCount: 4,
+    return GridView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 14,
-      crossAxisSpacing: 8,
-      childAspectRatio: 0.72,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 6, mainAxisExtent: 72),
       children: tiles,
     );
   }
@@ -1052,20 +1124,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: Colors.white,
                           padding: EdgeInsets.fromLTRB(16, 0, 16, widget.embedded ? 120 : 30),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            _statsRow(p),
+                            const SizedBox(height: 4),
                             if (_isMe) ...[
-                              const SizedBox(height: 10),
                               _summaryCards(p),
-                              const SizedBox(height: 12),
-                              _inviteCard(),
-                            ],
-                            const SizedBox(height: 14),
-                            if (_isMe) ...[
-                              _featureGrid(p),
-                              const SizedBox(height: 14),
-                              _walletCard(),
-                              _giftsCard(),
                               const SizedBox(height: 10),
+                            ],
+                            _coupleCard(),
+                            if (_isMe) ...[
+                              _inviteCard(),
+                              const SizedBox(height: 14),
+                              _featureGrid(p),
+                              const SizedBox(height: 6),
+                              _giftsCard(),
                             ],
                             _infoSection(p),
                           ]),
