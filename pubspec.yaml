@@ -45,6 +45,7 @@ flutter:
     - assets/levels/
     - assets/titles/
     - assets/vip/
+    - assets/store/
     - assets/gifts/
     - assets/gifts/svga/
     - assets/game_covers/

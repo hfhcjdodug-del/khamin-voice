@@ -20,6 +20,7 @@ import 'vip_unban_screen.dart';
 import '../vip.dart';
 import '../audio.dart';
 import 'vip_tools.dart';
+import 'store_screen.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../widgets/gem_icon.dart';
 
@@ -48,7 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _converting = false;
   List<Map<String, dynamic>> _gifts = [];
   int _vipLevel = 0;
-  String? _animUrl, _musicUrl, _musicTitle, _frameUrl;
+  String? _animUrl, _musicUrl, _musicTitle, _frameUrl, _selFrame;
   List<String> _titles = [];
   AudioPlayer? _mp;
   bool _musicOn = true, _musicStarted = false;
@@ -409,7 +410,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final v = await supa
           .from('profiles')
-          .select('vip_level, anim_url, music_url, music_title, frame_url')
+          .select('vip_level, anim_url, music_url, music_title, frame_url, sel_frame')
           .eq('id', widget.userId)
           .single();
       _vipLevel = (v['vip_level'] as num?)?.toInt() ?? 0;
@@ -417,6 +418,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _musicUrl = v['music_url'] as String?;
       _musicTitle = v['music_title'] as String?;
       _frameUrl = v['frame_url'] as String?;
+      _selFrame = v['sel_frame'] as String?;
     } catch (_) {} // قبل تشغيل v23
     try {
       final t = await supa.from('user_titles').select('code').eq('user_id', widget.userId);
@@ -564,6 +566,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
+  bool _hasFrame(int lvl) =>
+      (_frameUrl ?? '').isNotEmpty || (_selFrame != 'none' && (_selFrame != null || lvl > 0));
+
   Widget _adminChip(int lvl) {
     final fancy = lvl >= 5;
     return Container(
@@ -598,7 +603,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _maybePlayMusic(lvl);
     final name = p['name'] as String;
     return SizedBox(
-      height: top + 268 + (_titles.isNotEmpty ? 46 : 0) + ((lvl > 0 || (_frameUrl ?? '').isNotEmpty) ? 16 : 0),
+      height: top + 268 + (_titles.isNotEmpty ? 46 : 0) + (_hasFrame(lvl) ? 16 : 0),
       child: Stack(fit: StackFit.expand, children: [
         if (img.isNotEmpty)
           Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _defaultCover())
@@ -641,25 +646,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: FramedAvatar(
                     size: 72,
                     frameUrl: _frameUrl,
+                    selFrame: _selFrame,
                     vipLevel: lvl,
                     child: Container(
                     width: 72,
                     height: 72,
-                    padding: const EdgeInsets.all(2.5),
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    padding: EdgeInsets.all(_hasFrame(lvl) ? 0 : 2.5),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: _hasFrame(lvl) ? Colors.transparent : Colors.white),
                     child: ClipOval(
                       child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
                           ? Image.network(_animUrl!,
                               fit: BoxFit.cover,
-                              width: 67,
-                              height: 67,
+                              width: 72,
+                              height: 72,
                               errorBuilder: (_, __, ___) => _avatarFallback(name))
                           : av.isEmpty
                           ? _avatarFallback(name)
                           : Image.network(av,
                               fit: BoxFit.cover,
-                              width: 67,
-                              height: 67,
+                              width: 72,
+                              height: 72,
                               errorBuilder: (_, __, ___) => _avatarFallback(name)),
                     ),
                   ),
@@ -1057,8 +1063,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _gridTile('مستوى اللعبة', Icons.sports_esports_rounded, const Color(0xFFFCE7F3), later),
       _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later),
       _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), later),
-      _gridTile('متجر', Icons.storefront_rounded, const Color(0xFFE0F2FE),
-          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()))),
+      _gridTile('متجر', Icons.storefront_rounded, const Color(0xFFE0F2FE), () async {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen()));
+        await _loadExtra();
+      }),
+      _gridTile('متجر الشحن', Icons.add_card_rounded, const Color(0xFFDCFCE7),
+          () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChargeStoreScreen()))),
+      if (_isMe)
+        _gridTile('مظهري', Icons.palette_rounded, const Color(0xFFEDE9FE), () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const LookScreen()));
+          await _loadExtra();
+        }),
       _gridTile('كابلز', Icons.favorite_rounded, const Color(0xFFFCE7F3), () async {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const CoupleScreen()));
         await _loadExtra();

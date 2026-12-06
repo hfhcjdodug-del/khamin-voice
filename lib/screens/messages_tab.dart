@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../main.dart';
 import '../theme.dart';
 import 'chat_screen.dart';
+import 'vip_support.dart';
 
 class MessagesTab extends StatefulWidget {
   final bool active;
@@ -17,6 +18,7 @@ class MessagesTab extends StatefulWidget {
 
 class _MessagesTabState extends State<MessagesTab> {
   List<Map<String, dynamic>> _items = [];
+  Map<String, dynamic>? _sup; // ملخص محادثة الإدارة (لأصحاب VIP فقط)
   bool _loading = true;
   Timer? _timer;
 
@@ -43,6 +45,12 @@ class _MessagesTabState extends State<MessagesTab> {
 
   Future<void> _load() async {
     try {
+      try {
+        final sm = await supa.rpc('vip_support_summary');
+        _sup = sm is Map ? Map<String, dynamic>.from(sm) : null;
+      } catch (_) {
+        _sup = null;
+      }
       final r = await supa.rpc('my_conversations');
       if (!mounted) return;
       setState(() {
@@ -52,6 +60,50 @@ class _MessagesTabState extends State<MessagesTab> {
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Widget _supportTile() {
+    final un = (_sup?['unread'] as num?)?.toInt() ?? 0;
+    final last = _sup?['last_body'] as String?;
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1F6),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: C.pink.withValues(alpha: 0.35)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const VipSupportChatScreen()));
+          _load();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
+              child: const Icon(Icons.support_agent_rounded, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('الإدارة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF111827))),
+                Text(last ?? 'تواصل مع الإدارة وفك الحظر بنقاط VIP',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B7280))),
+              ]),
+            ),
+            if (un > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(color: C.rose, borderRadius: BorderRadius.circular(12)),
+                child: Text('$un', style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+              ),
+          ]),
+        ),
+      ),
+    );
   }
 
   @override
@@ -81,7 +133,7 @@ class _MessagesTabState extends State<MessagesTab> {
         onRefresh: _load,
         child: _loading
             ? const Center(child: CircularProgressIndicator(color: C.pink))
-            : _items.isEmpty
+            : (_items.isEmpty && _sup == null)
                 ? ListView(children: const [
                     SizedBox(height: 160),
                     Icon(Icons.chat_bubble_outline_rounded, size: 64, color: Color(0xFFD1D5DB)),
@@ -94,9 +146,11 @@ class _MessagesTabState extends State<MessagesTab> {
                   ])
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: _items.length,
+                    itemCount: _items.length + (_sup != null ? 1 : 0),
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) {
+                    itemBuilder: (_, idx) {
+                      if (_sup != null && idx == 0) return _supportTile();
+                      final i = _sup != null ? idx - 1 : idx;
                       final c = _items[i];
                       final unread = (c['unread'] ?? 0) as int;
                       return Container(

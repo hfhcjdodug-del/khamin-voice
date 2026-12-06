@@ -35,6 +35,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   bool _ended = false;
   Map<String, dynamic> _oppVip = {'level': 0, 'frame': null};
   bool _entranceDone = false;
+  List<String> _oppTitles = [];
   bool _following = false;
   final _giftKey = GlobalKey<GiftOverlayState>();
   int _lastGift = -1; // -1 = لم نحدد خط الأساس بعد
@@ -82,11 +83,19 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
     final opp = await vipInfo(oppId);
     final me = await vipInfo(myId);
     if (!mounted) return;
+    try {
+      final t = await supa.from('user_titles').select('code').eq('user_id', oppId);
+      _oppTitles = List<Map<String, dynamic>>.from(t).map((e) => '${e['code']}').toList();
+    } catch (_) {}
+    if (!mounted) return;
     setState(() => _oppVip = opp);
     for (final u in [opp, me]) {
       if (!mounted) return;
       await showVipEntrance(context,
-          level: (u['level'] as int?) ?? 0, name: '${u['name']}', avatarUrl: u['avatar'] as String?);
+          level: (u['level'] as int?) ?? 0,
+          name: '${u['name']}',
+          avatarUrl: u['avatar'] as String?,
+          entryCode: u['selEntry'] as String?);
     }
   }
 
@@ -484,29 +493,40 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Row(children: [
                     SizedBox(
-                      width: 52,
-                      height: 44,
+                      width: 76,
+                      height: 76,
                       child: Center(
                         child: VipAvatar(
                             name: v['opponent_name'] as String,
                             url: v['opponent_avatar'] as String?,
-                            size: 32,
+                            size: 44,
                             vipLevel: (_oppVip['level'] as int?) ?? 0,
-                            frameUrl: _oppVip['frame'] as String?),
+                            frameUrl: _oppVip['frame'] as String?,
+                            selFrame: _oppVip['selFrame'] as String?),
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(v['opponent_name'] as String,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        Row(children: [
+                          Flexible(
+                            child: Text(v['opponent_name'] as String,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                          ),
+                          if (((_oppVip['level'] as int?) ?? 0) > 0) ...[
+                            const SizedBox(width: 6),
+                            Image.asset('assets/vip/badge_${_oppVip['level']}.png', height: 24),
+                          ],
+                        ]),
+                        if (_oppTitles.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          TitlesRow(codes: _oppTitles, height: 28),
+                        ],
+                      ]),
                     ),
-                    if (((_oppVip['level'] as int?) ?? 0) > 0) ...[
-                      const SizedBox(width: 6),
-                      Image.asset('assets/vip/badge_${_oppVip['level']}.png', height: 24),
-                    ],
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     GradButton(
                       label: _following ? 'تتابعه' : 'متابعة',
                       dense: true,

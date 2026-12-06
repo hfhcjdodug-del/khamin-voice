@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'vip_support.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -70,7 +71,7 @@ class AdminScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 14,
+      length: 16,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -92,6 +93,8 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'الهدايا'),
               Tab(text: 'فك الحظر'),
               Tab(text: 'الإطارات'),
+              Tab(text: 'دعم VIP'),
+              Tab(text: 'المتجر'),
             ],
           ),
         ),
@@ -110,6 +113,8 @@ class AdminScreen extends StatelessWidget {
           _GiftsAdminTab(),
           _UnbanLogTab(),
           _FramesAdminTab(),
+          SupportAdminTab(),
+          _StoreAdminTab(),
         ]),
       ),
     );
@@ -2292,5 +2297,85 @@ class _FramesAdminTabState extends State<_FramesAdminTab> {
               ),
       ),
     ]);
+  }
+}
+
+
+class _StoreAdminTab extends StatefulWidget {
+  const _StoreAdminTab();
+
+  @override
+  State<_StoreAdminTab> createState() => _StoreAdminTabState();
+}
+
+class _StoreAdminTabState extends State<_StoreAdminTab> {
+  List<Map<String, dynamic>> _rows = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await supa.from('store_items').select().order('kind').order('sort');
+      if (mounted) setState(() => _rows = List<Map<String, dynamic>>.from(r));
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _edit(Map<String, dynamic> it) async {
+    final c = TextEditingController(text: '${it['price']}');
+    bool active = it['active'] == true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: Text('${it['name']}'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: c, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر بالجواهر')),
+            SwitchListTile(value: active, onChanged: (v) => set(() => active = v), title: const Text('معروض في المتجر')),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('حفظ')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final v = int.tryParse(c.text.trim());
+    if (v == null || v < 0) return;
+    try {
+      await supa.rpc('admin_set_item', params: {'p_code': it['code'], 'p_price': v, 'p_active': active});
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator(color: C.pink));
+    return ListView.separated(
+      padding: const EdgeInsets.all(12),
+      itemCount: _rows.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 6),
+      itemBuilder: (_, i) {
+        final it = _rows[i];
+        return ListTile(
+          tileColor: C.glass,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          title: Text('${it['kind'] == 'frame' ? 'إطار' : 'دخولية'} · ${it['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text('${it['code']} · ${it['active'] == true ? 'معروض' : 'مخفي'}'),
+          trailing: Text('${it['price']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+          onTap: () => _edit(it),
+        );
+      },
+    );
   }
 }

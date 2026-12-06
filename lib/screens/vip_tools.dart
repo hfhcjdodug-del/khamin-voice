@@ -7,7 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../main.dart';
+import '../mp3_trim.dart';
 import '../media.dart';
+import '../store_meta.dart';
 import '../theme.dart';
 import '../widgets/gem_icon.dart';
 
@@ -113,19 +115,29 @@ const _kHole = {1: 0.5852, 2: 0.5852, 3: 0.5921, 4: 0.5882, 5: 0.5846, 6: 0.5634
 class FramedAvatar extends StatelessWidget {
   final Widget child;
   final double size;
-  final String? frameUrl;
+  final String? frameUrl; // إطار صممه لاعب
+  final String? selFrame; // كود إطار رسمي، أو 'none' بدون إطار، أو null تلقائي
   final int vipLevel;
-  const FramedAvatar({super.key, required this.child, required this.size, this.frameUrl, this.vipLevel = 0});
+  const FramedAvatar(
+      {super.key, required this.child, required this.size, this.frameUrl, this.selFrame, this.vipLevel = 0});
 
   @override
   Widget build(BuildContext context) {
     final custom = frameUrl != null && frameUrl!.isNotEmpty;
     final lvl = vipLevel.clamp(0, 6);
-    if (!custom && lvl == 0) return SizedBox(width: size, height: size, child: child);
-    final double side = custom ? size * 1.4 : size / _kHole[lvl]! * 0.97;
+    final official = !custom && selFrame != null && kStoreFrameHole.containsKey(selFrame);
+    final useVip = !custom && !official && selFrame != 'none' && lvl > 0;
+    if (!custom && !official && !useVip) return SizedBox(width: size, height: size, child: child);
+    final double side = custom
+        ? size * 1.4
+        : official
+            ? size / kStoreFrameHole[selFrame]! * 0.98
+            : size / _kHole[lvl]! * 0.97;
     final Widget img = custom
         ? Image.network(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())
-        : Image.asset('assets/vip/frame_$lvl.png', fit: BoxFit.contain);
+        : official
+            ? Image.asset('assets/store/$selFrame.webp', fit: BoxFit.contain)
+            : Image.asset('assets/vip/frame_$lvl.png', fit: BoxFit.contain);
     return SizedBox(
       width: size,
       height: size,
@@ -150,11 +162,17 @@ class VipAvatar extends StatelessWidget {
   final double size;
   final int vipLevel;
   final String? frameUrl;
-  const VipAvatar({super.key, required this.name, this.url, this.size = 40, this.vipLevel = 0, this.frameUrl});
+  final String? selFrame;
+  const VipAvatar(
+      {super.key, required this.name, this.url, this.size = 40, this.vipLevel = 0, this.frameUrl, this.selFrame});
 
   @override
-  Widget build(BuildContext context) =>
-      FramedAvatar(size: size, vipLevel: vipLevel, frameUrl: frameUrl, child: Avatar(name: name, url: url, size: size));
+  Widget build(BuildContext context) => FramedAvatar(
+      size: size,
+      vipLevel: vipLevel,
+      frameUrl: frameUrl,
+      selFrame: selFrame,
+      child: Avatar(name: name, url: url, size: size));
 }
 
 /// معلومات VIP لمستخدم: المستوى الفعّال والإطار والاسم والصورة.
@@ -162,7 +180,7 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
   try {
     final r = await supa
         .from('profiles')
-        .select('name, avatar_url, vip_level, vip_end, frame_url')
+        .select('name, avatar_url, vip_level, vip_end, frame_url, sel_frame, sel_entry')
         .eq('id', uid)
         .single();
     final end = DateTime.tryParse('${r['vip_end']}');
@@ -173,9 +191,11 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
       'avatar': r['avatar_url'],
       'level': active ? (l <= 0 ? 1 : l.clamp(1, 6)) : 0,
       'frame': r['frame_url'],
+      'selFrame': r['sel_frame'],
+      'selEntry': r['sel_entry'],
     };
   } catch (_) {
-    return {'name': '', 'avatar': null, 'level': 0, 'frame': null};
+    return {'name': '', 'avatar': null, 'level': 0, 'frame': null, 'selFrame': null, 'selEntry': null};
   }
 }
 
@@ -231,10 +251,39 @@ class EntryBanner extends StatelessWidget {
   final String name;
   final String? avatarUrl;
   final double width;
-  const EntryBanner({super.key, required this.level, required this.name, this.avatarUrl, required this.width});
+  final String? storeCode; // دخولية المتجر (اسم فقط بلا صورة)
+  const EntryBanner(
+      {super.key, required this.level, required this.name, this.avatarUrl, required this.width, this.storeCode});
 
   @override
   Widget build(BuildContext context) {
+    if (storeCode != null && kStoreEntry.containsKey(storeCode)) {
+      final e = kStoreEntry[storeCode]!;
+      final w = width, h = width / e.$1;
+      return SizedBox(
+        width: w,
+        height: h,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(child: Image.asset('assets/store/$storeCode.webp', fit: BoxFit.fill)),
+          Positioned(
+            left: e.$2 * w,
+            width: (e.$3 - e.$2) * w,
+            top: e.$4 * h,
+            height: (e.$5 - e.$4) * h,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(name,
+                  maxLines: 1,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 20,
+                      shadows: [Shadow(blurRadius: 4, color: Colors.black87)])),
+            ),
+          ),
+        ]),
+      );
+    }
     final e = _kEntry[level.clamp(1, 6)]!;
     final w = width, h = width / e.$1;
     final d = e.$4 * w * 1.06;
@@ -275,44 +324,47 @@ class EntryBanner extends StatelessWidget {
   }
 }
 
-/// يعرض الدخولية فوق الشاشة لثانيتين ونصف ثم تختفي. تنتظر انتهاءها قبل الإكمال.
-Future<void> showVipEntrance(BuildContext context, {required int level, required String name, String? avatarUrl}) async {
-  if (level < 1) return;
+/// يعرض الدخولية: تنزلق من حافة الشاشة اليمنى بسلاسة، تثبت قليلاً، ثم تعود إلى اليمين.
+/// [entryCode]: كود دخولية متجر، أو 'none' بدون، أو null = دخولية مستوى VIP (إن وُجد).
+Future<void> showVipEntrance(BuildContext context,
+    {required int level, required String name, String? avatarUrl, String? entryCode}) async {
+  final store = entryCode != null && kStoreEntry.containsKey(entryCode);
+  if (entryCode == 'none') return;
+  if (!store && level < 1) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
-  final w = MediaQuery.sizeOf(context).width * 0.94;
-  final ctl = ValueNotifier<double>(0); // 0 خارج يمين، 1 في الوسط، 2 خارج يسار
+  final screen = MediaQuery.sizeOf(context).width;
+  final w = screen * 0.94;
+  final top = MediaQuery.paddingOf(context).top + 70;
+  final ctl = ValueNotifier<double>(1); // 1 = خارج الشاشة يميناً، 0 = في مكانه
   final entry = OverlayEntry(
     builder: (_) => ValueListenableBuilder<double>(
       valueListenable: ctl,
-      builder: (_, v, __) {
-        final screen = MediaQuery.sizeOf(context).width;
-        final dx = v <= 1 ? (1 - v) * screen : -(v - 1) * screen;
-        return Positioned(
-          top: MediaQuery.paddingOf(context).top + 70,
-          left: (screen - w) / 2 + dx,
-          width: w,
-          child: IgnorePointer(child: EntryBanner(level: level, name: name, avatarUrl: avatarUrl, width: w)),
-        );
-      },
+      builder: (_, v, __) => Positioned(
+        top: top,
+        left: (screen - w) / 2 + v * (screen + 20),
+        width: w,
+        child: IgnorePointer(
+            child: EntryBanner(
+                level: level, name: name, avatarUrl: avatarUrl, width: w, storeCode: store ? entryCode : null)),
+      ),
     ),
   );
   overlay.insert(entry);
-  Future<void> tween(double from, double to, int ms) async {
+  Future<void> tween(double from, double to, int ms, Curve curve) async {
     const step = 16;
     final n = ms ~/ step;
     for (var i = 1; i <= n; i++) {
-      final t = Curves.easeOutCubic.transform(i / n);
-      ctl.value = from + (to - from) * t;
+      ctl.value = from + (to - from) * curve.transform(i / n);
       await Future<void>.delayed(const Duration(milliseconds: step));
     }
     ctl.value = to;
   }
 
   try {
-    await tween(0, 1, 500);
+    await tween(1, 0, 700, Curves.easeOutCubic);
     await Future<void>.delayed(const Duration(milliseconds: 1800));
-    await tween(1, 2, 450);
+    await tween(0, 1, 650, Curves.easeInCubic);
   } finally {
     entry.remove();
   }
@@ -394,18 +446,26 @@ class _VipMediaScreenState extends State<VipMediaScreen> {
       });
 
   Future<void> _pickMusic() => _run(() async {
-        final r = await FilePicker.platform.pickFiles(
-            type: FileType.custom, allowedExtensions: ['mp3', 'm4a', 'aac', 'ogg', 'wav'], withData: true);
+        final r = await FilePicker.platform
+            .pickFiles(type: FileType.custom, allowedExtensions: ['mp3'], withData: true);
         if (r == null || r.files.isEmpty) return;
         final f = r.files.first;
         final Uint8List? b = f.bytes;
         if (b == null) throw 'تعذّر قراءة الملف';
-        if (b.length > 6 * 1024 * 1024) throw 'الحجم كبير، الحد الأقصى 6 ميغا';
-        final ext = extOf(f.name, ['mp3', 'm4a', 'aac', 'ogg', 'wav'], 'mp3');
+        if (b.length > 25 * 1024 * 1024) throw 'الملف كبير جداً (الحد 25 ميغا)';
+        final info = parseMp3(b);
+        if (info == null) throw 'الملف غير مدعوم. اختر ملف MP3 صالحاً';
+        if (!mounted) return;
+        final clip = await showDialog<Uint8List>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => _TrimDialog(bytes: b, info: info),
+        );
+        if (clip == null) return;
         final title = f.name.contains('.') ? f.name.substring(0, f.name.lastIndexOf('.')) : f.name;
         final old = _music;
         final url = await uploadMedia(
-            bucket: 'songs', folder: '$myId/profile', bytes: b, ext: ext, contentType: _mime(ext));
+            bucket: 'songs', folder: '$myId/profile', bytes: clip, ext: 'mp3', contentType: 'audio/mpeg');
         await supa.rpc('set_vip_media', params: {'p_kind': 'music', 'p_url': url, 'p_title': title});
         await deleteByUrl('songs', old);
         await _stop();
@@ -502,7 +562,7 @@ class _VipMediaScreenState extends State<VipMediaScreen> {
               _card(
                 icon: Icons.music_note_rounded,
                 title: 'موسيقى ملفك الشخصي (VIP 2)',
-                sub: 'يسمعها كل من يزور ملفك. MP3 أو M4A، الحد الأقصى 6 ميغا، وتُحفظ مؤقتاً على هاتف الزائر.',
+                sub: 'يسمعها كل من يزور ملفك. ملف MP3 فقط. تختار مقطعاً مدته 20 ثانية كحد أقصى، ولا تُرفع الأغنية كاملة.',
                 locked: _lvl < 2,
                 body: _lvl < 2
                     ? const Text('تحتاج VIP 2 أو أعلى', style: TextStyle(color: C.inkMid, fontWeight: FontWeight.w700))
@@ -741,7 +801,7 @@ class _FramesScreenState extends State<FramesScreen> {
           ]),
         ),
         body: TabBarView(children: [
-          const _FramesShopTab(),
+          const PlayerFramesShopTab(),
           const _MyFramesTab(),
           if (canSell) const _SellFrameTab(),
         ]),
@@ -750,14 +810,14 @@ class _FramesScreenState extends State<FramesScreen> {
   }
 }
 
-class _FramesShopTab extends StatefulWidget {
-  const _FramesShopTab();
+class PlayerFramesShopTab extends StatefulWidget {
+  const PlayerFramesShopTab();
 
   @override
-  State<_FramesShopTab> createState() => _FramesShopTabState();
+  State<PlayerFramesShopTab> createState() => PlayerFramesShopTabState();
 }
 
-class _FramesShopTabState extends State<_FramesShopTab> {
+class PlayerFramesShopTabState extends State<PlayerFramesShopTab> {
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
 
@@ -1118,5 +1178,101 @@ class _SellFrameTabState extends State<_SellFrameTab> {
           ),
       ],
     ]);
+  }
+}
+
+
+/// نافذة اختيار مقطع (حتى 20 ثانية) من أغنية MP3
+class _TrimDialog extends StatefulWidget {
+  final Uint8List bytes;
+  final Mp3Info info;
+  const _TrimDialog({required this.bytes, required this.info});
+
+  @override
+  State<_TrimDialog> createState() => _TrimDialogState();
+}
+
+class _TrimDialogState extends State<_TrimDialog> {
+  static const _maxLen = 20.0;
+  double _start = 0;
+  AudioPlayer? _pl;
+  bool _playing = false;
+
+  double get _len => widget.info.total < _maxLen ? widget.info.total : _maxLen;
+  double get _maxStart => (widget.info.total - _maxLen).clamp(0, double.infinity);
+
+  @override
+  void dispose() {
+    _pl?.dispose();
+    super.dispose();
+  }
+
+  String _fmt(double s) {
+    final m = s ~/ 60;
+    final r = (s % 60).floor();
+    return '$m:${r.toString().padLeft(2, '0')}';
+  }
+
+  Uint8List? _clip() => trimMp3(widget.bytes, widget.info, _start, _len);
+
+  Future<void> _preview() async {
+    try {
+      if (_playing) {
+        await _pl?.stop();
+        setState(() => _playing = false);
+        return;
+      }
+      final c = _clip();
+      if (c == null) return;
+      _pl ??= AudioPlayer();
+      await _pl!.setReleaseMode(ReleaseMode.stop);
+      await _pl!.play(BytesSource(c));
+      setState(() => _playing = true);
+      _pl!.onPlayerComplete.first.then((_) {
+        if (mounted) setState(() => _playing = false);
+      });
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('اختر مقطع الأغنية', style: TextStyle(fontWeight: FontWeight.w900)),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('مدة الأغنية ${_fmt(widget.info.total)} · المقطع ${_len.round()} ثانية كحد أقصى',
+            style: const TextStyle(color: C.inkSoft, fontSize: 12.5)),
+        const SizedBox(height: 10),
+        if (_maxStart > 0) ...[
+          Text('يبدأ من ${_fmt(_start)}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Slider(
+            value: _start.clamp(0, _maxStart),
+            max: _maxStart,
+            activeColor: C.pink,
+            onChanged: (v) async {
+              await _pl?.stop();
+              setState(() {
+                _start = v;
+                _playing = false;
+              });
+            },
+          ),
+        ],
+        Center(
+          child: OutlinedButton.icon(
+            onPressed: _preview,
+            icon: Icon(_playing ? Icons.stop_rounded : Icons.play_arrow_rounded),
+            label: Text(_playing ? 'إيقاف' : 'معاينة المقطع'),
+          ),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: C.pink),
+          onPressed: () => Navigator.pop(context, _clip()),
+          child: const Text('رفع المقطع'),
+        ),
+      ],
+    );
   }
 }
