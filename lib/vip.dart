@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'level.dart';
 import 'main.dart';
+import 'screens/vip_tools.dart';
 import 'screens/vip_unban_screen.dart';
 import 'shop_screen.dart';
 import 'theme.dart';
@@ -218,21 +219,8 @@ class _VipBadgeState extends State<VipBadge> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final tier = vipTierOf(widget.level);
-    if (tier == null) return const SizedBox.shrink();
-    final h = widget.height;
-    final hasWings = widget.wings && widget.level >= 3;
-    final w = h * (hasWings ? 1.7 : 0.9);
-    return SizedBox(
-      width: w,
-      height: h,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (_, __) => CustomPaint(
-          painter: _BadgePainter(tier, hasWings, _anim ? _c.value : 0.35, _anim),
-        ),
-      ),
-    );
+    if (widget.level < 1 || widget.level > 6) return const SizedBox.shrink();
+    return Image.asset('assets/vip/badge_${widget.level}.png', height: widget.height, fit: BoxFit.contain);
   }
 }
 
@@ -668,6 +656,49 @@ class _VipScreenState extends State<VipScreen> {
     );
   }
 
+  Widget _look(VipTier t) {
+    final name = '${_me?['name'] ?? 'اسمك'}';
+    final av = _me?['avatar_url'] as String?;
+    Widget label(String x) => Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(x, style: const TextStyle(fontSize: 11, color: C.inkSoft, fontWeight: FontWeight.w700)),
+        );
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: t.badgeBg.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(18)),
+      child: Column(children: [
+        const Text('مظهر هذا المستوى', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: C.ink)),
+        const SizedBox(height: 12),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Column(children: [
+            SizedBox(
+              height: 112,
+              width: 112,
+              child: Center(child: VipAvatar(name: name, url: av, size: 64, vipLevel: t.level)),
+            ),
+            label('الإطار'),
+          ]),
+          Column(children: [
+            Image.asset('assets/vip/badge_${t.level}.png', height: 56),
+            const SizedBox(height: 8),
+            label('الشارة بجانب الاسم'),
+          ]),
+          Column(children: [
+            Image.asset('assets/vip/title_${t.level}.png', height: 56),
+            const SizedBox(height: 8),
+            label('اللقب'),
+          ]),
+        ]),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (_, c) => EntryBanner(level: t.level, name: name, avatarUrl: av, width: c.maxWidth),
+        ),
+        label('الدخولية: تظهر لكل اللاعبين عند دخولك اللعبة'),
+      ]),
+    );
+  }
+
   Widget _detail() {
     final t = _tier(_sel);
     final act = _int(_st['level']);
@@ -687,6 +718,8 @@ class _VipScreenState extends State<VipScreen> {
               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: t.badgeText)),
         ),
         Center(child: Text(t.subtitle, style: const TextStyle(color: C.inkSoft, fontSize: 12.5))),
+        const SizedBox(height: 14),
+        _look(t),
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
           _chip(Row(mainAxisSize: MainAxisSize.min, children: [

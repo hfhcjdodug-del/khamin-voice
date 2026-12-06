@@ -49,6 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Map<String, dynamic>> _gifts = [];
   int _vipLevel = 0;
   String? _animUrl, _musicUrl, _musicTitle, _frameUrl;
+  List<String> _titles = [];
   AudioPlayer? _mp;
   bool _musicOn = true, _musicStarted = false;
 
@@ -417,6 +418,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _musicTitle = v['music_title'] as String?;
       _frameUrl = v['frame_url'] as String?;
     } catch (_) {} // قبل تشغيل v23
+    try {
+      final t = await supa.from('user_titles').select('code').eq('user_id', widget.userId);
+      _titles = List<Map<String, dynamic>>.from(t).map((e) => '${e['code']}').toList();
+    } catch (_) {}
     _couple = await fetchActiveCouple(widget.userId);
     if (mounted) setState(() {});
   }
@@ -593,7 +598,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _maybePlayMusic(lvl);
     final name = p['name'] as String;
     return SizedBox(
-      height: top + 268,
+      height: top + 268 + (_titles.isNotEmpty ? 46 : 0) + ((lvl > 0 || (_frameUrl ?? '').isNotEmpty) ? 16 : 0),
       child: Stack(fit: StackFit.expand, children: [
         if (img.isNotEmpty)
           Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _defaultCover())
@@ -629,13 +634,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Spacer(),
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               SizedBox(
-                width: 80,
+                width: 96,
                 height: 92,
                 child: Center(
                   // صورة دائرية نظيفة لكل المستخدمين — الـ VIP يظهر كشارة بجانب الاسم
                   child: FramedAvatar(
                     size: 72,
                     frameUrl: _frameUrl,
+                    vipLevel: lvl,
                     child: Container(
                     width: 72,
                     height: 72,
@@ -725,6 +731,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ]),
               ),
             ]),
+            if (_titles.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Align(alignment: AlignmentDirectional.centerStart, child: TitlesRow(codes: _titles, height: 36)),
+            ],
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.only(top: 8),

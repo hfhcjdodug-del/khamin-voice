@@ -44,6 +44,7 @@ flutter:
     - assets/logo.png
     - assets/levels/
     - assets/titles/
+    - assets/vip/
     - assets/gifts/
     - assets/gifts/svga/
     - assets/game_covers/

@@ -33,6 +33,8 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   bool _speakerOn = true;
   bool _connected = false;
   bool _ended = false;
+  Map<String, dynamic> _oppVip = {'level': 0, 'frame': null};
+  bool _entranceDone = false;
   bool _following = false;
   final _giftKey = GlobalKey<GiftOverlayState>();
   int _lastGift = -1; // -1 = لم نحدد خط الأساس بعد
@@ -72,6 +74,22 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   }
 
   String? _startMsg;
+
+  /// يجلب VIP اللاعبين ويعرض دخولية كل واحد منهما مرة واحدة عند بدء المنافسة
+  Future<void> _loadVipAndEnter(String oppId) async {
+    if (oppId.isEmpty || _entranceDone) return;
+    _entranceDone = true;
+    final opp = await vipInfo(oppId);
+    final me = await vipInfo(myId);
+    if (!mounted) return;
+    setState(() => _oppVip = opp);
+    for (final u in [opp, me]) {
+      if (!mounted) return;
+      await showVipEntrance(context,
+          level: (u['level'] as int?) ?? 0, name: '${u['name']}', avatarUrl: u['avatar'] as String?);
+    }
+  }
+
 
   /// اختيار عشوائي ثابت للاعب الذي يبدأ: يعطي نفس النتيجة عند اللاعبين لأنه يُحسب من رقم المباراة
   String? _pickStarter(Map<String, dynamic> v) {
@@ -123,6 +141,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
         _v = Map<String, dynamic>.from(r.first as Map);
         _msgs = List<Map<String, dynamic>>.from(m);
         if (first) _startMsg = _pickStarter(_v!);
+        if (first) _loadVipAndEnter('${_v!['opponent_id'] ?? ''}');
       });
       if (first && _startMsg != null) {
         Future.delayed(const Duration(seconds: 8), () {
@@ -464,15 +483,30 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Row(children: [
-                    Avatar(
-                        name: v['opponent_name'] as String,
-                        url: v['opponent_avatar'] as String?,
-                        size: 32),
-                    const SizedBox(width: 10),
-                    Expanded(
+                    SizedBox(
+                      width: 52,
+                      height: 44,
+                      child: Center(
+                        child: VipAvatar(
+                            name: v['opponent_name'] as String,
+                            url: v['opponent_avatar'] as String?,
+                            size: 32,
+                            vipLevel: (_oppVip['level'] as int?) ?? 0,
+                            frameUrl: _oppVip['frame'] as String?),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
                       child: Text(v['opponent_name'] as String,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                     ),
+                    if (((_oppVip['level'] as int?) ?? 0) > 0) ...[
+                      const SizedBox(width: 6),
+                      Image.asset('assets/vip/badge_${_oppVip['level']}.png', height: 24),
+                    ],
+                    const Spacer(),
                     GradButton(
                       label: _following ? 'تتابعه' : 'متابعة',
                       dense: true,

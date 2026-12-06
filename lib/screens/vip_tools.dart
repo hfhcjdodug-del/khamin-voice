@@ -105,30 +105,216 @@ class ChatImage extends StatelessWidget {
       );
 }
 
-/// صورة شخصية بإطار اختياري (يُرسم فوق الصورة بحجم أكبر).
+// نسبة قطر ثقب كل إطار VIP إلى عرض صورته (من الصور المقصوصة)
+const _kHole = {1: 0.5852, 2: 0.5852, 3: 0.5921, 4: 0.5882, 5: 0.5846, 6: 0.5634};
+
+/// صورة شخصية بإطار: إطار متجر مفعّل إن وُجد، وإلا إطار مستوى VIP تلقائياً.
+/// حجم [size] هو قطر الصورة؛ الإطار يخرج حولها ويبقى ثابتاً في مكانه.
 class FramedAvatar extends StatelessWidget {
   final Widget child;
   final double size;
   final String? frameUrl;
-  const FramedAvatar({super.key, required this.child, required this.size, this.frameUrl});
+  final int vipLevel;
+  const FramedAvatar({super.key, required this.child, required this.size, this.frameUrl, this.vipLevel = 0});
 
   @override
   Widget build(BuildContext context) {
-    if (frameUrl == null || frameUrl!.isEmpty) return child;
+    final custom = frameUrl != null && frameUrl!.isNotEmpty;
+    final lvl = vipLevel.clamp(0, 6);
+    if (!custom && lvl == 0) return SizedBox(width: size, height: size, child: child);
+    final double side = custom ? size * 1.4 : size / _kHole[lvl]! * 0.97;
+    final Widget img = custom
+        ? Image.network(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())
+        : Image.asset('assets/vip/frame_$lvl.png', fit: BoxFit.contain);
     return SizedBox(
       width: size,
       height: size,
       child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
         child,
         Positioned(
-          left: -size * 0.2,
-          right: -size * 0.2,
-          top: -size * 0.2,
-          bottom: -size * 0.2,
-          child: IgnorePointer(child: Image.network(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
+          left: (size - side) / 2,
+          top: (size - side) / 2,
+          width: side,
+          height: side,
+          child: IgnorePointer(child: img),
         ),
       ]),
     );
+  }
+}
+
+/// الصورة الشخصية العادية مع إطار VIP/المتجر عند وجوده.
+class VipAvatar extends StatelessWidget {
+  final String name;
+  final String? url;
+  final double size;
+  final int vipLevel;
+  final String? frameUrl;
+  const VipAvatar({super.key, required this.name, this.url, this.size = 40, this.vipLevel = 0, this.frameUrl});
+
+  @override
+  Widget build(BuildContext context) =>
+      FramedAvatar(size: size, vipLevel: vipLevel, frameUrl: frameUrl, child: Avatar(name: name, url: url, size: size));
+}
+
+/// معلومات VIP لمستخدم: المستوى الفعّال والإطار والاسم والصورة.
+Future<Map<String, dynamic>> vipInfo(String uid) async {
+  try {
+    final r = await supa
+        .from('profiles')
+        .select('name, avatar_url, vip_level, vip_end, frame_url')
+        .eq('id', uid)
+        .single();
+    final end = DateTime.tryParse('${r['vip_end']}');
+    final active = end != null && end.isAfter(DateTime.now());
+    final l = (r['vip_level'] as num?)?.toInt() ?? 0;
+    return {
+      'name': r['name'] ?? '',
+      'avatar': r['avatar_url'],
+      'level': active ? (l <= 0 ? 1 : l.clamp(1, 6)) : 0,
+      'frame': r['frame_url'],
+    };
+  } catch (_) {
+    return {'name': '', 'avatar': null, 'level': 0, 'frame': null};
+  }
+}
+
+// ============================================================================
+// الألقاب (صف الألقاب في الملف الشخصي) — تتسع لألقاب المستقبل
+// ============================================================================
+
+String? titleAsset(String code) {
+  final m = RegExp(r'^vip([1-6])$').firstMatch(code);
+  return m == null ? null : 'assets/vip/title_${m.group(1)}.png';
+}
+
+class TitlesRow extends StatelessWidget {
+  final List<String> codes;
+  final double height;
+  const TitlesRow({super.key, required this.codes, this.height = 36});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = codes.where((c) => titleAsset(c) != null).toList()..sort();
+    if (items.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => Image.asset(titleAsset(items[i])!, height: height, fit: BoxFit.contain),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// الدخولية: شريط يعبر الشاشة باسم المستخدم وصورته
+// ============================================================================
+
+// لكل مستوى: نسبة العرض/الارتفاع، مركز دائرة الصورة (x,y) وقطرها (نسب)، ومربع الاسم (x0,x1,y0,y1)
+const _kEntry = {
+  1: (4.799, 0.1382, 0.5405, 0.1186, 0.4197, 0.667, 0.3684, 0.7081),
+  2: (4.9296, 0.1426, 0.5331, 0.1228, 0.419, 0.6758, 0.3467, 0.7136),
+  3: (4.7018, 0.1525, 0.5595, 0.1195, 0.4273, 0.6741, 0.3899, 0.7248),
+  4: (4.6776, 0.1487, 0.5469, 0.1204, 0.4256, 0.6773, 0.3738, 0.715),
+  5: (4.4, 0.1558, 0.5603, 0.123, 0.418, 0.668, 0.3957, 0.7217),
+  6: (4.1774, 0.1648, 0.5806, 0.1187, 0.4131, 0.666, 0.4315, 0.7258),
+};
+
+/// الشريط نفسه كعنصر ثابت (يُستخدم في الدخولية وفي معاينة شاشة VIP).
+class EntryBanner extends StatelessWidget {
+  final int level;
+  final String name;
+  final String? avatarUrl;
+  final double width;
+  const EntryBanner({super.key, required this.level, required this.name, this.avatarUrl, required this.width});
+
+  @override
+  Widget build(BuildContext context) {
+    final e = _kEntry[level.clamp(1, 6)]!;
+    final w = width, h = width / e.$1;
+    final d = e.$4 * w * 1.06;
+    return SizedBox(
+      width: w,
+      height: h,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(
+          left: e.$2 * w - d / 2,
+          top: e.$3 * h - d / 2,
+          width: d,
+          height: d,
+          child: ClipOval(
+            child: (avatarUrl ?? '').isEmpty
+                ? Container(color: Colors.white24, child: const Icon(Icons.person_rounded, color: Colors.white70))
+                : Image.network(avatarUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Colors.white24)),
+          ),
+        ),
+        Positioned.fill(child: Image.asset('assets/vip/entry_${level.clamp(1, 6)}.png', fit: BoxFit.fill)),
+        Positioned(
+          left: e.$5 * w,
+          width: (e.$6 - e.$5) * w,
+          top: e.$7 * h,
+          height: (e.$8 - e.$7) * h,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(name,
+                maxLines: 1,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 20,
+                    shadows: [Shadow(blurRadius: 4, color: Colors.black87)])),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// يعرض الدخولية فوق الشاشة لثانيتين ونصف ثم تختفي. تنتظر انتهاءها قبل الإكمال.
+Future<void> showVipEntrance(BuildContext context, {required int level, required String name, String? avatarUrl}) async {
+  if (level < 1) return;
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  final w = MediaQuery.sizeOf(context).width * 0.94;
+  final ctl = ValueNotifier<double>(0); // 0 خارج يمين، 1 في الوسط، 2 خارج يسار
+  final entry = OverlayEntry(
+    builder: (_) => ValueListenableBuilder<double>(
+      valueListenable: ctl,
+      builder: (_, v, __) {
+        final screen = MediaQuery.sizeOf(context).width;
+        final dx = v <= 1 ? (1 - v) * screen : -(v - 1) * screen;
+        return Positioned(
+          top: MediaQuery.paddingOf(context).top + 70,
+          left: (screen - w) / 2 + dx,
+          width: w,
+          child: IgnorePointer(child: EntryBanner(level: level, name: name, avatarUrl: avatarUrl, width: w)),
+        );
+      },
+    ),
+  );
+  overlay.insert(entry);
+  Future<void> tween(double from, double to, int ms) async {
+    const step = 16;
+    final n = ms ~/ step;
+    for (var i = 1; i <= n; i++) {
+      final t = Curves.easeOutCubic.transform(i / n);
+      ctl.value = from + (to - from) * t;
+      await Future<void>.delayed(const Duration(milliseconds: step));
+    }
+    ctl.value = to;
+  }
+
+  try {
+    await tween(0, 1, 500);
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    await tween(1, 2, 450);
+  } finally {
+    entry.remove();
   }
 }
 
