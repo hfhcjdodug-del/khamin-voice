@@ -12,6 +12,7 @@ import '../media.dart';
 import '../store_meta.dart';
 import '../theme.dart';
 import '../widgets/gem_icon.dart';
+import '../widgets/sheen.dart';
 
 // ============================================================================
 // أدوات مشتركة لميزات VIP
@@ -136,8 +137,8 @@ class FramedAvatar extends StatelessWidget {
     final Widget img = custom
         ? Image.network(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())
         : official
-            ? Image.asset('assets/store/$selFrame.webp', fit: BoxFit.contain)
-            : Image.asset('assets/vip/frame_$lvl.png', fit: BoxFit.contain);
+            ? Sheen(level: 3, child: Image.asset('assets/store/$selFrame.webp', fit: BoxFit.contain))
+            : Sheen(level: lvl, child: Image.asset('assets/vip/frame_$lvl.png', fit: BoxFit.contain));
     return SizedBox(
       width: size,
       height: size,
@@ -198,6 +199,27 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
     return {'name': '', 'avatar': null, 'level': 0, 'frame': null, 'selFrame': null, 'selEntry': null};
   }
 }
+
+/// أعمدة الملف الشخصي اللازمة لعرض مظهر VIP (تُستعمل في الرومات).
+const kVipCols = 'id, name, avatar_url, xp, vip_level, vip_end, frame_url, sel_frame, sel_entry';
+
+/// المستوى الفعّال (0 إن لم يكن VIP أو انتهى) من صف ملف شخصي.
+int vipLevelOfRow(Map? r) {
+  if (r == null) return 0;
+  final end = DateTime.tryParse('${r['vip_end']}');
+  if (end == null || !end.isAfter(DateTime.now())) return 0;
+  final l = (r['vip_level'] as num?)?.toInt() ?? 0;
+  return l <= 0 ? 1 : l.clamp(1, 6);
+}
+
+/// صورة شخصية بمظهر VIP كاملاً (إطار) انطلاقاً من صف ملف شخصي.
+Widget rowAvatar(Map? r, String name, double size, {bool speaking = false}) => FramedAvatar(
+      size: size,
+      vipLevel: vipLevelOfRow(r),
+      frameUrl: r?['frame_url'] as String?,
+      selFrame: r?['sel_frame'] as String?,
+      child: Avatar(name: name, url: r?['avatar_url'] as String?, size: size, speaking: speaking),
+    );
 
 // ============================================================================
 // الألقاب (صف الألقاب في الملف الشخصي) — تتسع لألقاب المستقبل
@@ -264,7 +286,8 @@ class EntryBanner extends StatelessWidget {
         width: w,
         height: h,
         child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: Image.asset('assets/store/$storeCode.webp', fit: BoxFit.fill)),
+          Positioned.fill(
+              child: Sheen(level: 3, child: Image.asset('assets/store/$storeCode.webp', fit: BoxFit.fill))),
           Positioned(
             left: e.$2 * w,
             width: (e.$3 - e.$2) * w,
@@ -302,7 +325,8 @@ class EntryBanner extends StatelessWidget {
                 : Image.network(avatarUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Colors.white24)),
           ),
         ),
-        Positioned.fill(child: Image.asset('assets/vip/entry_${level.clamp(1, 6)}.png', fit: BoxFit.fill)),
+        Positioned.fill(
+            child: Sheen(level: level.clamp(1, 6), child: Image.asset('assets/vip/entry_${level.clamp(1, 6)}.png', fit: BoxFit.fill))),
         Positioned(
           left: e.$5 * w,
           width: (e.$6 - e.$5) * w,

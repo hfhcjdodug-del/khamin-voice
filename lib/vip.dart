@@ -8,6 +8,7 @@ import 'screens/vip_tools.dart';
 import 'screens/vip_unban_screen.dart';
 import 'shop_screen.dart';
 import 'theme.dart';
+import 'widgets/sheen.dart';
 import 'widgets/gem_icon.dart';
 
 // ============================================================================
@@ -96,7 +97,7 @@ const List<VipTier> kVipTiers = [
     badgeText: Color(0xFF8A6508),
     features: [
       VipFeature('600 نقطة شهرياً', soon: false),
-      VipFeature('إرسال الصور في المحادثات الخاصة ولعبة التخمين', soon: false),
+      VipFeature('إرسال الصور في المحادثات الخاصة ولعبة التخمين والغرف', soon: false),
       VipFeature('هدية 500 جوهرة', soon: false),
     ],
   ),
@@ -113,7 +114,7 @@ const List<VipTier> kVipTiers = [
     badgeText: Color(0xFFD6336C),
     features: [
       VipFeature('700 نقطة شهرياً', soon: false),
-      VipFeature('رفع الأغاني في الغرف'),
+      VipFeature('رفع الأغاني في الغرف', soon: false),
       VipFeature('خانة «عرض إطار»: صمّم إطارات وبعها في المتجر بالجواهر', soon: false),
       VipFeature('ID مميز من 4 أرقام (مثل 1122)', soon: false),
     ],
@@ -220,7 +221,9 @@ class _VipBadgeState extends State<VipBadge> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     if (widget.level < 1 || widget.level > 6) return const SizedBox.shrink();
-    return Image.asset('assets/vip/badge_${widget.level}.png', height: widget.height, fit: BoxFit.contain);
+    return Sheen(
+        level: widget.level,
+        child: Image.asset('assets/vip/badge_${widget.level}.png', height: widget.height, fit: BoxFit.contain));
   }
 }
 
