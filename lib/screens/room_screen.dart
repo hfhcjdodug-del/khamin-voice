@@ -1993,6 +1993,7 @@ class _RoomScreenState extends State<RoomScreen> {
 class _UserCard extends StatefulWidget {
   final String uid, name, roleText;
   final String? avatarUrl;
+  final Map<String, dynamic>? row;
   final int level;
   final bool framed, mine;
   final VoidCallback onProfile, onGift, onChat;
