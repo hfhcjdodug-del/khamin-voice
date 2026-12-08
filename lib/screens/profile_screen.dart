@@ -26,14 +26,14 @@ import 'rooms_tab.dart' show openRoom;
 import 'package:audioplayers/audioplayers.dart';
 import '../widgets/gem_icon.dart';
 
+part 'profile_ui.dart';
+
 const _ink = Color(0xFF1F2937);
 const _ink2 = Color(0xFF4A4458);
 const _sub = Color(0xFF9AA0AE);
 const _line = Color(0xFFEDEEF3);
 const _soft = Color(0xFFF7F7FA);
 const _violet = Color(0xFFFF3B7F);
-
-part 'profile_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String userId;

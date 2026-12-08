@@ -151,8 +151,7 @@ extension _ProfileUi on _ProfileScreenState {
                 onTap: () => showHonorSheet(context, _honor),
                 child: HonorBadge(idx: honor.idx, size: 44),
               ),
-              if (lvl > 0)
-                for (var i = lvl; i >= 1; i--) VipBadge(level: i, height: i == lvl ? 46 : 38),
+              if (lvl > 0) VipBadge(level: lvl, height: 46),
             ]),
             if (_titles.isNotEmpty) ...[
               const SizedBox(height: 4),

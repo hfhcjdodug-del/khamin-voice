@@ -7,6 +7,8 @@ import '../main.dart';
 import '../room_look.dart';
 import '../songs.dart';
 import '../theme.dart';
+import 'profile_screen.dart';
+import 'search_screen.dart';
 
 /// يسأل عن كلمة سر الروم المقفلة. يرجع true إذا سُمح بالدخول.
 Future<bool> _askRoomPassword(BuildContext context, String roomId) async {
@@ -198,7 +200,10 @@ class _RoomsTabState extends State<RoomsTab> {
   bool _loading = true;
   String? _error;
   Timer? _timer;
-  bool _friendsOnly = false;
+  String _cat = 'all';
+  bool get _friendsOnly => _cat == 'friends';
+  List<Map<String, dynamic>> _wealth = [];
+  String _wealthPeriod = 'day';
   _Frames _frames = const _Frames();
 
   @override
@@ -210,6 +215,7 @@ class _RoomsTabState extends State<RoomsTab> {
       return;
     }
     _load();
+    _loadWealth();
     _timer = Timer.periodic(const Duration(seconds: 8), (_) {
       if (widget.active) _load(silent: true);
     });
@@ -221,6 +227,7 @@ class _RoomsTabState extends State<RoomsTab> {
     if (widget.active && !old.active) {
       _load(silent: true);
       _loadFrames();
+      _loadWealth();
     }
   }
 
@@ -244,6 +251,23 @@ class _RoomsTabState extends State<RoomsTab> {
     } catch (_) {}
   }
 
+  Future<void> _loadWealth() async {
+    try {
+      var r = List<Map<String, dynamic>>.from(await supa.rpc('wealth_top', params: {'p_period': 'day'}) as List);
+      var per = 'day';
+      if (r.isEmpty) {
+        r = List<Map<String, dynamic>>.from(await supa.rpc('wealth_top', params: {'p_period': 'all'}) as List);
+        per = 'all';
+      }
+      if (mounted) {
+        setState(() {
+          _wealth = r;
+          _wealthPeriod = per;
+        });
+      }
+    } catch (_) {}
+  }
+
   Future<void> _load({bool silent = false}) async {
     if (!silent) _loadFrames();
     try {
@@ -259,6 +283,13 @@ class _RoomsTabState extends State<RoomsTab> {
             {...m, 'week_support': m['trending'] == true ? ((m['support'] as num?)?.toInt() ?? 1) : 0}
         ];
       }
+      try {
+        final t = await supa.from('rooms').select('id, tag').eq('is_live', true);
+        final tm = {for (final m in t as List) m['id']: m['tag']};
+        for (final r in rows) {
+          r['tag'] = tm[r['id']];
+        }
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _rooms = rows;
@@ -283,7 +314,13 @@ class _RoomsTabState extends State<RoomsTab> {
 
   List<Map<String, dynamic>> get _base {
     final l = List<Map<String, dynamic>>.of(_rooms);
-    if (_friendsOnly) l.removeWhere((r) => _n(r, 'friends') == 0);
+    if (_friendsOnly) {
+      l.removeWhere((r) => _n(r, 'friends') == 0);
+    } else if (_cat == 'trend') {
+      l.removeWhere((r) => _n(r, 'week_support') <= 0);
+    } else if (_cat != 'all') {
+      l.removeWhere((r) => (r['tag'] ?? 'لعبة') != _cat);
+    }
     return l;
   }
 
@@ -300,87 +337,214 @@ class _RoomsTabState extends State<RoomsTab> {
         icon: Icon(i, color: Colors.white),
       );
 
+  Widget _wealthBar() {
+    Map<String, dynamic>? at(int rank) {
+      for (final w in _wealth) {
+        if ((w['rank'] as num?)?.toInt() == rank) return w;
+      }
+      return null;
+    }
+
+    Widget one(int rank) {
+      final w = at(rank);
+      if (w == null) return const SizedBox(width: 62);
+      final first = rank == 1;
+      final size = first ? 58.0 : 46.0;
+      final col = rank == 1 ? const Color(0xFFFBBF24) : (rank == 2 ? const Color(0xFF93C5FD) : const Color(0xFFFDBA74));
+      final gems = (w['gems'] as num?)?.toInt() ?? 0;
+      return GestureDetector(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: w['user_id'] as String))),
+        child: SizedBox(
+          width: 66,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+              Container(
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: col),
+                child: ClipOval(child: Avatar(name: (w['name'] ?? '?') as String, url: w['avatar_url'] as String?, size: size)),
+              ),
+              if (first) const Positioned(top: -13, child: Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFD75E), size: 24)),
+              PositionedDirectional(
+                  end: -2,
+                  bottom: -2,
+                  child: CircleAvatar(
+                      radius: 9,
+                      backgroundColor: col,
+                      child: Text('$rank', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF4A2A0A))))),
+            ]),
+            const SizedBox(height: 3),
+            Text('${w['name'] ?? ''}',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+            Text(_fmt(gems), style: const TextStyle(color: Color(0xFFFFD75E), fontSize: 10, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(10, 10, 12, 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(colors: [Color(0xFF7A2A12), Color(0xFFB8501B), Color(0xFF7A2A12)]),
+        border: Border.all(color: const Color(0xFFFFD75E).withValues(alpha: 0.5)),
+      ),
+      child: Row(children: [
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.diamond_rounded, color: Color(0xFFFFD75E), size: 34),
+          const Text('الثروة', style: TextStyle(color: Color(0xFFFFE9A8), fontSize: 15, fontWeight: FontWeight.w900)),
+          Text(_wealthPeriod == 'day' ? 'اليوم' : 'الإجمالي', style: const TextStyle(color: Colors.white70, fontSize: 10)),
+        ]),
+        const Spacer(),
+        one(3),
+        const SizedBox(width: 6),
+        one(1),
+        const SizedBox(width: 6),
+        one(2),
+        const Spacer(),
+      ]),
+    );
+  }
+
+  static const _cats = <(String, String)>[
+    ('all', 'الكل'),
+    ('trend', 'ترند'),
+    ('friends', 'أصدقائي'),
+    ('مسابقة', 'مسابقة'),
+    ('لعبة', 'لعبة'),
+    ('عائلة', 'عائلة'),
+    ('أصدقاء', 'أصدقاء'),
+    ('موسيقى', 'موسيقى'),
+    ('كرة القدم', 'كرة القدم'),
+    ('لودو', 'لودو'),
+    ('القرآن', 'القرآن'),
+    ('الأخرى', 'الأخرى'),
+  ];
+
+  Widget _topBtn(IconData i, String tip, VoidCallback f, {bool on = false}) => IconButton(
+        tooltip: tip,
+        onPressed: f,
+        icon: Icon(i, color: on ? const Color(0xFFFDE68A) : Colors.white, size: 26),
+      );
+
+  Widget _catBar() => SizedBox(
+        height: 46,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          children: [
+            for (final c in _cats)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _cat = c.$1),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                    Text(c.$2,
+                        style: TextStyle(
+                            fontSize: _cat == c.$1 ? 19 : 16,
+                            fontWeight: _cat == c.$1 ? FontWeight.w900 : FontWeight.w600,
+                            color: _cat == c.$1 ? _rInk : const Color(0xFF9AA0AE))),
+                    const SizedBox(height: 3),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      width: _cat == c.$1 ? 20 : 0,
+                      height: 3,
+                      decoration: BoxDecoration(color: const Color(0xFFB45309), borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final trend = _trend;
+    final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      backgroundColor: const Color(0xFF6D28D9),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF5B21B6), Color(0xFF8B5CF6)]),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Column(children: [
+      backgroundColor: Colors.white,
+      body: Column(children: [
+        SizedBox(
+          height: top + 118,
+          child: Stack(fit: StackFit.expand, children: [
+            Image.asset('assets/theme/knight_banner.jpg', fit: BoxFit.cover),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x33000000), Color(0x99000000)]),
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 8, 10),
+              padding: EdgeInsets.fromLTRB(8, top + 4, 8, 28),
               child: Row(children: [
-                const Text('الغرف',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white)),
                 const SizedBox(width: 10),
+                const Text('غرفة',
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
+                const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(12)),
                   child: Row(children: [
-                    const Icon(Icons.circle, size: 8, color: Color(0xFF4ADE80)),
-                    const SizedBox(width: 5),
-                    Text('${_rooms.length} مباشرة',
-                        style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w700)),
+                    const Icon(Icons.circle, size: 7, color: Color(0xFF4ADE80)),
+                    const SizedBox(width: 4),
+                    Text('${_rooms.length} مباشرة', style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700)),
                   ]),
                 ),
                 const Spacer(),
-                _headerBtn(
-                    _friendsOnly ? Icons.people_alt_rounded : Icons.people_outline_rounded,
-                    'أصدقائي فقط',
-                    () => setState(() => _friendsOnly = !_friendsOnly)),
-                _headerBtn(Icons.library_music_rounded, 'الأغاني',
+                _topBtn(Icons.library_music_rounded, 'الأغاني',
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SongsScreen()))),
-                _headerBtn(Icons.history_rounded, 'الرومات السابقة', () async {
-                  await Navigator.push(
-                      context, MaterialPageRoute(builder: (_) => const RecentRoomsScreen()));
+                _topBtn(Icons.history_rounded, 'الرومات السابقة', () async {
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => const RecentRoomsScreen()));
+                  if (mounted) _load(silent: true);
+                }),
+                _topBtn(Icons.search_rounded, 'بحث', () async {
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
                   if (mounted) _load(silent: true);
                 }),
               ]),
             ),
-            Expanded(
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -1,
               child: Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                ),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                  child: DefaultTextStyle.merge(
-                    style: const TextStyle(color: _rInk),
-                    child: RefreshIndicator(
-                      onRefresh: _load,
-                      child: _loading
-                          ? ListView(children: const [
-                              SizedBox(height: 200),
-                              Center(child: CircularProgressIndicator(color: _rViolet)),
-                            ])
-                          : _error != null
-                              ? ListView(children: [
-                                  const SizedBox(height: 120),
-                                  Center(
-                                      child: Text('تعذّر تحميل الغرف\n$_error',
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(color: _rSub))),
-                                ])
-                              : _body(),
-                    ),
-                  ),
-                ),
+                height: 24,
+                decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
               ),
             ),
           ]),
         ),
-      ),
+        _catBar(),
+        Expanded(
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(color: _rInk),
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await _load();
+                await _loadWealth();
+              },
+              child: _loading
+                  ? ListView(children: const [SizedBox(height: 200), Center(child: CircularProgressIndicator(color: _rViolet))])
+                  : _error != null
+                      ? ListView(children: [
+                          const SizedBox(height: 100),
+                          Center(
+                              child: Text('تعذّر تحميل الغرف\n$_error', textAlign: TextAlign.center, style: const TextStyle(color: _rSub))),
+                          const SizedBox(height: 12),
+                          Center(
+                              child: OutlinedButton(
+                                  onPressed: () {
+                                    setState(() => _loading = true);
+                                    _load();
+                                  },
+                                  child: const Text('إعادة المحاولة'))),
+                        ])
+                      : _body(),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -412,6 +576,7 @@ class _RoomsTabState extends State<RoomsTab> {
       final cell = (w - 2 * g) / 3;
       final bigSize = cell * 2 + g;
       final rows = <Widget>[];
+      if (_wealth.isNotEmpty) rows.add(_wealthBar());
       if (all.isNotEmpty) {
         if (all.length >= 3) {
           rows.add(SizedBox(
@@ -451,7 +616,7 @@ class _RoomsTabState extends State<RoomsTab> {
             Text(
                 _friendsOnly
                     ? 'لا يوجد أصدقاء لك داخل الغرف الآن'
-                    : 'لا توجد غرف مباشرة الآن\nكن أول من يبدأ غرفة!',
+                    : (_cat == 'all' ? 'لا توجد غرف مباشرة الآن\nكن أول من يبدأ غرفة!' : 'لا توجد غرف في هذا التصنيف الآن'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: _rSub, fontSize: 16)),
           ]),
