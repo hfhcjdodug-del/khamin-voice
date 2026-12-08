@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -19,9 +20,12 @@ import '../widgets/trend_frame.dart';
 import 'chat_screen.dart';
 import '../active_room.dart';
 import 'profile_screen.dart';
+import 'store_screen.dart';
 import 'vip_tools.dart';
 import '../vip.dart';
 import '../widgets/gem_icon.dart';
+
+part 'room_ui.dart';
 
 class RoomScreen extends StatefulWidget {
   final String roomId;
@@ -50,6 +54,26 @@ class _RoomScreenState extends State<RoomScreen> {
   StreamSubscription<List<Map<String, dynamic>>>? _flagSub;
   StreamSubscription<List<Map<String, dynamic>>>? _lookSub;
   final _input = TextEditingController();
+  Map<int, Map<String, dynamic>> _seatState = {};
+  final Map<String, _Fx> _magicFx = {};
+  int _lastEvId = -1;
+  StreamSubscription<List<Map<String, dynamic>>>? _seatStSub;
+
+  void _r(VoidCallback f) {
+    if (mounted) setState(f);
+  }
+
+  void _listenSeatState() {
+    _seatStSub = supa
+        .from('room_seat_state')
+        .stream(primaryKey: ['room_id', 'seat_no'])
+        .eq('room_id', widget.roomId)
+        .listen((rows) {
+      if (!mounted) return;
+      setState(() => _seatState = {for (final r in rows) (r['seat_no'] as num).toInt(): Map<String, dynamic>.from(r)});
+    });
+  }
+
   final Map<String, Map<String, dynamic>> _profiles = {};
   final Map<String, Map<String, dynamic>> _flags = {};
   Map<String, dynamic> _look = {};
@@ -177,6 +201,7 @@ class _RoomScreenState extends State<RoomScreen> {
       _listenSeats();
       _listenFlags();
       _listenLook();
+      _listenSeatState();
       _listenBroadcasts();
 
       final res = await supa.functions.invoke('livekit-token', body: {'room_id': widget.roomId});
@@ -258,6 +283,7 @@ class _RoomScreenState extends State<RoomScreen> {
       if (!mounted) return;
       setState(() => _messages = rows);
       _detectGifts(rows);
+      _detectEvents(rows);
       _loadProfiles();
     });
   }
@@ -274,6 +300,7 @@ class _RoomScreenState extends State<RoomScreen> {
       if (!mounted) return;
       setState(() => _messages = rows);
       _detectGifts(rows);
+      _detectEvents(rows);
       _loadProfiles();
     } catch (_) {}
   }
@@ -571,48 +598,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
   int get _micCount => (_look['mic_count'] as num?)?.toInt() ?? 8;
 
-  Future<void> _toggleLock() async {
-    final locked = _look['locked'] == true;
-    final ctrl = TextEditingController();
-    final res = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(locked ? 'الروم مقفلة 🔒' : 'قفل الروم بكلمة سر'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(locked
-              ? 'اكتب كلمة سر جديدة لتغييرها، أو افتح الروم للجميع'
-              : 'اكتب كلمة سر (4 إلى 16 حرفاً). من يحاول الدخول سيُطلب منه كتابتها'),
-          const SizedBox(height: 8),
-          TextField(
-            controller: ctrl,
-            maxLength: 16,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(labelText: 'كلمة السر', counterText: ''),
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
-          if (locked) TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('فتح الروم')),
-          TextButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('حفظ')),
-        ],
-      ),
-    );
-    if (res == null) return;
-    if (res.isNotEmpty && (res.length < 4 || res.length > 16)) {
-      if (mounted) toast(context, 'كلمة السر من 4 إلى 16 حرفاً');
-      return;
-    }
-    if (res.isEmpty && !locked) return;
-    try {
-      await supa.rpc('set_room_password', params: {'p_room': widget.roomId, 'p_pass': res.isEmpty ? null : res});
-      if (mounted) {
-        setState(() => _look['locked'] = res.isNotEmpty);
-        toast(context, res.isNotEmpty ? 'تم قفل الروم 🔒' : 'تم فتح الروم 🔓');
-      }
-    } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
-    }
-  }
+
 
   void _listenLook() {
     _lookSub = supa
@@ -747,94 +733,7 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
-  /// قائمة المستخدم: الأزرار تظهر حسب رتبتي ورتبته.
-  Future<void> _userSheet(String uid, {int seat = -1}) async {
-    final prof = _profiles[uid];
-    final name = (prof?['name'] ?? '...') as String;
-    final lv = levelOf((prof?['xp'] as num?)?.toInt() ?? 0);
-    final role = _roleOf(uid);
-    final mine = uid == myId;
-    final fl = _flags[uid] ?? const <String, dynamic>{};
-    final muted = fl['muted'] == true;
-    final banned = fl['chat_banned'] == true;
-    final isMod = fl['is_mod'] == true;
-    final ownerActs = _iAmOwner && !mine && role != 'owner';
-    final punish = _canPunish(uid);
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (c) {
-        void done(VoidCallback f) {
-          Navigator.pop(c);
-          f();
-        }
-
-        return SafeArea(
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              _UserCard(
-                uid: uid,
-                name: name,
-                avatarUrl: prof?['avatar_url'] as String?,
-                row: prof,
-                level: lv,
-                roleText: role == 'owner' ? 'صاحب الغرفة' : (role == 'mod' ? 'مشرف' : 'عضو'),
-                framed: uid == _hostId && _trending,
-                mine: mine,
-                onProfile: () => done(() => _openProfile(uid)),
-                onGift: () => done(() => _giftSheet(to: uid)),
-                onChat: () => done(() => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => ChatScreen(
-                            peerId: uid, peerName: name, peerAvatar: prof?['avatar_url'] as String?)))),
-              ),
-              const Divider(color: Colors.white12),
-              if (mine && seat > 0)
-                _sheetAction(Icons.mic_off_rounded, 'النزول من المايك', '',
-                    () => done(_leaveSeat),
-                    color: C.orange),
-              if (ownerActs && seat > 0)
-                _sheetAction(
-                    muted ? Icons.mic_rounded : Icons.mic_off_rounded,
-                    muted ? 'إلغاء الكتم' : 'كتم المستخدم',
-                    muted ? 'يعيد له صوته' : 'يمنعه من التحدث على المايك',
-                    () => done(() => _moderate(uid, 'mute', !muted))),
-              if (ownerActs && seat > 0)
-                _sheetAction(Icons.person_off_rounded, 'إنزال من المايك', '',
-                    () => done(() => _kickSeat(seat)),
-                    color: C.orange),
-              if (ownerActs)
-                _sheetAction(
-                    Icons.shield_rounded,
-                    isMod ? 'سحب الإشراف' : 'منح الإشراف',
-                    isMod ? 'يعود عضواً عادياً' : 'يستطيع الطرد وحظر الكتابة',
-                    () => done(() => _moderate(uid, 'mod', !isMod))),
-              if (punish)
-                _sheetAction(
-                    Icons.speaker_notes_off_rounded,
-                    banned ? 'السماح بالكتابة' : 'حظر الكتابة',
-                    banned ? 'يستطيع إرسال رسائل مجدداً' : 'لا يستطيع إرسال رسائل في الغرفة',
-                    () => done(() => _moderate(uid, 'chatban', !banned)),
-                    color: const Color(0xFFFF8A8A)),
-              if (punish)
-                _sheetAction(Icons.logout_rounded, 'طرد من الغرفة', 'لا يعود قبل مرور ساعة',
-                    () => done(() => _moderate(uid, 'kick', true)),
-                    color: const Color(0xFFFF6B6B)),
-              if (!mine && !punish && !ownerActs)
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text('لا تملك صلاحيات على هذا المستخدم',
-                      style: TextStyle(color: Colors.white38, fontSize: 12)),
-                ),
-              const SizedBox(height: 8),
-            ]),
-          ),
-        );
-      },
-    );
-  }
 
 
   // ---------- الهدايا ----------
@@ -1220,39 +1119,7 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
-  Future<void> _micModeSheet() async {
-    final n = await showModalBottomSheet<int>(
-      context: context,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('عدد المايكات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-          ),
-          for (final k in const [2, 8, 12])
-            ListTile(
-              leading: Icon(Icons.mic_rounded, color: _micCount == k ? C.pink : Colors.white54),
-              title: Text('مقعد المضيف + $k ضيوف'),
-              subtitle: k == 8 ? const Text('الافتراضي', style: TextStyle(fontSize: 12)) : null,
-              trailing: _micCount == k ? const Icon(Icons.check_circle_rounded, color: C.green) : null,
-              onTap: () => Navigator.pop(c, k),
-            ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
-            child: Text('عند تقليل العدد يُنزَل من يجلس على المقاعد المحذوفة',
-                style: TextStyle(fontSize: 12, color: Colors.white54)),
-          ),
-        ]),
-      ),
-    );
-    if (n == null || n == _micCount) return;
-    try {
-      await supa.rpc('set_room_mic_count', params: {'p_room': widget.roomId, 'p_count': n});
-      if (mounted) toast(context, 'تم تغيير عدد المايكات');
-    } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
-    }
-  }
+
 
   Future<void> _toolsSheet() async {
     Widget tile(IconData i, String label, VoidCallback f, {Color? color}) => InkWell(
@@ -1601,6 +1468,7 @@ class _RoomScreenState extends State<RoomScreen> {
     _seatSub?.cancel();
     _flagSub?.cancel();
     _lookSub?.cancel();
+    _seatStSub?.cancel();
     _fxTimer?.cancel();
     _bcastTimer?.cancel();
     _bcastSub?.cancel();
@@ -1623,131 +1491,9 @@ class _RoomScreenState extends State<RoomScreen> {
 
   // ---------- واجهة ----------
 
-  Widget _seat(int n) {
-    final uid = _seats[n];
-    final isHostSeat = n == 0;
-    final size = isHostSeat ? 66.0 : 50.0;
-    if (uid == null) {
-      return GestureDetector(
-        onTap: () {
-          if (isHostSeat && !widget.isHost) {
-            toast(context, 'هذا المقعد للمضيف فقط');
-            return;
-          }
-          _takeSeat(n);
-        },
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: size + 8,
-            height: size + 8,
-            margin: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.black26,
-              border: Border.all(color: Colors.white30),
-            ),
-            child: Icon(isHostSeat ? Icons.workspace_premium_rounded : Icons.mic_none_rounded,
-                color: Colors.white54, size: isHostSeat ? 32 : 26),
-          ),
-          Text(isHostSeat ? 'المضيف' : '$n',
-              style: const TextStyle(color: Colors.white54, fontSize: 12)),
-        ]),
-      );
-    }
-    final prof = _profiles[uid];
-    final name = (prof?['name'] ?? '...') as String;
-    final p = _participantOf(uid);
-    final speaking = p?.isSpeaking ?? false;
-    final muted = uid == myId ? !_micOn : (p?.isMuted ?? true);
-    final role = _roleOf(uid);
-    final forcedMute = _flags[uid]?['muted'] == true;
-    return GestureDetector(
-      onTap: () => _userSheet(uid, seat: n),
-      child: SizedBox(
-        width: 78,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-            MicSkin(
-                skin: (_look['mic_skin'] ?? 'none') as String,
-                url: _look['mic_skin_url'] as String?,
-                size: size + 8),
-            rowAvatar(prof, name, size, speaking: speaking && !muted),
-            if (role == 'owner')
-              const Positioned(
-                top: -4,
-                left: 0,
-                child: Icon(Icons.workspace_premium_rounded, color: Color(0xFFFBBF24), size: 22),
-              ),
-            if (role == 'mod')
-              const Positioned(
-                top: -2,
-                left: 2,
-                child: CircleAvatar(
-                  radius: 10,
-                  backgroundColor: Color(0xFF2563EB),
-                  child: Icon(Icons.shield_rounded, size: 12, color: Colors.white),
-                ),
-              ),
-            if (muted || forcedMute)
-              Positioned(
-                bottom: 0,
-                right: 2,
-                child: CircleAvatar(
-                  radius: 10,
-                  backgroundColor: forcedMute ? const Color(0xFFEF4444) : const Color(0xFF1B1040),
-                  child: const Icon(Icons.mic_off_rounded, size: 12, color: Colors.white),
-                ),
-              ),
-          ]),
-          const SizedBox(height: 2),
-          Text(name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-        ]),
-      ),
-    );
-  }
 
-  Widget _audience() {
-    final seated = _seats.values.toSet();
-    final aud = _participants.where((p) => !seated.contains(p.identity)).toList();
-    if (aud.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-        child: Text('المستمعون (${aud.length})',
-            style: const TextStyle(color: Colors.white60, fontSize: 12)),
-      ),
-      SizedBox(
-        height: 66,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          itemCount: aud.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 6),
-          itemBuilder: (_, i) {
-            final p = aud[i];
-            final prof = _profiles[p.identity];
-            final name = (prof?['name'] ?? (p.name.isNotEmpty ? p.name : '...')) as String;
-            return GestureDetector(
-              onTap: () => _userSheet(p.identity),
-              child: SizedBox(
-                width: 54,
-                child: Column(children: [
-                  rowAvatar(prof, name, 34),
-                  Text(name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10)),
-                ]),
-              ),
-            );
-          },
-        ),
-      ),
-    ]);
-  }
+
+
 
   /// رسالة بدون إطار: صورة + اسم + مستوى + لقب + وسم الرتبة، والنص تحته.
   Widget _message(Map<String, dynamic> m) {
@@ -1796,338 +1542,55 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
-  Widget _circleBtn(IconData icon, VoidCallback? onTap, {Color? bg, Gradient? grad}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 42,
-        height: 42,
-        margin: const EdgeInsetsDirectional.only(end: 6),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: grad == null ? (bg ?? const Color(0x22FFFFFF)) : null,
-          gradient: grad,
-        ),
-        child: Icon(icon, size: 21),
-      ),
-    );
-  }
 
-  Widget _composer() {
-    final seated = _mySeat != null;
-    final micOff = !seated || !_micOn || _iAmMuted;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-        child: Row(children: [
-          _circleBtn(
-            micOff ? Icons.mic_off_rounded : Icons.mic_rounded,
-            seated && _connected
-                ? () {
-                    if (_iAmMuted) {
-                      toast(context, 'صاحب الغرفة كتم المايك الخاص بك');
-                    } else {
-                      _setMic(!_micOn);
-                    }
-                  }
-                : () => toast(context, 'اجلس على مقعد للتحدث'),
-            bg: micOff ? const Color(0xD9EF4444) : null,
-            grad: micOff ? null : brandGradient,
-          ),
-          _circleBtn(_roomMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-              _toggleRoomMute,
-              bg: _roomMuted ? const Color(0xD9EF4444) : null),
-          _circleBtn(Icons.card_giftcard_rounded, () => _giftSheet(), bg: const Color(0x33F59E0B)),
-          if (_canDj) _circleBtn(Icons.music_note_rounded, _musicSheet, bg: const Color(0x33EC4899)),
-          if (!_iAmChatBanned) _circleBtn(Icons.image_rounded, _sendImage, bg: const Color(0x3360A5FA)),
-          Expanded(
-            child: _iAmChatBanned
-                ? const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('تم حظرك من الكتابة في هذه الغرفة',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Color(0xFFFF8A8A), fontSize: 13)),
-                  )
-                : TextField(
-                    controller: _input,
-                    maxLength: 500,
-                    onSubmitted: (_) => _send(),
-                    decoration: const InputDecoration(
-                      hintText: 'اكتب رسالة...',
-                      counterText: '',
-                      filled: false,
-                    ),
-                  ),
-          ),
-          if (!_iAmChatBanned)
-            IconButton(
-                onPressed: _send,
-                icon: const Icon(Icons.send_rounded, color: Color(0xFFC4B5FD))),
-        ]),
-      ),
-    );
-  }
+
+
 
   @override
   Widget build(BuildContext context) {
-    final h = MediaQuery.of(context).size.height;
-    final title = (_look['title'] ?? widget.title) as String;
-    return Scaffold(
-      body: Stack(fit: StackFit.expand, children: [
-        RoomBackground(preset: _look['bg_preset'] as String?, url: _look['bg_url'] as String?),
-        SafeArea(
-          bottom: false,
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-              child: Row(children: [
-                IconButton(
-                  tooltip: 'تصغير الغرفة',
-                  onPressed: ActiveRoom.minimize,
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
-                ),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                    if (((_look['topic'] ?? widget.topic) as String).isNotEmpty)
-                      Text((_look['topic'] ?? widget.topic) as String,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: Colors.white70)),
-                  ]),
-                ),
-                if (_trending)
+    return Theme(
+      data: Theme.of(context).copyWith(brightness: Brightness.dark),
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0A2A66),
+        body: DefaultTextStyle.merge(
+          style: const TextStyle(color: Colors.white),
+          child: Stack(fit: StackFit.expand, children: [
+            RoomBackground(preset: _look['bg_preset'] as String?, url: _look['bg_url'] as String?),
+            SafeArea(
+              bottom: false,
+              child: Column(children: [
+                _topBar(),
+                if (_connecting) const LinearProgressIndicator(minHeight: 2, color: C.pink),
+                if (_error != null)
                   Container(
-                    margin: const EdgeInsetsDirectional.only(end: 6),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [Color(0xFFF97316), Color(0xFFEF4444)]),
-                        borderRadius: BorderRadius.circular(14)),
-                    child: const Text('🔥 ترند', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                    width: double.infinity,
+                    color: const Color(0x55FF0000),
+                    padding: const EdgeInsets.all(10),
+                    child: Text('تعذّر الاتصال بالصوت: $_error', style: const TextStyle(fontSize: 13)),
                   ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration:
-                      BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(14)),
-                  child: Row(children: [
-                    const Icon(Icons.people_alt_rounded, size: 15),
-                    const SizedBox(width: 4),
-                    Text('${_participants.length}',
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
-                  ]),
+                _nowPlaying(),
+                const SizedBox(height: 4),
+                Center(child: _seat(0)),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: GridView.count(
+                    crossAxisCount: _micCount == 2 ? 2 : 4,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    childAspectRatio: _micCount == 2 ? 1.8 : 0.95,
+                    children: [for (var n = 1; n <= _micCount; n++) Center(child: _seat(n))],
+                  ),
                 ),
-                IconButton(
-                  tooltip: 'خروج من الغرفة',
-                  onPressed: _confirmLeave,
-                  icon: const Icon(Icons.power_settings_new_rounded, color: Color(0xFFFCA5A5)),
-                ),
-                if (_iAmOwner)
-                  IconButton(
-                    tooltip: 'قفل الروم',
-                    onPressed: _toggleLock,
-                    icon: Icon(_look['locked'] == true ? Icons.lock_rounded : Icons.lock_open_rounded,
-                        color: _look['locked'] == true ? const Color(0xFFFDE68A) : null),
-                  ),
-                if (_iAmOwner)
-                  IconButton(
-                    tooltip: 'أدوات الروم',
-                    onPressed: _toolsSheet,
-                    icon: const Icon(Icons.dashboard_customize_rounded),
-                  ),
+                Expanded(child: _feed()),
+                _bottomBar(),
               ]),
             ),
-            if (_connecting) const LinearProgressIndicator(minHeight: 2, color: C.pink),
-            if (_error != null)
-              Container(
-                width: double.infinity,
-                color: const Color(0x55FF0000),
-                padding: const EdgeInsets.all(10),
-                child: Text('تعذّر الاتصال بالصوت: $_error', style: const TextStyle(fontSize: 13)),
-              ),
-            _nowPlaying(),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: h * 0.50),
-              child: SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: Column(children: [
-                  Center(child: _seat(0)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: GridView.count(
-                      crossAxisCount: _micCount == 2 ? 2 : 4,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      childAspectRatio: _micCount == 2 ? 1.8 : 0.9,
-                      children: [for (var n = 1; n <= _micCount; n++) Center(child: _seat(n))],
-                    ),
-                  ),
-                  _audience(),
-                ]),
-              ),
-            ),
-            const Divider(height: 1, color: Colors.white12),
-            Expanded(
-              child: ListView.builder(
-                reverse: true,
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                itemCount: _messages.length,
-                itemBuilder: (_, i) => _message(_messages[i]),
-              ),
-            ),
-            _composer(),
+            _giftOverlay(),
+            _bcastBanner(),
           ]),
         ),
-        _giftOverlay(),
-        _bcastBanner(),
-      ]),
-    );
-  }
-}
-
-
-/// بطاقة المستخدم داخل الروم: صورة بإطار (للترند)، الاسم، متابعون، عمر، رتبة، ألقاب، وأزرار سريعة.
-class _UserCard extends StatefulWidget {
-  final String uid, name, roleText;
-  final String? avatarUrl;
-  final Map<String, dynamic>? row;
-  final int level;
-  final bool framed, mine;
-  final VoidCallback onProfile, onGift, onChat;
-  const _UserCard({
-    required this.uid,
-    required this.name,
-    required this.roleText,
-    required this.avatarUrl,
-    this.row,
-    required this.level,
-    required this.framed,
-    required this.mine,
-    required this.onProfile,
-    required this.onGift,
-    required this.onChat,
-  });
-
-  @override
-  State<_UserCard> createState() => _UserCardState();
-}
-
-class _UserCardState extends State<_UserCard> {
-  Map<String, dynamic> _d = {};
-  List<String> _titles = [];
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    () async {
-      try {
-        final r = await supa.rpc('get_profile', params: {'p_id': widget.uid}) as List;
-        if (r.isNotEmpty && mounted) setState(() => _d = Map<String, dynamic>.from(r.first as Map));
-      } catch (_) {}
-      try {
-        final t = await supa.from('user_titles').select('code').eq('user_id', widget.uid);
-        if (mounted) setState(() => _titles = List<Map<String, dynamic>>.from(t).map((e) => '${e['code']}').toList());
-      } catch (_) {}
-    }();
-  }
-
-  Future<void> _follow() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    final f = _d['is_following'] == true;
-    try {
-      await supa.rpc(f ? 'unfollow_user' : 'follow_user', params: {'p_id': widget.uid});
-      _d['is_following'] = !f;
-      _d['followers'] = ((_d['followers'] as num?)?.toInt() ?? 0) + (f ? -1 : 1);
-    } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
-    }
-    if (mounted) setState(() => _busy = false);
-  }
-
-  Widget _chip(String t, Color c) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(color: c.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
-        child: Text(t, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: c)),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final avatar = Avatar(name: widget.name, url: widget.avatarUrl, size: 72);
-    final vl = vipLevelOfRow(widget.row);
-    final age = (_d['age'] as num?)?.toInt();
-    final followers = (_d['followers'] as num?)?.toInt();
-    final following = _d['is_following'] == true;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        GestureDetector(
-          onTap: widget.onProfile,
-          child: widget.framed
-              ? TrendFrame(size: 72, child: ClipOval(child: avatar))
-              : Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: rowAvatar(widget.row, widget.name, 72)),
-        ),
-        const SizedBox(height: 8),
-        Text(widget.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 4),
-        Text(followers == null ? ' ' : '$followers متابع',
-            style: const TextStyle(fontSize: 12, color: Colors.white60)),
-        const SizedBox(height: 8),
-        Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
-          if (age != null) _chip('🎂 $age', const Color(0xFF67E8F9)),
-          _chip(widget.roleText, widget.roleText == 'عضو' ? Colors.white70 : const Color(0xFFFDE68A)),
-          if (_d['verified'] == true) _chip('موثّق ✓', const Color(0xFF60A5FA)),
-        ]),
-        const SizedBox(height: 8),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (vl > 0) ...[VipBadge(level: vl, height: 32), const SizedBox(width: 6)],
-          LevelBadge(level: widget.level, size: 30),
-          const SizedBox(width: 6),
-          TitleImage(level: widget.level, height: 30),
-        ]),
-        if (_titles.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Center(child: TitlesRow(codes: _titles, height: 34)),
-        ],
-        const SizedBox(height: 12),
-        if (!widget.mine)
-          Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _busy || _d.isEmpty ? null : _follow,
-                icon: Icon(following ? Icons.check_rounded : Icons.person_add_alt_1_rounded, size: 18),
-                label: Text(following ? 'تتابعه' : 'متابعة'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: widget.onGift,
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF59E0B)),
-                icon: const Icon(Icons.card_giftcard_rounded, size: 18),
-                label: const Text('هدية'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: widget.onChat,
-                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                label: const Text('مراسلة'),
-              ),
-            ),
-          ])
-        else
-          SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(onPressed: widget.onProfile, child: const Text('عرض ملفي'))),
-      ]),
+      ),
     );
   }
 }

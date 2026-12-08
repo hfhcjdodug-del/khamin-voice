@@ -9,6 +9,9 @@ class RoomBgPreset {
 }
 
 const roomBgPresets = <RoomBgPreset>[
+  RoomBgPreset('night', 'ليل النجوم', LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [Color(0xFF0A2A66), Color(0xFF1B4A9C), Color(0xFF0C2252)], stops: [0, 0.5, 1])),
   RoomBgPreset('violet', 'بنفسجي', LinearGradient(
       begin: Alignment.topRight, end: Alignment.bottomLeft,
       colors: [Color(0xFF1E1B4B), Color(0xFF6D28D9), Color(0xFFBE185D)], stops: [0, 0.6, 1])),
@@ -50,9 +53,48 @@ class RoomBackground extends StatelessWidget {
         Image.network(url!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => grad)
       else
         grad,
-      ColoredBox(color: Colors.black.withValues(alpha: dim)),
+      if ((url == null || url!.isEmpty) && roomBgOf(preset).id == 'night')
+        const CustomPaint(painter: _StarsPainter()),
+      ColoredBox(color: Colors.black.withValues(alpha: (url == null || url!.isEmpty) && roomBgOf(preset).id == 'night' ? 0.0 : dim)),
     ]);
   }
+}
+
+/// نجوم ثابتة (بذرة ثابتة حتى لا تتغير بين إعادات الرسم).
+class _StarsPainter extends CustomPainter {
+  const _StarsPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    var seed = 20241208;
+    double rnd() {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    }
+
+    final p = Paint();
+    for (var i = 0; i < 150; i++) {
+      final x = rnd() * size.width;
+      final y = rnd() * size.height * 0.9;
+      final r = rnd() < 0.12 ? 1.6 : (rnd() < 0.5 ? 1.0 : 0.7);
+      p.color = Colors.white.withValues(alpha: 0.35 + rnd() * 0.65);
+      canvas.drawCircle(Offset(x, y), r, p);
+    }
+    // أشجار داكنة شبه شفافة في الأسفل
+    final t = Paint()..color = const Color(0xFF02081C).withValues(alpha: 0.28);
+    final path = Path()
+      ..moveTo(size.width, size.height)
+      ..lineTo(size.width, size.height * 0.45)
+      ..lineTo(size.width * 0.9, size.height * 0.62)
+      ..lineTo(size.width * 0.94, size.height * 0.62)
+      ..lineTo(size.width * 0.82, size.height * 0.8)
+      ..lineTo(size.width * 0.86, size.height * 0.8)
+      ..lineTo(size.width * 0.7, size.height)
+      ..close();
+    canvas.drawPath(path, t);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 /// خلفيات المايكات (rooms.mic_skin).
