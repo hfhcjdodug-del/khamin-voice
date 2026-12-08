@@ -22,6 +22,7 @@ import '../audio.dart';
 import 'vip_tools.dart';
 import 'store_screen.dart';
 import '../honor.dart';
+import 'rooms_tab.dart' show openRoom;
 import 'package:audioplayers/audioplayers.dart';
 import '../widgets/gem_icon.dart';
 
@@ -31,6 +32,8 @@ const _sub = Color(0xFF9AA0AE);
 const _line = Color(0xFFEDEEF3);
 const _soft = Color(0xFFF7F7FA);
 const _violet = Color(0xFFFF3B7F);
+
+part 'profile_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String userId;
@@ -53,6 +56,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _animUrl, _musicUrl, _musicTitle, _frameUrl, _selFrame;
   List<String> _titles = [];
   int _honor = 0;
+  int _tab2 = 1; // 0 منشورات، 1 الملف، 2 الشرف، 3 العلاقة، 4 أدواتي (لي فقط)
+  String _friend = 'none';
+  Map<String, dynamic>? _liveRoom;
+  bool _relBusy = false;
+
+  void _r(VoidCallback f) {
+    if (mounted) setState(f);
+  }
   AudioPlayer? _mp;
   bool _musicOn = true, _musicStarted = false;
 
@@ -239,6 +250,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadExtra();
     _loadWallet();
     _loadGifts();
+    _loadRel();
     fetchHonor(widget.userId).then((v) {
       if (mounted) setState(() => _honor = v);
     });
@@ -906,7 +918,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
-  Widget _infoSection(Map<String, dynamic> p) {
+  Widget _infoSection(Map<String, dynamic> p, {bool showPhotos = true, bool showAbout = true}) {
     final photos = _plist('photos');
     final tags = _plist('tags');
     final hobbies = ((p['hobbies'] ?? []) as List).cast<String>();
@@ -923,8 +935,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (((p['interests'] ?? '') as String).isNotEmpty) ('الاهتمامات', p['interests'] as String),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (photos.isNotEmpty) ...[
-        _sec('المنشورات'),
+      if (photos.isNotEmpty && showPhotos) ...[
+        if (showAbout) _sec('المنشورات'),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -943,6 +955,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
       ],
+      if (showAbout) ...[
       _sec('عني'),
       if (tags.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: [for (final t in tags) _chipSoft(t)]),
       if (tags.isNotEmpty) const SizedBox(height: 8),
@@ -953,6 +966,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (hobbies.isNotEmpty) ...[
         _sec('الهوايات'),
         Wrap(spacing: 8, runSpacing: 8, children: [for (final h in hobbies) _chipSoft(h)]),
+      ],
       ],
     ]);
   }
@@ -1279,7 +1293,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: Colors.white,
-        bottomNavigationBar: (!_loading && p != null && !_isMe) ? _bottomBar(p) : null,
+        bottomNavigationBar: (!_loading && p != null && !_isMe) ? _bar2(p) : null,
         body: _loading
             ? const Center(child: CircularProgressIndicator(color: C.pink))
             : p == null
@@ -1292,28 +1306,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: ListView(
                       padding: EdgeInsets.zero,
                       children: [
-                        _header(p),
+                        _head2(p),
+                        _tabsBar(),
                         Container(
                           color: Colors.white,
-                          padding: EdgeInsets.fromLTRB(16, 0, 16, widget.embedded ? 120 : 30),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const SizedBox(height: 4),
-                            if (_isMe) ...[
-                              _summaryCards(p),
-                              const SizedBox(height: 10),
-                            ],
-                            _coupleCard(),
-                            if (_isMe) ...[
-                              _inviteCard(),
-                              const SizedBox(height: 14),
-                              Align(alignment: AlignmentDirectional.centerStart, child: HonorStrip(pts: _honor)),
-                              const SizedBox(height: 8),
-                              _featureGrid(p),
-                              const SizedBox(height: 6),
-                              _giftsCard(),
-                            ],
-                            _infoSection(p),
-                          ]),
+                          padding: EdgeInsets.fromLTRB(16, 4, 16, widget.embedded ? 120 : 30),
+                          child: _tabBody(p),
                         ),
                       ],
                     ),

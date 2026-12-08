@@ -312,3 +312,29 @@ Widget _howCard() {
     ]),
   );
 }
+
+/// بطاقة الشرف داخل تبويب الشرف في الملف الشخصي.
+class HonorSummary extends StatelessWidget {
+  final int pts;
+  const HonorSummary({super.key, required this.pts});
+
+  @override
+  Widget build(BuildContext context) {
+    final h = honorOf(pts);
+    return GestureDetector(
+      onTap: () => showHonorSheet(context, pts),
+      child: Stack(children: [
+        _headerCard(h),
+        PositionedDirectional(
+          end: 12,
+          top: 10,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(10)),
+            child: const Text('كل الرتب ›', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
