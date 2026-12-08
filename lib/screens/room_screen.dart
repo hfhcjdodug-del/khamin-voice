@@ -1121,60 +1121,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
 
 
-  Future<void> _toolsSheet() async {
-    Widget tile(IconData i, String label, VoidCallback f, {Color? color}) => InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            Navigator.pop(context);
-            f();
-          },
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(16)),
-              child: Icon(i, color: color ?? Colors.white),
-            ),
-            const SizedBox(height: 6),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
-          ]),
-        );
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (c) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('أدوات الروم', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 14),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 14,
-              crossAxisSpacing: 8,
-              childAspectRatio: 0.85,
-              children: [
-                tile(Icons.edit_rounded, 'اسم الروم', _renameRoom),
-                tile(Icons.mic_external_on_rounded, 'المايكات', _micModeSheet),
-                tile(Icons.wallpaper_rounded, 'الخلفية', _bgSheet),
-                tile(Icons.mic_external_on_rounded, 'شكل المايك', _settingsSheet),
-                tile(_look['locked'] == true ? Icons.lock_rounded : Icons.lock_open_rounded,
-                    'كلمة السر', _toggleLock,
-                    color: _look['locked'] == true ? const Color(0xFFFDE68A) : null),
-                tile(Icons.library_music_rounded, 'الموسيقى', _musicSheet),
-                tile(_roomMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                    _roomMuted ? 'تشغيل الصوت' : 'كتم الروم', _toggleRoomMute),
-                tile(Icons.power_settings_new_rounded, 'إنهاء الروم', _endRoom,
-                    color: const Color(0xFFFF6B6B)),
-              ],
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
+
 
   /// خلفيات الغرفة: شبكة من 3 أعمدة، بعضها مجاني وبعضها يُشترى بسعر يحدده المدير.
   Future<void> _bgSheet() async {
