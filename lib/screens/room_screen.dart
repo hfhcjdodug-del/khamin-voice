@@ -19,6 +19,7 @@ import '../theme.dart';
 import '../widgets/trend_frame.dart';
 import 'chat_screen.dart';
 import '../active_room.dart';
+import '../honor.dart';
 import 'profile_screen.dart';
 import 'store_screen.dart';
 import 'vip_tools.dart';

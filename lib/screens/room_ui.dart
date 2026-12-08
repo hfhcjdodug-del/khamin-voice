@@ -1206,11 +1206,15 @@ class _UserSheetBody extends StatefulWidget {
 class _UserSheetBodyState extends State<_UserSheetBody> {
   Map<String, dynamic> _d = {};
   List<String> _titles = [];
+  int _honor = 0;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
+    fetchHonor(widget.uid).then((v) {
+      if (mounted) setState(() => _honor = v);
+    });
     () async {
       try {
         final r = await supa.rpc('get_profile', params: {'p_id': widget.uid}) as List;
@@ -1301,6 +1305,8 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
           const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (vl > 0) ...[VipBadge(level: vl, height: 30), const SizedBox(width: 6)],
+            GestureDetector(onTap: () => showHonorSheet(context, _honor), child: HonorBadge(idx: honorOf(_honor).idx, size: 30)),
+            const SizedBox(width: 6),
             LevelBadge(level: lv, size: 28),
             const SizedBox(width: 6),
             TitleImage(level: lv, height: 28),

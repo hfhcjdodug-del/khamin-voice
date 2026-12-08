@@ -16,6 +16,7 @@ import 'profile_screen.dart';
 import 'room_screen.dart';
 import 'rooms_tab.dart';
 import '../main.dart';
+import '../honor.dart';
 
 class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key});
@@ -36,6 +37,7 @@ class _ShellScreenState extends State<ShellScreen> {
     _timer = Timer.periodic(const Duration(seconds: 5), (_) => _checkInvites());
     _checkInvites();
     NoticeListener.start();
+    HonorTicker.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeShowTutorial(context);
     });
@@ -45,6 +47,7 @@ class _ShellScreenState extends State<ShellScreen> {
   void dispose() {
     _timer?.cancel();
     NoticeListener.stop();
+    HonorTicker.stop();
     super.dispose();
   }
 

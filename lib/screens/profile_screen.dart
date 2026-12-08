@@ -21,6 +21,7 @@ import '../vip.dart';
 import '../audio.dart';
 import 'vip_tools.dart';
 import 'store_screen.dart';
+import '../honor.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../widgets/gem_icon.dart';
 
@@ -51,6 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _vipLevel = 0;
   String? _animUrl, _musicUrl, _musicTitle, _frameUrl, _selFrame;
   List<String> _titles = [];
+  int _honor = 0;
   AudioPlayer? _mp;
   bool _musicOn = true, _musicStarted = false;
 
@@ -237,6 +239,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadExtra();
     _loadWallet();
     _loadGifts();
+    fetchHonor(widget.userId).then((v) {
+      if (mounted) setState(() => _honor = v);
+    });
     if (!_isMe) {
       Future(() async {
         try {
@@ -737,6 +742,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ]),
               ),
             ]),
+            const SizedBox(height: 4),
+            GestureDetector(
+              onTap: () => showHonorSheet(context, _honor),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text('مستوى الشرف: ${honorOf(_honor).name}',
+                    style: const TextStyle(
+                        color: Color(0xFFFDE68A), fontSize: 12, fontWeight: FontWeight.w800, shadows: [Shadow(blurRadius: 5, color: Colors.black87)])),
+              ),
+            ),
             if (_titles.isNotEmpty) ...[
               const SizedBox(height: 6),
               Align(alignment: AlignmentDirectional.centerStart, child: TitlesRow(codes: _titles, height: 36)),
@@ -1062,7 +1077,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ],
       _gridTile('مستوى اللعبة', Icons.sports_esports_rounded, const Color(0xFFFCE7F3), later),
       _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later),
-      _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), later),
+      _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), () => showHonorSheet(context, _honor)),
       _gridTile('متجر', Icons.storefront_rounded, const Color(0xFFE0F2FE), () async {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen()));
         await _loadExtra();
@@ -1291,6 +1306,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             if (_isMe) ...[
                               _inviteCard(),
                               const SizedBox(height: 14),
+                              Align(alignment: AlignmentDirectional.centerStart, child: HonorStrip(pts: _honor)),
+                              const SizedBox(height: 8),
                               _featureGrid(p),
                               const SizedBox(height: 6),
                               _giftsCard(),
