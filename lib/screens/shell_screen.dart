@@ -9,7 +9,7 @@ import '../push.dart';
 import 'tutorial_screen.dart';
 import '../theme.dart';
 import 'guess_match_screen.dart';
-import 'friends_tab.dart';
+import 'forum_tab.dart';
 import 'messages_tab.dart';
 import 'profile_screen.dart';
 import 'room_screen.dart';
@@ -211,7 +211,7 @@ class _ShellScreenState extends State<ShellScreen> {
         const SizedBox.shrink(),
         RoomsTab(active: _i == 1),
         MessagesTab(active: _i == 2),
-        FriendsTab(active: _i == 3),
+        ForumTab(active: _i == 3),
         ProfileScreen(userId: myId, embedded: true),
       ]),
       bottomNavigationBar: Container(
@@ -226,7 +226,7 @@ class _ShellScreenState extends State<ShellScreen> {
             height: 60,
             child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               _tab(1, Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
-              _tab(3, Icons.people_outline_rounded, Icons.people_rounded, 'الأصدقاء'),
+              _tab(3, Icons.forum_outlined, Icons.forum_rounded, 'المنتدى'),
               Expanded(
                 child: Transform.translate(
                   offset: const Offset(0, -14),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../main.dart';
 import '../theme.dart';
 import 'chat_screen.dart';
+import 'friends_tab.dart';
 import 'vip_support.dart';
 
 class MessagesTab extends StatefulWidget {
@@ -20,6 +21,7 @@ class _MessagesTabState extends State<MessagesTab> {
   List<Map<String, dynamic>> _items = [];
   Map<String, dynamic>? _sup; // ملخص محادثة الإدارة (لأصحاب VIP فقط)
   bool _loading = true;
+  int _seg = 0;
   Timer? _timer;
 
   @override
@@ -129,6 +131,33 @@ class _MessagesTabState extends State<MessagesTab> {
               ),
             ),
           ),
+        if (widget.embedded)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(children: [
+              for (final e in [(0, 'المحادثات'), (1, 'الأصدقاء والطلبات')])
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: GestureDetector(
+                    onTap: () => setState(() => _seg = e.$1),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                          color: _seg == e.$1 ? const Color(0xFF1F2937) : const Color(0xFFF3F4F6),
+                          borderRadius: BorderRadius.circular(16)),
+                      child: Text(e.$2,
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _seg == e.$1 ? Colors.white : const Color(0xFF6B7280))),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        if (widget.embedded && _seg == 1)
+          Expanded(child: FriendsTab(active: widget.active, embedded: true))
+        else
         Expanded(child: RefreshIndicator(
         onRefresh: _load,
         child: _loading

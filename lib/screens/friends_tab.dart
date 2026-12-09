@@ -11,7 +11,8 @@ const _sub = Color(0xFF6B7280);
 /// الأصدقاء المؤكدون فقط + طلبات الصداقة الواردة. البحث العام من أيقونة العدسة في الغرف.
 class FriendsTab extends StatefulWidget {
   final bool active;
-  const FriendsTab({super.key, required this.active});
+  final bool embedded;
+  const FriendsTab({super.key, required this.active, this.embedded = false});
 
   @override
   State<FriendsTab> createState() => _FriendsTabState();
@@ -183,7 +184,10 @@ class _FriendsTabState extends State<FriendsTab> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('الأصدقاء', style: TextStyle(fontWeight: FontWeight.w900)),
+          toolbarHeight: widget.embedded ? 0 : null,
+          automaticallyImplyLeading: false,
+          backgroundColor: widget.embedded ? Colors.white : null,
+          title: widget.embedded ? null : const Text('الأصدقاء', style: TextStyle(fontWeight: FontWeight.w900)),
           bottom: TabBar(
             indicatorColor: C.pink,
             tabs: [
