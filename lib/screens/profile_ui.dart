@@ -38,7 +38,7 @@ extension _ProfileUi on _ProfileScreenState {
     _maybePlayMusic(lvl);
     final name = p['name'] as String;
     final honor = honorOf(_honor);
-    final height = (h * 0.5).clamp(380.0, 470.0) + (_titles.isNotEmpty ? 40 : 0);
+    final height = (h * 0.5).clamp(380.0, 470.0);
     return SizedBox(
       height: top + height,
       child: Stack(fit: StackFit.expand, children: [
@@ -67,6 +67,8 @@ extension _ProfileUi on _ProfileScreenState {
                 const SizedBox(width: 8),
               ],
               if (_isMe) ...[
+                _topBtn(Icons.dashboard_customize_rounded, () => _r(() => _tab2 = 4)),
+                const SizedBox(width: 8),
                 _topBtn(Icons.edit_rounded, _edit),
                 const SizedBox(width: 8),
               ],
@@ -74,14 +76,18 @@ extension _ProfileUi on _ProfileScreenState {
             ]),
             const Spacer(),
             // صورة الحساب بالإطار — كبيرة قرب الأعلى
-            FramedAvatar(
-              size: 96,
+            SizedBox(
+              width: 100,
+              height: 100,
+              child: Center(
+            child: FramedAvatar(
+              size: 54,
               frameUrl: _frameUrl,
               selFrame: _selFrame,
               vipLevel: lvl,
               child: Container(
-                width: 96,
-                height: 96,
+                width: 54,
+                height: 54,
                 padding: EdgeInsets.all(_hasFrame(lvl) ? 0 : 3),
                 decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -90,14 +96,14 @@ extension _ProfileUi on _ProfileScreenState {
                 child: ClipOval(
                   child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
                       ? Image.network(_animUrl!,
-                          fit: BoxFit.cover, width: 96, height: 96, errorBuilder: (_, __, ___) => _avatarFallback(name))
+                          fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name))
                       : av.isEmpty
                           ? _avatarFallback(name)
                           : Image.network(av,
-                              fit: BoxFit.cover, width: 96, height: 96, errorBuilder: (_, __, ___) => _avatarFallback(name)),
+                              fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name)),
                 ),
               ),
-            ),
+            ))),
             SizedBox(height: _hasFrame(lvl) ? 6 : 8),
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (age != null || male || female) ...[
@@ -153,10 +159,6 @@ extension _ProfileUi on _ProfileScreenState {
               ),
               if (lvl > 0) VipBadge(level: lvl, height: 46),
             ]),
-            if (_titles.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              TitlesRow(codes: _titles, height: 32),
-            ],
           ]),
         ),
         Positioned(
@@ -173,23 +175,21 @@ extension _ProfileUi on _ProfileScreenState {
   }
 
   Widget _tabsBar() {
-    final tabs = <String>['منشورات', 'الملف الشخصي', 'الشرف', 'العلاقة', if (_isMe) 'أدواتي'];
+    final tabs = <String>['منشورات', 'الملف الشخصي', 'الشرف', 'العلاقة'];
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
+      child: Row(children: [
           for (var i = 0; i < tabs.length; i++)
-            GestureDetector(
+            Expanded(child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => _r(() => _tab2 = i),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(tabs[i],
                       style: TextStyle(
-                          fontSize: _tab2 == i ? 18 : 16,
+                          fontSize: _tab2 == i ? 15 : 14,
                           fontWeight: _tab2 == i ? FontWeight.w900 : FontWeight.w600,
                           color: _tab2 == i ? const Color(0xFF1F2937) : const Color(0xFF9CA3AF))),
                   const SizedBox(height: 4),
@@ -201,9 +201,8 @@ extension _ProfileUi on _ProfileScreenState {
                   ),
                 ]),
               ),
-            ),
+            )),
         ]),
-      ),
     );
   }
 

@@ -181,7 +181,7 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
   try {
     final r = await supa
         .from('profiles')
-        .select('name, avatar_url, vip_level, vip_end, frame_url, sel_frame, sel_entry')
+        .select('name, avatar_url, vip_level, vip_end, frame_url, sel_frame, sel_entry, honor_pts, verified')
         .eq('id', uid)
         .single();
     final end = DateTime.tryParse('${r['vip_end']}');

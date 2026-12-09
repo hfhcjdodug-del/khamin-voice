@@ -1262,7 +1262,6 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
   @override
   Widget build(BuildContext context) {
     final vl = vipLevelOfRow(widget.row);
-    final lv = levelOf((widget.row?['xp'] as num?)?.toInt() ?? 0);
     final age = (_d['age'] as num?)?.toInt();
     final followers = (_d['followers'] as num?)?.toInt();
     final following = _d['is_following'] == true;
@@ -1306,10 +1305,10 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (vl > 0) ...[VipBadge(level: vl, height: 30), const SizedBox(width: 6)],
             GestureDetector(onTap: () => showHonorSheet(context, _honor), child: HonorBadge(idx: honorOf(_honor).idx, size: 30)),
-            const SizedBox(width: 6),
-            LevelBadge(level: lv, size: 28),
-            const SizedBox(width: 6),
-            TitleImage(level: lv, height: 28),
+            if ((widget.row?['verified'] ?? _d['verified']) == true) ...[
+              const SizedBox(width: 6),
+              const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 28),
+            ],
           ]),
           const SizedBox(height: 12),
           Container(

@@ -1449,7 +1449,6 @@ class _RoomScreenState extends State<RoomScreen> {
     final uid = m['user_id'] as String;
     final prof = _profiles[uid];
     final name = (prof?['name'] ?? '...') as String;
-    final lv = levelOf((prof?['xp'] as num?)?.toInt() ?? 0);
     final role = _roleOf(uid);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1466,8 +1465,10 @@ class _RoomScreenState extends State<RoomScreen> {
                   style: const TextStyle(
                       fontSize: 13, color: Color(0xFFC4B5FD), fontWeight: FontWeight.w800)),
               if (vipLevelOfRow(prof) > 0) VipBadge(level: vipLevelOfRow(prof), height: 24, wings: false),
-              LevelBadge(level: lv, size: 22),
-              TitleImage(level: lv, height: 24),
+              if (prof?['verified'] == true)
+                const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 18),
+              if (honorOf((prof?['honor_pts'] as num?)?.toInt() ?? 0).idx >= 0)
+                HonorBadge(idx: honorOf((prof?['honor_pts'] as num?)?.toInt() ?? 0).idx, size: 22),
               if (role != 'user')
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
