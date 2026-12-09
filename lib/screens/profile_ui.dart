@@ -4,7 +4,17 @@ part of 'profile_screen.dart';
 
 extension _ProfileUi on _ProfileScreenState {
   Future<void> _loadRel() async {
-    if (_isMe) return;
+    try {
+      final r = await supa.rpc('forum_user_posts', params: {'p_user': widget.userId, 'p_limit': 20});
+      _r(() => _userPosts = List<Map<String, dynamic>>.from(r as List));
+    } catch (_) {}
+    if (_isMe) {
+      try {
+        final f = await supa.rpc('my_friends');
+        _r(() => _myFriends = List<Map<String, dynamic>>.from(f as List));
+      } catch (_) {}
+      return;
+    }
     try {
       final st = await supa.rpc('friend_state', params: {'p_id': widget.userId});
       _r(() => _friend = '$st');
@@ -38,7 +48,7 @@ extension _ProfileUi on _ProfileScreenState {
     _maybePlayMusic(lvl);
     final name = p['name'] as String;
     final honor = honorOf(_honor);
-    final height = (h * 0.5).clamp(380.0, 470.0);
+    final height = (h * 0.4).clamp(300.0, 340.0);
     return SizedBox(
       height: top + height,
       child: Stack(fit: StackFit.expand, children: [
@@ -79,13 +89,13 @@ extension _ProfileUi on _ProfileScreenState {
               height: 100,
               child: Center(
             child: FramedAvatar(
-              size: 54,
+              size: kStdAvatar,
               frameUrl: _frameUrl,
               selFrame: _selFrame,
               vipLevel: lvl,
               child: Container(
-                width: 54,
-                height: 54,
+                width: kStdAvatar,
+                height: kStdAvatar,
                 padding: EdgeInsets.all(_hasFrame(lvl) ? 0 : 3),
                 decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -153,9 +163,9 @@ extension _ProfileUi on _ProfileScreenState {
             Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               GestureDetector(
                 onTap: () => showHonorSheet(context, _honor),
-                child: HonorBadge(idx: honor.idx, size: 44),
+                child: HonorBadge(idx: honor.idx, size: 34),
               ),
-              if (lvl > 0) VipBadge(level: lvl, height: 46),
+              if (lvl > 0) VipBadge(level: lvl, height: 36),
             ]),
           ]),
         ),
@@ -187,7 +197,7 @@ extension _ProfileUi on _ProfileScreenState {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(tabs[i],
                       style: TextStyle(
-                          fontSize: _tab2 == i ? 15 : 14,
+                          fontSize: _tab2 == i ? 13.5 : 13,
                           fontWeight: _tab2 == i ? FontWeight.w900 : FontWeight.w600,
                           color: _tab2 == i ? const Color(0xFF1F2937) : const Color(0xFF9CA3AF))),
                   const SizedBox(height: 4),
@@ -296,17 +306,27 @@ extension _ProfileUi on _ProfileScreenState {
               ]),
             ),
             Positioned(
-              right: 16,
-              top: top + 56,
-              child: Container(
-                width: 70,
-                height: 70,
-                padding: const EdgeInsets.all(2),
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                child: ClipOval(
-                  child: av.isEmpty
-                      ? _avatarFallback(name)
-                      : Image.network(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
+              right: 4,
+              top: top + 40,
+              child: SizedBox(
+                width: 100,
+                height: 100,
+                child: Center(
+                  child: FramedAvatar(
+                    size: kStdAvatar,
+                    frameUrl: _frameUrl,
+                    selFrame: _selFrame,
+                    vipLevel: lvl,
+                    child: SizedBox(
+                      width: kStdAvatar,
+                      height: kStdAvatar,
+                      child: ClipOval(
+                        child: av.isEmpty
+                            ? _avatarFallback(name)
+                            : Image.network(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -315,6 +335,7 @@ extension _ProfileUi on _ProfileScreenState {
               right: 0,
               bottom: 12,
               child: Row(children: [
+                _meStat('الأصدقاء', _myFriends.length, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsTab(active: true)))),
                 _meStat('الزوار', p['visits'] ?? 0,
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitorsScreen()))),
                 _meStat('يتابع', p['following'] ?? 0, () => _openFollows(false)),
@@ -356,20 +377,230 @@ extension _ProfileUi on _ProfileScreenState {
         ),
       );
 
+  Widget _pAvatar(String? url, String name, double size) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2), color: const Color(0xFFE5E7EB)),
+        child: ClipOval(
+          child: (url != null && url.isNotEmpty)
+              ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name))
+              : _avatarFallback(name),
+        ),
+      );
+
+  Widget _postRow(Map<String, dynamic> m) {
+    final img = m['image_url'] as String?;
+    final body = (m['body'] ?? '') as String;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (body.isNotEmpty) Text(body, style: const TextStyle(fontSize: 14, height: 1.6, color: Color(0xFF1F2937))),
+        if (img != null && img.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: GestureDetector(
+              onTap: () => _viewPhoto(img),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(img, width: 180, height: 180, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 180, height: 180, color: const Color(0xFFE5E7EB))),
+              ),
+            ),
+          ),
+        const SizedBox(height: 6),
+        Row(children: [
+          Text(timeAgo(DateTime.parse(m['created_at'] as String)), style: const TextStyle(fontSize: 11, color: Color(0xFF9CA3AF))),
+          const Spacer(),
+          const Icon(Icons.thumb_up_alt_outlined, size: 16, color: Color(0xFF6B7280)),
+          const SizedBox(width: 4),
+          Text('${m['likes']}', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+          const SizedBox(width: 12),
+          const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: Color(0xFF6B7280)),
+          const SizedBox(width: 4),
+          Text('${m['comments']}', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _idTile(String label, List<Color> g, Widget? badge, String sub) => Expanded(
+        child: Container(
+          height: 84,
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          decoration: BoxDecoration(
+              gradient: LinearGradient(colors: g, begin: Alignment.topCenter, end: Alignment.bottomCenter),
+              borderRadius: BorderRadius.circular(14)),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            SizedBox(height: 40, child: Center(child: badge ?? Icon(Icons.remove_rounded, color: Colors.white.withValues(alpha: 0.8), size: 24))),
+            const SizedBox(height: 4),
+            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF7C2D12))),
+            Text(label, style: const TextStyle(fontSize: 9.5, color: Color(0xAA7C2D12))),
+          ]),
+        ),
+      );
+
+  Widget _relCard(Map<String, dynamic> p) {
+    final c = _couple;
+    final myAv = p['avatar_url'] as String?;
+    final name = p['name'] as String;
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFFFDA4AF), Color(0xFFFECDD3)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          borderRadius: BorderRadius.circular(18)),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Text('كابلز', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFFE11D48))),
+            const Spacer(),
+            if (_isMe)
+              GestureDetector(
+                onTap: () async {
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => const CoupleScreen()));
+                  _couple = await fetchActiveCouple(widget.userId);
+                  _r(() {});
+                },
+                child: const Text('إضافة الكابلز ›', style: TextStyle(fontSize: 12, color: Color(0xFFE11D48))),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Container(
+            height: 130,
+            width: double.infinity,
+            decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Color(0xFFFFE4EA), Color(0xFFFFF4F6)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+                borderRadius: BorderRadius.circular(14)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              SizedBox(
+                height: 56,
+                width: 100,
+                child: Stack(alignment: Alignment.center, children: [
+                  Positioned(right: 4, child: _pAvatar(c == null ? myAv : (c['partner_avatar'] as String?), c == null ? name : '${c['partner_name']}', 52)),
+                  Positioned(
+                      left: 4,
+                      child: c == null
+                          ? Container(width: 52, height: 52, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFD1DA)), child: const Icon(Icons.favorite_rounded, color: Color(0xFFFF5C8A)))
+                          : _pAvatar(myAv, name, 52)),
+                  const Positioned(bottom: 0, child: Icon(Icons.favorite_rounded, color: Color(0xFFFF5C8A), size: 22)),
+                ]),
+              ),
+              const SizedBox(height: 8),
+              Text(c == null ? 'لا يوجد كابلز حتى الآن' : 'مرتبط مع ${c['partner_name']} • ${((c['days'] as int?) ?? 0) == 0 ? 'اليوم' : '${c['days']} يوم'}',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF1F2937))),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _friendsCard() {
+    final shown = _myFriends.take(3).toList();
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFFE9E1FF), Color(0xFFD3B8F7)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          borderRadius: BorderRadius.circular(18)),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('أصدقاء', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFF7C3AED))),
+          const SizedBox(height: 8),
+          Row(children: [
+            for (var i = 0; i < 3; i++)
+              Expanded(
+                child: Container(
+                  height: 104,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(12)),
+                  child: i < shown.length
+                      ? GestureDetector(
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: shown[i]['id'] as String))),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            _pAvatar(shown[i]['avatar_url'] as String?, '${shown[i]['name']}', 52),
+                            const SizedBox(height: 6),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: Text('${shown[i]['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1F2937))),
+                            ),
+                          ]),
+                        )
+                      : const Center(child: Text('فارغ', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)))),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsTab(active: true))),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(color: const Color(0xFFF3EEFE), borderRadius: BorderRadius.circular(10)),
+              child: const Text('جميع الأصدقاء', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF7C3AED), fontWeight: FontWeight.w700, fontSize: 13)),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
   Widget _tabBody(Map<String, dynamic> p) {
     final photos = _plist('photos');
+    final lvl = activeVipLevel(p, _vipLevel);
     switch (_tab2) {
       case 0:
-        if (photos.isEmpty) return _emptyNote(Icons.photo_library_outlined, _isMe ? 'لم تنشر صوراً بعد.\nأضفها من تعديل الملف' : 'لا توجد منشورات');
-        return Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: _infoSection(p, showAbout: false),
-        );
-      case 2:
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const SizedBox(height: 6),
-          HonorSummary(pts: _honor),
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SizedBox(height: 4),
+          if (_isMe)
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFFD9FBD9), Color(0xFFA9ECEC), Color(0xFFC0DCFF)]),
+                  borderRadius: BorderRadius.circular(14)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('تبدو جيداً اليوم', style: TextStyle(fontSize: 12, color: Color(0xFF374151))),
+                const SizedBox(height: 4),
+                const Text('إنه توقيت جيد لمشاركة الصور', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF111827))),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: () async {
+                    if (await showForumCompose(context)) await _loadRel();
+                  },
+                  child: Container(
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+                    child: const Text('+ انشر منشور', style: TextStyle(color: Color(0xFF7C3AED), fontWeight: FontWeight.w800, fontSize: 14)),
+                  ),
+                ),
+              ]),
+            ),
           const SizedBox(height: 12),
+          if (_userPosts.isEmpty)
+            _emptyNote(Icons.photo_library_outlined, _isMe ? 'لا يوجد منشور، أنشئ واحداً الآن' : 'لا توجد منشورات')
+          else
+            for (final m in _userPosts) _postRow(m),
+        ]);
+      case 2:
+        final h = honorOf(_honor);
+        final titles = _titles.length;
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SizedBox(height: 4),
+          _sec('الهوية'),
+          Row(children: [
+            _idTile('VIP', const [Color(0xFFFED7AA), Color(0xFFFDBA74)], lvl > 0 ? VipBadge(level: lvl, height: 38) : null, lvl > 0 ? 'VIP $lvl' : 'لا شيء'),
+            _idTile('مستوى الشرف', const [Color(0xFFFEF08A), Color(0xFFFDE047)], h.idx >= 0 ? HonorBadge(idx: h.idx, size: 38) : null, h.idx >= 0 ? h.name : 'لا شيء'),
+            _idTile('مستوى اللعبة', const [Color(0xFFFECACA), Color(0xFFFDA4AF)], LevelBadge(level: levelOf((p['xp'] as num?)?.toInt() ?? 0), size: 30), 'مستوى ${levelOf((p['xp'] as num?)?.toInt() ?? 0)}'),
+            _idTile('النبيل', const [Color(0xFFFBCFE8), Color(0xFFF9A8D4)], titles > 0 ? const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 30) : null, titles > 0 ? '$titles لقب' : 'لا شيء'),
+          ]),
+          const SizedBox(height: 14),
+          HonorSummary(pts: _honor),
+          const SizedBox(height: 14),
           _giftsCard(),
           if (_titles.isNotEmpty) ...[
             _sec('الألقاب'),
@@ -377,10 +608,10 @@ extension _ProfileUi on _ProfileScreenState {
           ],
         ]);
       case 3:
-        final c = _couple;
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SizedBox(height: 6),
-          if (c == null) _emptyNote(Icons.favorite_border_rounded, 'لا توجد علاقة معلنة') else _coupleCard(),
+          _relCard(p),
+          if (_isMe) _friendsCard(),
         ]);
       case 4:
         if (!_isMe) return const SizedBox.shrink();
@@ -394,6 +625,23 @@ extension _ProfileUi on _ProfileScreenState {
         ]);
       default:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (photos.isNotEmpty)
+            SizedBox(
+              height: 106,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                for (final u in photos)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: GestureDetector(
+                      onTap: () => _viewPhoto(u),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(u, width: 106, height: 106, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 106, height: 106, color: const Color(0xFFE5E7EB))),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
           _infoSection(p, showPhotos: false),
           const SizedBox(height: 12),
           Row(children: [

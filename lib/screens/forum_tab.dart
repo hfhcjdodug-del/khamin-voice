@@ -12,6 +12,18 @@ import 'profile_screen.dart';
 const _ink = Color(0xFF1F2937);
 const _soft = Color(0xFF9CA3AF);
 
+/// يفتح نافذة منشور جديد ويعيد true عند النشر.
+Future<bool> showForumCompose(BuildContext context) async {
+  final r = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    builder: (_) => const _ComposeSheet(),
+  );
+  return r == true;
+}
+
 /// المنتدى: منشورات الناس (متابعة = من أتابعهم، مقترح = الجميع).
 class ForumTab extends StatefulWidget {
   final bool active;

@@ -7,6 +7,7 @@ import '../main.dart';
 import 'rewards_screen.dart';
 import '../shop_screen.dart';
 import '../theme.dart';
+import 'vip_tools.dart' show kStdAvatar;
 import '../play_gate.dart';
 import 'guess_lobby_screen.dart';
 import 'tutorial_screen.dart';
@@ -184,7 +185,7 @@ class _GamesTabState extends State<GamesTab> {
                     bottomLeft: Radius.circular(28),
                     bottomRight: Radius.circular(28),
                   ),
-                  child: Image.asset('assets/theme/knight_banner.jpg', fit: BoxFit.cover),
+                  child: Image.asset('assets/theme/banner_winter_profile.jpg', fit: BoxFit.cover),
                 ),
               ),
               Positioned(
@@ -254,7 +255,7 @@ class _GamesTabState extends State<GamesTab> {
                   Avatar(
                       name: inv['from_name'] as String,
                       url: inv['from_avatar'] as String?,
-                      size: 40),
+                      size: 54),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

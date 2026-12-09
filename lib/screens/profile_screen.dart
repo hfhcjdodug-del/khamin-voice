@@ -22,6 +22,8 @@ import '../audio.dart';
 import 'vip_tools.dart';
 import 'store_screen.dart';
 import '../honor.dart';
+import 'forum_tab.dart' show showForumCompose;
+import 'friends_tab.dart';
 import 'rooms_tab.dart' show openRoom;
 import 'package:audioplayers/audioplayers.dart';
 import '../widgets/gem_icon.dart';
@@ -60,6 +62,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _friend = 'none';
   Map<String, dynamic>? _liveRoom;
   bool _relBusy = false;
+  List<Map<String, dynamic>> _userPosts = [];
+  List<Map<String, dynamic>> _myFriends = [];
 
   void _r(VoidCallback f) {
     if (mounted) setState(f);
@@ -99,21 +103,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _giftsCard() {
-    if (_gifts.isEmpty) return const SizedBox.shrink();
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(16)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('الهدايا المستلمة', style: TextStyle(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 10, runSpacing: 8, children: [
-          for (final g in _gifts)
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              Text((g['emoji'] as String?) ?? '🎁', style: const TextStyle(fontSize: 26)),
-              Text('${g['name']} ×${g['qty']}', style: const TextStyle(fontSize: 11)),
-            ]),
-        ]),
+      margin: const EdgeInsets.only(top: 10, bottom: 12),
+      padding: const EdgeInsets.fromLTRB(12, 26, 12, 14),
+      decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF1E6F9F), Color(0xFF22B3C9)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(16)),
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(
+          top: -38,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+              decoration: BoxDecoration(color: const Color(0xFFA78BFA), borderRadius: BorderRadius.circular(12)),
+              child: const Text('جدار الهدايا', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+            ),
+          ),
+        ),
+        if (_gifts.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: Text('لا توجد هدايا مستلمة بعد', style: TextStyle(color: Colors.white70, fontSize: 13))),
+          )
+        else
+          Wrap(spacing: 14, runSpacing: 10, children: [
+            for (final g in _gifts)
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Text((g['emoji'] as String?) ?? '🎁', style: const TextStyle(fontSize: 28)),
+                Text('${g['name']} ×${g['qty']}', style: const TextStyle(fontSize: 11, color: Colors.white)),
+              ]),
+          ]),
       ]),
     );
   }
@@ -446,7 +467,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
 
-  Widget _defaultCover() => Image.asset('assets/theme/knight_banner.jpg', fit: BoxFit.cover);
+  Widget _defaultCover() => Image.asset('assets/theme/banner_winter_profile.jpg', fit: BoxFit.cover);
   Widget _vipCard(Map<String, dynamic> p) {
     final st = vipState(p);
     final gold = const [Color(0xFFFBBF24), Color(0xFFF97316)];
@@ -1044,24 +1065,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ]),
       );
 
-  Widget _gridTile(String label, IconData icon, Color bg, VoidCallback onTap) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, size: 22, color: _ink2),
+  static const _tileGrads = <List<Color>>[
+    [Color(0xFF9CA3AF), Color(0xFF4B5563)],
+    [Color(0xFFFBBF24), Color(0xFFF59E0B)],
+    [Color(0xFFFBBF24), Color(0xFFF97316)],
+    [Color(0xFFF472B6), Color(0xFFE11D48)],
+    [Color(0xFFA78BFA), Color(0xFF7C3AED)],
+    [Color(0xFFFB923C), Color(0xFFEA580C)],
+    [Color(0xFF60A5FA), Color(0xFF2563EB)],
+    [Color(0xFFC084FC), Color(0xFF9333EA)],
+    [Color(0xFF34D399), Color(0xFF0D9488)],
+  ];
+
+  Widget _gridTile(String label, IconData icon, Color bg, VoidCallback onTap) {
+    final g = _tileGrads[(label.hashCode & 0x7fffffff) % _tileGrads.length];
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 50,
+          height: 50,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: g, begin: Alignment.topLeft, end: Alignment.bottomRight),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: [BoxShadow(color: g.last.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
           ),
-          const SizedBox(height: 5),
-          Text(label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _ink)),
-        ]),
-      );
+          child: Icon(icon, size: 27, color: Colors.white),
+        ),
+        const SizedBox(height: 5),
+        Text(label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _ink)),
+      ]),
+    );
+  }
 
   Widget _featureGrid(Map<String, dynamic> p) {
     const soon = 'قريباً';
@@ -1114,7 +1155,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 6, mainAxisExtent: 72),
+          crossAxisCount: 4, mainAxisSpacing: 12, crossAxisSpacing: 6, mainAxisExtent: 82),
       children: tiles,
     );
   }

@@ -201,6 +201,9 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
 }
 
 /// أعمدة الملف الشخصي اللازمة لعرض مظهر VIP (تُستعمل في الرومات).
+/// حجم موحّد لصورة الحساب (داخل الإطار) في كل التطبيق
+const double kStdAvatar = 54;
+
 const kVipCols = 'id, name, avatar_url, xp, vip_level, vip_end, frame_url, sel_frame, sel_entry';
 
 /// المستوى الفعّال (0 إن لم يكن VIP أو انتهى) من صف ملف شخصي.

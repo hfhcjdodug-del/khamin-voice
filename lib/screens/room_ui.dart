@@ -135,7 +135,7 @@ extension _RoomUi on _RoomScreenState {
   Widget _seat(int n) {
     final uid = _seats[n];
     final isHostSeat = n == 0;
-    final size = isHostSeat ? 76.0 : 60.0;
+    final size = kStdAvatar + 6; // نفس الحجم لكل المقاعد بما فيها المضيف
     final st = _seatState[n];
     final closed = st?['closed'] == true;
     final seatMuted = st?['muted'] == true;

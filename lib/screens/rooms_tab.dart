@@ -495,7 +495,7 @@ class _RoomsTabState extends State<RoomsTab> {
         SizedBox(
           height: top + 118,
           child: Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/theme/knight_banner.jpg', fit: BoxFit.cover),
+            Image.asset('assets/theme/banner_winter_rooms.jpg', fit: BoxFit.cover),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

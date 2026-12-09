@@ -114,9 +114,9 @@ class _StoreScreenState extends State<StoreScreen> {
     if (isFrame) {
       preview = Center(
         child: FramedAvatar(
-          size: 62,
+          size: kStdAvatar,
           selFrame: code,
-          child: Avatar(name: name, url: _me['avatar'] as String?, size: 62),
+          child: Avatar(name: name, url: _me['avatar'] as String?, size: kStdAvatar),
         ),
       );
     } else {
@@ -369,7 +369,7 @@ class _LookScreenState extends State<LookScreen> {
     final av = _me['avatar'] as String?;
     final frames = _owned.where((e) => e['kind'] == 'frame').toList();
     Widget sample(String? sel, {String? url}) => FramedAvatar(
-        size: 52, selFrame: sel, frameUrl: url, vipLevel: sel == 'auto' ? lvl : 0, child: Avatar(name: name, url: av, size: 52));
+        size: kStdAvatar, selFrame: sel, frameUrl: url, vipLevel: sel == 'auto' ? lvl : 0, child: Avatar(name: name, url: av, size: kStdAvatar));
     final cur = _frameSel ?? 'auto';
     String? curSel;
     String? curUrl;
@@ -386,11 +386,11 @@ class _LookScreenState extends State<LookScreen> {
           height: 130,
           child: Center(
             child: FramedAvatar(
-              size: 76,
+              size: kStdAvatar,
               vipLevel: cur == 'auto' ? lvl : 0,
               selFrame: curSel,
               frameUrl: curUrl,
-              child: Avatar(name: name, url: av, size: 76),
+              child: Avatar(name: name, url: av, size: kStdAvatar),
             ),
           ),
         ),
