@@ -7,6 +7,7 @@ import '../main.dart';
 import '../room_look.dart';
 import '../songs.dart';
 import '../theme.dart';
+import 'games_tab.dart';
 import 'profile_screen.dart';
 import 'search_screen.dart';
 
@@ -433,6 +434,32 @@ class _RoomsTabState extends State<RoomsTab> {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => Scaffold(
+                            appBar: AppBar(title: const Text('الألعاب', style: TextStyle(fontWeight: FontWeight.w800))),
+                            body: const GamesTab(active: true),
+                          ))),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFFF472B6), Color(0xFF8B5CF6)]),
+                        borderRadius: BorderRadius.circular(16)),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.sports_esports_rounded, color: Colors.white, size: 18),
+                      SizedBox(width: 5),
+                      Text('الألعاب', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
             for (final c in _cats)
               GestureDetector(
                 behavior: HitTestBehavior.opaque,

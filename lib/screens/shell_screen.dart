@@ -10,7 +10,6 @@ import 'tutorial_screen.dart';
 import '../theme.dart';
 import 'guess_match_screen.dart';
 import 'friends_tab.dart';
-import 'games_tab.dart';
 import 'messages_tab.dart';
 import 'profile_screen.dart';
 import 'room_screen.dart';
@@ -26,7 +25,7 @@ class ShellScreen extends StatefulWidget {
 }
 
 class _ShellScreenState extends State<ShellScreen> {
-  int _i = 0;
+  int _i = 1;
   Timer? _timer;
   final _seen = <String>{};
   bool _dialogOpen = false;
@@ -209,63 +208,69 @@ class _ShellScreenState extends State<ShellScreen> {
   Widget _scaffold() {
     return Scaffold(
       body: IndexedStack(index: _i, children: [
-        GamesTab(active: _i == 0),
+        const SizedBox.shrink(),
         RoomsTab(active: _i == 1),
         MessagesTab(active: _i == 2),
         FriendsTab(active: _i == 3),
         ProfileScreen(userId: myId, embedded: true),
       ]),
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [C.navCreamTop, C.navCreamBottom],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-          border: const Border(top: BorderSide(color: C.royalGold, width: 2.5)),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(28),
-            topRight: Radius.circular(28),
-          ),
-          boxShadow: [
-            BoxShadow(color: C.royalGold.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, -6)),
-          ],
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [Colors.white, Color(0xFFFFF7EA)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          border: Border(top: BorderSide(color: Color(0xFFF1E6D4))),
+          boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, -2))],
         ),
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 50,
+            height: 60,
             child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              _navItem(0, Icons.sports_esports_outlined, Icons.sports_esports_rounded, 'ألعاب',
-                  asset: 'assets/theme/nav_games.png'),
-              _navItem(1, Icons.meeting_room_outlined, Icons.meeting_room_rounded, 'الغرف'),
+              _tab(1, Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
+              _tab(3, Icons.people_outline_rounded, Icons.people_rounded, 'الأصدقاء'),
               Expanded(
-                child: Center(
+                child: Transform.translate(
+                  offset: const Offset(0, -14),
                   child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => createRoomFlow(context),
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                            colors: [C.rose, C.pink], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                        border: Border.all(color: C.royalGold, width: 2),
-                        boxShadow: [BoxShadow(color: C.pink.withValues(alpha: 0.4), blurRadius: 10)],
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                              colors: [Color(0xFFFBBF24), Color(0xFFB45309)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                          boxShadow: [BoxShadow(color: Color(0x55B45309), blurRadius: 8, offset: Offset(0, 3))],
+                        ),
+                        child: const Icon(Icons.mic_rounded, size: 26, color: Colors.white),
                       ),
-                      child: const Icon(Icons.mic_rounded, size: 22, color: Colors.white),
-                    ),
+                      const SizedBox(height: 2),
+                      const Text('غرفتي', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF8B7355))),
+                    ]),
                   ),
                 ),
               ),
-              _navItem(2, Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'المحادثات'),
-              _navItem(3, Icons.people_outline_rounded, Icons.people_rounded, 'الأصدقاء',
-                  asset: 'assets/theme/nav_friends.png'),
-              _navItem(4, Icons.person_outline_rounded, Icons.person_rounded, 'حسابي',
-                  asset: 'assets/theme/nav_profile.png'),
+              _tab(2, Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'رسالة'),
+              _tab(4, Icons.person_outline_rounded, Icons.person_rounded, 'أنا'),
             ]),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _tab(int idx, IconData icon, IconData sel, String label) {
+    final on = _i == idx;
+    final c = on ? const Color(0xFFB91C1C) : const Color(0xFF8B7355);
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _i = idx),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+          Icon(on ? sel : icon, color: c, size: 26),
+          const SizedBox(height: 2),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: c)),
+        ]),
       ),
     );
   }
