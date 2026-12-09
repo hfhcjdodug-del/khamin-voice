@@ -67,8 +67,6 @@ extension _ProfileUi on _ProfileScreenState {
                 const SizedBox(width: 8),
               ],
               if (_isMe) ...[
-                _topBtn(Icons.dashboard_customize_rounded, () => _r(() => _tab2 = 4)),
-                const SizedBox(width: 8),
                 _topBtn(Icons.edit_rounded, _edit),
                 const SizedBox(width: 8),
               ],
@@ -203,6 +201,147 @@ extension _ProfileUi on _ProfileScreenState {
               ),
             )),
         ]),
+    );
+  }
+
+  // ---- واجهة «أنا»: غلاف + إحصاءات + بطاقات + شبكة. الهدايا والألقاب في الملف الشخصي فقط (زر <) ----
+  Widget _meStat(String l, Object v, VoidCallback? f) => Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: f,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('$v',
+                style: const TextStyle(
+                    color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
+            const SizedBox(height: 2),
+            Text(l, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      );
+
+  Widget _meView(Map<String, dynamic> p) {
+    final top = MediaQuery.paddingOf(context).top;
+    final cover = (p['cover_url'] ?? '') as String;
+    final av = (p['avatar_url'] ?? '') as String;
+    final img = cover.isNotEmpty ? cover : av;
+    final name = p['name'] as String;
+    final lvl = activeVipLevel(p, _vipLevel);
+    return Container(
+      color: const Color(0xFFF6F7FB),
+      child: Column(children: [
+        SizedBox(
+          height: top + 244,
+          child: Stack(fit: StackFit.expand, children: [
+            if (img.isNotEmpty)
+              Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _defaultCover())
+            else
+              _defaultCover(),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x66000000), Color(0x00000000), Color(0x00000000), Color(0xAA000000)],
+                  stops: [0, 0.3, 0.55, 1],
+                ),
+              ),
+            ),
+            Positioned(left: 16, top: top + 12, child: _topBtn(Icons.edit_rounded, _edit)),
+            Positioned(
+              left: 6,
+              top: top + 100,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: widget.userId))),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(color: Color(0x66000000), shape: BoxShape.circle),
+                  child: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 26),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 56,
+              right: 96,
+              top: top + 42,
+              child: Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(
+                    child: Text(name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
+                  ),
+                  if (p['verified'] == true) ...[
+                    const SizedBox(width: 4),
+                    const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 18),
+                  ],
+                ]),
+                const SizedBox(height: 4),
+                GestureDetector(
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: '${p['num']}'));
+                    toast(context, 'تم نسخ الرقم');
+                  },
+                  child: Text('ID: ${p['num']}',
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+                ),
+              ]),
+            ),
+            Positioned(
+              right: 16,
+              top: top + 56,
+              child: Container(
+                width: 70,
+                height: 70,
+                padding: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                child: ClipOval(
+                  child: av.isEmpty
+                      ? _avatarFallback(name)
+                      : Image.network(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 12,
+              child: Row(children: [
+                _meStat('الزوار', p['visits'] ?? 0,
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitorsScreen()))),
+                _meStat('يتابع', p['following'] ?? 0, () => _openFollows(false)),
+                _meStat('المتابعون', p['followers'] ?? 0, () => _openFollows(true)),
+              ]),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 120),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _summaryCards(p),
+            const SizedBox(height: 10),
+            _inviteCard(),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 1))],
+              ),
+              child: _featureGrid(p),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 

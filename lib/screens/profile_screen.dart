@@ -1303,7 +1303,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       await _load();
                       await _loadExtra();
                     },
-                    child: ListView(
+                    child: (widget.embedded && _isMe)
+                        ? ListView(padding: EdgeInsets.zero, children: [_meView(p)])
+                        : ListView(
                       padding: EdgeInsets.zero,
                       children: [
                         _head2(p),
