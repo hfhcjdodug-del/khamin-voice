@@ -463,7 +463,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _titles = List<Map<String, dynamic>>.from(t).map((e) => '${e['code']}').toList();
     } catch (_) {}
     _couple = await fetchActiveCouple(widget.userId);
+    if (_isMe) await _syncRegion();
     if (mounted) setState(() {});
+  }
+
+  // المنطقة تُقرأ تلقائياً من إعدادات الهاتف ولا يعدّلها المستخدم
+  Future<void> _syncRegion() async {
+    try {
+      const names = {
+        'IQ': 'العراق', 'SA': 'السعودية', 'KW': 'الكويت', 'AE': 'الإمارات', 'QA': 'قطر', 'BH': 'البحرين',
+        'OM': 'عُمان', 'JO': 'الأردن', 'SY': 'سوريا', 'LB': 'لبنان', 'PS': 'فلسطين', 'EG': 'مصر',
+        'LY': 'ليبيا', 'TN': 'تونس', 'DZ': 'الجزائر', 'MA': 'المغرب', 'SD': 'السودان', 'YE': 'اليمن',
+        'TR': 'تركيا', 'IR': 'إيران', 'US': 'أمريكا', 'GB': 'بريطانيا', 'DE': 'ألمانيا', 'SE': 'السويد',
+      };
+      final cc = (WidgetsBinding.instance.platformDispatcher.locale.countryCode ?? '').toUpperCase();
+      if (cc.length != 2) return;
+      final flag = String.fromCharCodes(cc.codeUnits.map((c) => 0x1F1E6 + c - 65));
+      final txt = '$flag ${names[cc] ?? cc}';
+      if ((_p?['region'] ?? '') == txt) return;
+      await supa.from('profiles').update({'region': txt}).eq('id', widget.userId);
+      _p?['region'] = txt;
+    } catch (_) {}
   }
 
 
@@ -1001,20 +1021,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
-  Widget _summaryCard(Color bg, String label, Widget icon, Widget value, VoidCallback onTap) => Expanded(
+  Widget _summaryCard(String asset, String label, Widget icon, Widget value, VoidCallback onTap) => Expanded(
         child: GestureDetector(
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
-            child: Row(children: [
-              icon,
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: _ink)),
-                  const SizedBox(height: 4),
-                  value,
+          child: AspectRatio(
+            aspectRatio: 481 / 154,
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(asset, fit: BoxFit.fill),
+              Positioned(
+                right: 16,
+                top: 0,
+                bottom: 0,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: _ink)),
+                  const SizedBox(height: 2),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    icon,
+                    const SizedBox(width: 4),
+                    value,
+                  ]),
                 ]),
               ),
             ]),
@@ -1027,18 +1052,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ach = achievements.where((a) => a.test(p)).toList();
     return Row(children: [
       _summaryCard(
-        const Color(0xFFEAF3FF),
-        'الجواهر',
-        const GemIcon(size: 26),
-        Text('${w?.gems ?? 0}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _ink)),
+        'assets/icons/card_acc.png',
+        'الحساب',
+        Image.asset('assets/icons/gem_p.png', width: 20, height: 20),
+        Text('${w?.gems ?? 0}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink)),
         _chargeSheet,
       ),
       const SizedBox(width: 10),
       _summaryCard(
-        const Color(0xFFFFF1E6),
-        'الإنجازات',
-        const Icon(Icons.emoji_events_rounded, size: 26, color: Color(0xFFF59E0B)),
-        Text('${ach.length}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _ink)),
+        'assets/icons/card_ach.png',
+        'إنجازاتي',
+        Image.asset('assets/icons/ruby.png', width: 20, height: 20),
+        Text('${ach.length}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink)),
         () => _sheet(Wrap(spacing: 10, runSpacing: 12, children: [
           for (final a in achievements) AchBadge(a: a, earned: a.test(p), size: 52),
         ])),
@@ -1077,12 +1102,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
     [Color(0xFF34D399), Color(0xFF0D9488)],
   ];
 
-  Widget _gridTile(String label, IconData icon, Color bg, VoidCallback onTap) {
+  Widget _gridTile(String label, IconData icon, Color bg, VoidCallback onTap, {String? asset, bool soon = false}) {
     final g = _tileGrads[(label.hashCode & 0x7fffffff) % _tileGrads.length];
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (asset != null)
+          SizedBox(
+            width: 50,
+            height: 50,
+            child: Stack(clipBehavior: Clip.none, children: [
+              Positioned.fill(child: Opacity(opacity: soon ? 0.55 : 1, child: Padding(padding: const EdgeInsets.all(2), child: Image.asset(asset, fit: BoxFit.contain)))),
+              if (soon)
+                Positioned(
+                  bottom: -2,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(color: const Color(0xFF6B7280), borderRadius: BorderRadius.circular(8)),
+                      child: const Text('قريباً', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                ),
+            ]),
+          )
+        else
         Container(
           width: 50,
           height: 50,
@@ -1112,7 +1159,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen()));
         await _load();
         await _loadExtra();
-      }),
+      }, asset: 'assets/icons/me_vip.png'),
       if (activeVipLevel(p, _vipLevel) > 0)
         _gridTile('فك الحظر', Icons.lock_open_rounded, const Color(0xFFE0F2FE),
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipUnbanScreen()))),
@@ -1130,26 +1177,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
           await _loadExtra();
         }),
       ],
-      _gridTile('مستوى اللعبة', Icons.sports_esports_rounded, const Color(0xFFFCE7F3), later),
-      _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later),
-      _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), () => showHonorSheet(context, _honor)),
+      _gridTile('مستوى اللعبة', Icons.sports_esports_rounded, const Color(0xFFFCE7F3), later, asset: 'assets/icons/me_game.png', soon: true),
+      _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later, asset: 'assets/icons/me_noble.png', soon: true),
+      _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), () => showHonorSheet(context, _honor), asset: 'assets/icons/me_honor.png'),
       _gridTile('متجر', Icons.storefront_rounded, const Color(0xFFE0F2FE), () async {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen()));
         await _loadExtra();
-      }),
+      }, asset: 'assets/icons/me_shop.png'),
       _gridTile('متجر الشحن', Icons.add_card_rounded, const Color(0xFFDCFCE7),
           () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChargeStoreScreen()))),
       if (_isMe)
         _gridTile('مظهري', Icons.palette_rounded, const Color(0xFFEDE9FE), () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => const LookScreen()));
           await _loadExtra();
-        }),
+        }, asset: 'assets/icons/me_look.png'),
       _gridTile('كابلز', Icons.favorite_rounded, const Color(0xFFFCE7F3), () async {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const CoupleScreen()));
         await _loadExtra();
-      }),
-      _gridTile('الغرفة المتقدمة', Icons.castle_rounded, const Color(0xFFF3E8FF), later),
-      _gridTile('العائلة', Icons.shield_rounded, const Color(0xFFCCFBF1), later),
+      }, asset: 'assets/icons/me_couple.png'),
+      _gridTile('الغرفة المتقدمة', Icons.castle_rounded, const Color(0xFFF3E8FF), later, asset: 'assets/icons/me_adv.png', soon: true),
+      _gridTile('مكافأة الدعوة', Icons.card_giftcard_rounded, const Color(0xFFFCE7F3), later, asset: 'assets/icons/me_invite.png', soon: true),
+      _gridTile('المسلم', Icons.mosque_rounded, const Color(0xFFCCFBF1), later, asset: 'assets/icons/me_muslim.png', soon: true),
+      _gridTile('مهمة الصداقة', Icons.people_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_friend.png', soon: true),
+      _gridTile('هديتي', Icons.redeem_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_gift.png', soon: true),
+      _gridTile('جوائز المهمة', Icons.task_alt_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_tasks.png', soon: true),
+      _gridTile('العائلة', Icons.shield_rounded, const Color(0xFFCCFBF1), later, asset: 'assets/icons/me_family.png', soon: true),
     ];
     return GridView(
       shrinkWrap: true,
@@ -1185,7 +1237,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (_isMe) ...[
               item(Icons.edit_rounded, 'تعديل الملف الشخصي', _edit),
-              item(Icons.image_rounded, 'تغيير صورة الغلاف', _cover),
               item(Icons.flag_rounded, 'لوحة التحديات',
                   () => Navigator.push(
                       context, MaterialPageRoute(builder: (_) => ChallengesScreen(profile: p)))),

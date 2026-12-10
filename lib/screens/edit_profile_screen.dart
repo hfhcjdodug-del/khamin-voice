@@ -311,7 +311,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     final pct = _pct;
     final tags = _list('tags');
-    final hobbies = _list('hobbies');
     final birthday = DateTime.tryParse(_s('birthday'));
     final bStr = birthday == null
         ? (_p['age'] != null ? 'العمر ${_p['age']}' : '')
@@ -363,7 +362,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const SizedBox(height: 22),
                   Center(
                     child: Stack(children: [
-                      Avatar(name: _s('name'), url: _p['avatar_url'] as String?, size: 112),
+                      Avatar(name: _s('name'), url: _p['avatar_url'] as String?, size: 90),
                       Positioned(
                         bottom: 0,
                         left: 0,
@@ -372,7 +371,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: _violet,
+                              gradient: const LinearGradient(colors: [Color(0xFFFF6B9D), Color(0xFFD946EF)]),
                               shape: BoxShape.circle,
                               border: Border.all(color: Colors.white, width: 3),
                             ),
@@ -408,17 +407,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const Divider(color: _line, height: 24),
                   _row('الاسم', _s('name'), () => _editText('name', 'الاسم', max: 40, min: 2)),
                   _row('عيد ميلاد', bStr, _pickBirthday),
-                  _row('حولك', _s('bio'), () => _editText('bio', 'صف نفسك في جملة واحدة', max: 150, lines: 3)),
-                  _row('اليوزر', _s('username').isEmpty ? '' : '@${_s('username')}',
-                      () => _editText('username', 'اليوزر (إنكليزي)', max: 20, min: 3)),
-                  _row('الجنس', _s('gender'), _pickGender),
-                  _row('الجنسية', _s('nationality'), () => _editText('nationality', 'الجنسية', max: 30)),
-                  _row('المنطقة', _s('region'), () => _editText('region', 'المنطقة', max: 30)),
-                  _row('اللغة', _s('language'), () => _editText('language', 'اللغة', max: 30)),
-                  _row('الحالة الاجتماعية', _s('marital'), () => _editText('marital', 'الحالة الاجتماعية', max: 20)),
-                  _row('الهوايات', hobbies.join('، '), _pickHobbies),
-                  _row('الاهتمامات', _s('interests'),
-                      () => _editText('interests', 'الاهتمامات (جملة قصيرة)', max: 100), last: true),
+                  _row('حولك', _s('bio'), () => _editText('bio', 'صف نفسك في جملة واحدة', max: 150, lines: 3), last: true),
                   const SizedBox(height: 18),
                   Row(children: [
                     const Text('علامات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),

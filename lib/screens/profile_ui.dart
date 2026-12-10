@@ -39,7 +39,7 @@ extension _ProfileUi on _ProfileScreenState {
     final h = MediaQuery.sizeOf(context).height;
     final cover = (p['cover_url'] ?? '') as String;
     final av = (p['avatar_url'] ?? '') as String;
-    final img = cover.isNotEmpty ? cover : av;
+    final img = av;
     final g = (p['gender'] ?? '').toString();
     final female = g.contains('أنثى') || g.toLowerCase().contains('female');
     final male = g.contains('ذكر') || g.toLowerCase() == 'male';
@@ -53,15 +53,15 @@ extension _ProfileUi on _ProfileScreenState {
       height: top + height,
       child: Stack(fit: StackFit.expand, children: [
         if (img.isNotEmpty)
-          Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _defaultCover())
+          Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF3B2A5A)))
         else
-          _defaultCover(),
+          Container(color: const Color(0xFF3B2A5A)),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x66000000), Color(0x00000000), Color(0x55000000), Color(0xCC000000)],
+              colors: [Color(0xAA000000), Color(0x88000000), Color(0x99000000), Color(0xDD000000)],
               stops: [0, 0.3, 0.6, 1],
             ),
           ),
@@ -83,35 +83,27 @@ extension _ProfileUi on _ProfileScreenState {
               _topBtn(Icons.more_horiz_rounded, _menu),
             ]),
             const Spacer(),
-            // صورة الحساب بالإطار — كبيرة قرب الأعلى
+            // صورة الحساب بدون إطار في صفحة الملف
             SizedBox(
               width: 100,
               height: 100,
               child: Center(
-            child: FramedAvatar(
-              size: kStdAvatar,
-              frameUrl: _frameUrl,
-              selFrame: _selFrame,
-              vipLevel: lvl,
-              child: Container(
-                width: kStdAvatar,
-                height: kStdAvatar,
-                padding: EdgeInsets.all(_hasFrame(lvl) ? 0 : 3),
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _hasFrame(lvl) ? Colors.transparent : Colors.white,
-                    gradient: _hasFrame(lvl) ? null : const LinearGradient(colors: [Color(0xFFFFE082), Color(0xFFA855F7)])),
-                child: ClipOval(
-                  child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
-                      ? Image.network(_animUrl!,
-                          fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name))
-                      : av.isEmpty
-                          ? _avatarFallback(name)
-                          : Image.network(av,
-                              fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name)),
+                child: Container(
+                  width: kStdAvatar + 6,
+                  height: kStdAvatar + 6,
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                  child: ClipOval(
+                    child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
+                        ? Image.network(_animUrl!,
+                            fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name))
+                        : av.isEmpty
+                            ? _avatarFallback(name)
+                            : Image.network(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
+                  ),
                 ),
               ),
-            ))),
+            ),
             SizedBox(height: _hasFrame(lvl) ? 6 : 8),
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (age != null || male || female) ...[
@@ -231,21 +223,16 @@ extension _ProfileUi on _ProfileScreenState {
 
   Widget _meView(Map<String, dynamic> p) {
     final top = MediaQuery.paddingOf(context).top;
-    final cover = (p['cover_url'] ?? '') as String;
     final av = (p['avatar_url'] ?? '') as String;
-    final img = cover.isNotEmpty ? cover : av;
     final name = p['name'] as String;
     final lvl = activeVipLevel(p, _vipLevel);
     return Container(
       color: const Color(0xFFF6F7FB),
       child: Column(children: [
         SizedBox(
-          height: top + 244,
+          height: top + 200,
           child: Stack(fit: StackFit.expand, children: [
-            if (img.isNotEmpty)
-              Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _defaultCover())
-            else
-              _defaultCover(),
+            Image.asset('assets/theme/me_cover.jpg', fit: BoxFit.cover),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -274,10 +261,10 @@ extension _ProfileUi on _ProfileScreenState {
             ),
             Positioned(
               left: 56,
-              right: 96,
-              top: top + 42,
-              child: Column(children: [
-                Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+              right: 92,
+              top: top + 54,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Row(mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Flexible(
                     child: Text(name,
                         maxLines: 1,
@@ -286,7 +273,7 @@ extension _ProfileUi on _ProfileScreenState {
                             color: Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
+                            shadows: [Shadow(blurRadius: 4, color: Colors.black), Shadow(blurRadius: 10, color: Colors.black87)])),
                   ),
                   if (p['verified'] == true) ...[
                     const SizedBox(width: 4),
@@ -301,7 +288,7 @@ extension _ProfileUi on _ProfileScreenState {
                   },
                   child: Text('ID: ${p['num']}',
                       textDirection: TextDirection.ltr,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700, shadows: [Shadow(blurRadius: 4, color: Colors.black), Shadow(blurRadius: 8, color: Colors.black87)])),
                 ),
               ]),
             ),
