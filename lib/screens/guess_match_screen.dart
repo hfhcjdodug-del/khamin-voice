@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';

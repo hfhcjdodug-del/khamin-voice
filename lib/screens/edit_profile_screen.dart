@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -282,7 +283,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             onTap: () => _photoMenu(i),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.network(photos[i],
+              child: NetImage(photos[i],
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(color: _line)),
             ),

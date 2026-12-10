@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -89,7 +90,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                           ? const Center(child: Icon(Icons.face_retouching_natural_rounded, size: 120, color: C.pink))
                           : ClipRRect(
                               borderRadius: BorderRadius.circular(20),
-                              child: Image.network(img,
+                              child: NetImage(img,
                                   fit: BoxFit.contain,
                                   errorBuilder: (_, __, ___) =>
                                       const Icon(Icons.image_not_supported_outlined, size: 80, color: Color(0xFFB0B7C3))),

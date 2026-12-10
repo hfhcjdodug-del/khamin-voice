@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -191,6 +192,9 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> _start() async {
     try {
+      // نطلب توكن الصوت بالتوازي مع فحص الغرفة بدل الانتظار المتسلسل (دخول أسرع)
+      final tokenF = supa.functions.invoke('livekit-token', body: {'room_id': widget.roomId});
+      tokenF.then((_) {}, onError: (_) {});
       final ok = await supa.rpc('room_heartbeat', params: {'p_room': widget.roomId});
       if (ok != true) throw 'الغرفة منتهية';
       supa.rpc('room_visited', params: {'p_room': widget.roomId}).catchError((_) => null);
@@ -205,7 +209,7 @@ class _RoomScreenState extends State<RoomScreen> {
       _listenSeatState();
       _listenBroadcasts();
 
-      final res = await supa.functions.invoke('livekit-token', body: {'room_id': widget.roomId});
+      final res = await tokenF;
       final data = res.data;
       if (data is! Map || data['token'] == null) {
         throw (data is Map ? data['error'] : null) ?? 'لا يوجد توكن';
@@ -1282,7 +1286,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     ),
                     for (final b in catalog)
                       cell(
-                        bg: Image.network(b['image_url'] as String,
+                        bg: NetImage(b['image_url'] as String,
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF312E81))),
                         label: b['name'] as String,

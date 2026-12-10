@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -702,7 +703,7 @@ class _CoverCard extends StatelessWidget {
           child: Stack(fit: StackFit.expand, children: [
             _roomBg(room, dim: 0.1),
             if (avatar != null && avatar.isNotEmpty)
-              Image.network(avatar,
+              NetImage(avatar,
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Center(
                       child: Text(name.isEmpty ? '?' : name.characters.first,
@@ -758,7 +759,7 @@ class _CoverCard extends StatelessWidget {
         ),
         if (frame != null && frame!.isNotEmpty)
           IgnorePointer(
-            child: Image.network(frame!, fit: BoxFit.fill, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            child: NetImage(frame!, fit: BoxFit.fill, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
           ),
       ]),
     );

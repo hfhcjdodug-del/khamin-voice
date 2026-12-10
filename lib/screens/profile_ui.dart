@@ -53,7 +53,7 @@ extension _ProfileUi on _ProfileScreenState {
       height: top + height,
       child: Stack(fit: StackFit.expand, children: [
         if (img.isNotEmpty)
-          Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF3B2A5A)))
+          NetImage(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF3B2A5A)))
         else
           Container(color: const Color(0xFF3B2A5A)),
         const DecoratedBox(
@@ -105,11 +105,11 @@ extension _ProfileUi on _ProfileScreenState {
                     gradient: _hasFrame(lvl) ? null : const LinearGradient(colors: [Color(0xFFFFE082), Color(0xFFA855F7)])),
                 child: ClipOval(
                   child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
-                      ? Image.network(_animUrl!,
+                      ? NetImage(_animUrl!,
                           fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name))
                       : av.isEmpty
                           ? _avatarFallback(name)
-                          : Image.network(av,
+                          : NetImage(av,
                               fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name)),
                 ),
               ),
@@ -329,7 +329,7 @@ extension _ProfileUi on _ProfileScreenState {
                     child: ClipOval(
                       child: av.isEmpty
                           ? _avatarFallback(name)
-                          : Image.network(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
+                          : NetImage(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
                     ),
                   ),
                 ),
@@ -388,7 +388,7 @@ extension _ProfileUi on _ProfileScreenState {
         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2), color: const Color(0xFFE5E7EB)),
         child: ClipOval(
           child: (url != null && url.isNotEmpty)
-              ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name))
+              ? NetImage(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name))
               : _avatarFallback(name),
         ),
       );
@@ -409,7 +409,7 @@ extension _ProfileUi on _ProfileScreenState {
               onTap: () => _viewPhoto(img),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(img, width: 180, height: 180, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 180, height: 180, color: const Color(0xFFE5E7EB))),
+                child: NetImage(img, width: 180, height: 180, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 180, height: 180, color: const Color(0xFFE5E7EB))),
               ),
             ),
           ),
@@ -636,7 +636,7 @@ extension _ProfileUi on _ProfileScreenState {
                       onTap: () => _viewPhoto(u),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(u, width: 106, height: 106, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 106, height: 106, color: const Color(0xFFE5E7EB))),
+                        child: NetImage(u, width: 106, height: 106, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 106, height: 106, color: const Color(0xFFE5E7EB))),
                       ),
                     ),
                   ),

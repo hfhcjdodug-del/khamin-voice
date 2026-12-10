@@ -205,14 +205,18 @@ class _ShellScreenState extends State<ShellScreen> {
     );
   }
 
+  final Set<int> _seen = {1};
+
   Widget _scaffold() {
+    _seen.add(_i);
     return Scaffold(
       body: IndexedStack(index: _i, children: [
         const SizedBox.shrink(),
         RoomsTab(active: _i == 1),
-        MessagesTab(active: _i == 2),
-        ForumTab(active: _i == 3),
-        ProfileScreen(userId: myId, embedded: true),
+        // التبويبات الأخرى تُبنى عند أول زيارة فقط ثم تبقى محفوظة (فتح أسرع وأخف)
+        if (_seen.contains(2)) MessagesTab(active: _i == 2) else const SizedBox.shrink(),
+        if (_seen.contains(3)) ForumTab(active: _i == 3) else const SizedBox.shrink(),
+        if (_seen.contains(4)) ProfileScreen(userId: myId, embedded: true) else const SizedBox.shrink(),
       ]),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(

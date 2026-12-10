@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'widgets/net_image.dart';
 import 'package:lottie/lottie.dart';
 
 /// صورة الهدية: من داخل التطبيق (asset:gifts/5.png) أو رابط مرفوع، وإلا الرمز البديل.
@@ -28,7 +29,7 @@ class GiftImage extends StatelessWidget {
           repeat: true,
           errorBuilder: (_, __, ___) => SizedBox(width: size, height: size, child: Center(child: fallback)));
     }
-    return Image.network(img,
+    return NetImage(img,
         width: size, height: size, fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback);
   }
 }

@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -664,7 +665,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       height: top + 268 + (_titles.isNotEmpty ? 46 : 0) + (_hasFrame(lvl) ? 16 : 0),
       child: Stack(fit: StackFit.expand, children: [
         if (img.isNotEmpty)
-          Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _defaultCover())
+          NetImage(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _defaultCover())
         else
           _defaultCover(),
         const DecoratedBox(
@@ -714,14 +715,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     decoration: BoxDecoration(shape: BoxShape.circle, color: _hasFrame(lvl) ? Colors.transparent : Colors.white),
                     child: ClipOval(
                       child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
-                          ? Image.network(_animUrl!,
+                          ? NetImage(_animUrl!,
                               fit: BoxFit.cover,
                               width: 72,
                               height: 72,
                               errorBuilder: (_, __, ___) => _avatarFallback(name))
                           : av.isEmpty
                           ? _avatarFallback(name)
-                          : Image.network(av,
+                          : NetImage(av,
                               fit: BoxFit.cover,
                               width: 72,
                               height: 72,
@@ -955,7 +956,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           backgroundColor: const Color(0xFF374151),
           child: GestureDetector(
             onTap: () => Navigator.pop(c),
-            child: InteractiveViewer(child: Center(child: Image.network(url))),
+            child: InteractiveViewer(child: Center(child: NetImage(url))),
           ),
         ),
       );
@@ -991,7 +992,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () => _viewPhoto(u),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.network(u, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: _line)),
+                  child: NetImage(u, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: _line)),
                 ),
               ),
           ],

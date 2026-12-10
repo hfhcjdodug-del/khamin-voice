@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'widgets/net_image.dart';
 import 'package:flutter/material.dart';
 
 import 'main.dart';
@@ -215,7 +216,7 @@ class LevelBadge extends StatelessWidget {
         final url = BadgeStore.levelUrls[lv];
         final blank = SizedBox(width: size, height: size);
         if (url != null) {
-          return Image.network(url,
+          return NetImage(url,
               width: size, height: size, fit: BoxFit.contain, errorBuilder: (_, __, ___) => blank);
         }
         return Image.asset(
@@ -256,7 +257,7 @@ class TitleDefImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final fallback = Text(def.name, style: TextStyle(fontSize: height * 0.4, color: C.inkSoft));
     if (def.url != null) {
-      return Image.network(def.url!,
+      return NetImage(def.url!,
           height: height, fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback);
     }
     if (def.asset != null) {

@@ -1,3 +1,4 @@
+import 'widgets/net_image.dart';
 import 'package:flutter/material.dart';
 
 /// خلفيات الغرفة الجاهزة (المعرّف يُحفظ في rooms.bg_preset).
@@ -50,7 +51,7 @@ class RoomBackground extends StatelessWidget {
     final grad = DecoratedBox(decoration: BoxDecoration(gradient: roomBgOf(preset).gradient));
     return Stack(fit: StackFit.expand, children: [
       if (url != null && url!.isNotEmpty)
-        Image.network(url!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => grad)
+        NetImage(url!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => grad)
       else
         grad,
       if ((url == null || url!.isEmpty) && roomBgOf(preset).id == 'night')

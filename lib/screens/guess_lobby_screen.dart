@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import '../play_gate.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -222,7 +223,7 @@ class _CatTile extends StatelessWidget {
           if (bundled != null)
             Image.asset(bundled, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())
           else if (cover != null && cover!.isNotEmpty)
-            Image.network(cover!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())
+            NetImage(cover!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())
           else
             Container(
               decoration: BoxDecoration(gradient: LinearGradient(colors: [c1, c2])),

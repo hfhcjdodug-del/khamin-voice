@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -92,7 +93,7 @@ class ChatImage extends StatelessWidget {
             insetPadding: const EdgeInsets.all(10),
             child: GestureDetector(
               onTap: () => Navigator.pop(d),
-              child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+              child: InteractiveViewer(child: NetImage(url, fit: BoxFit.contain)),
             ),
           ),
         ),
@@ -170,7 +171,7 @@ class FramedAvatar extends StatelessWidget {
       left = (size - side) / 2;
       top = (size - side) / 2;
       img = custom
-          ? Image.network(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())
+          ? NetImage(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())
           : official
               ? Sheen(level: 3, child: Image.asset('assets/store/$selFrame.webp', fit: BoxFit.contain))
               : Sheen(level: lvl, child: Image.asset('assets/vip/frame_$lvl.png', fit: BoxFit.contain));
@@ -365,7 +366,7 @@ class EntryBanner extends StatelessWidget {
           child: ClipOval(
             child: (avatarUrl ?? '').isEmpty
                 ? Container(color: Colors.white24, child: const Icon(Icons.person_rounded, color: Colors.white70))
-                : Image.network(avatarUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Colors.white24)),
+                : NetImage(avatarUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Colors.white24)),
           ),
         ),
         Positioned.fill(
@@ -607,7 +608,7 @@ class _VipMediaScreenState extends State<VipMediaScreen> {
                     ? const Text('تحتاج VIP 1 أو أعلى', style: TextStyle(color: C.inkMid, fontWeight: FontWeight.w700))
                     : Row(children: [
                         if (_anim != null)
-                          ClipOval(child: Image.network(_anim!, width: 64, height: 64, fit: BoxFit.cover))
+                          ClipOval(child: NetImage(_anim!, width: 64, height: 64, fit: BoxFit.cover))
                         else
                           const CircleAvatar(radius: 32, backgroundColor: C.glass, child: Icon(Icons.person_rounded, color: C.inkSoft)),
                         const SizedBox(width: 12),
@@ -1231,7 +1232,7 @@ class _SellFrameTabState extends State<_SellFrameTab> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: C.glass, borderRadius: BorderRadius.circular(14)),
             child: Row(children: [
-              Image.network(f['image_url'] as String, width: 48, height: 48, errorBuilder: (_, __, ___) => const Icon(Icons.image_rounded)),
+              NetImage(f['image_url'] as String, width: 48, height: 48, errorBuilder: (_, __, ___) => const Icon(Icons.image_rounded)),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

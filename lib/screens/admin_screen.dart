@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -345,7 +346,7 @@ class _CategoriesTabState extends State<_CategoriesTab> {
                           height: 56,
                           child: _mixedCover.isEmpty
                               ? Container(color: C.glass, child: const Icon(Icons.auto_awesome_rounded))
-                              : Image.network(_mixedCover, fit: BoxFit.cover),
+                              : NetImage(_mixedCover, fit: BoxFit.cover),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -392,7 +393,7 @@ class _CategoriesTabState extends State<_CategoriesTab> {
                         child: cover == null || cover.isEmpty
                             ? Container(
                                 color: C.glass, child: const Icon(Icons.image_not_supported_outlined))
-                            : Image.network(cover, fit: BoxFit.cover),
+                            : NetImage(cover, fit: BoxFit.cover),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -539,7 +540,7 @@ class _CategoryImagesScreenState extends State<_CategoryImagesScreen> {
                       onLongPress: () => _delete(img),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: Image.network(img['url'] as String, fit: BoxFit.cover),
+                        child: NetImage(img['url'] as String, fit: BoxFit.cover),
                       ),
                     );
                   },
@@ -679,7 +680,7 @@ class _GamesAdminTabState extends State<_GamesAdminTab> {
                     ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                     : cover == null || cover.isEmpty
                         ? Container(color: C.glass, child: const Icon(Icons.image_outlined))
-                        : Image.network(cover, fit: BoxFit.cover),
+                        : NetImage(cover, fit: BoxFit.cover),
               ),
             ),
             const SizedBox(width: 12),
@@ -1350,7 +1351,7 @@ class _BadgesAdminTabState extends State<_BadgesAdminTab> {
               SizedBox(
                 height: 70,
                 child: url != null
-                    ? Image.network(url!, fit: BoxFit.contain)
+                    ? NetImage(url!, fit: BoxFit.contain)
                     : (t != null
                         ? TitleDefImage(def: t, height: 64)
                         : const Center(child: Text('لا توجد صورة'))),
@@ -1664,7 +1665,7 @@ class _TutorialAdminTabState extends State<_TutorialAdminTab> {
                         ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                         : ((_items[i]['image_url'] ?? '') as String).isEmpty
                             ? const Icon(Icons.add_photo_alternate_outlined)
-                            : Image.network(_items[i]['image_url'] as String, fit: BoxFit.cover),
+                            : NetImage(_items[i]['image_url'] as String, fit: BoxFit.cover),
                   ),
                 ),
               ),
@@ -2252,7 +2253,7 @@ class _FramesAdminTabState extends State<_FramesAdminTab> {
                                 width: 84,
                                 height: 84,
                                 color: Colors.white,
-                                child: Image.network(f['image_url'] as String,
+                                child: NetImage(f['image_url'] as String,
                                     fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_rounded)),
                               ),
                               const SizedBox(width: 10),

@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -316,7 +317,7 @@ class _GameCard extends StatelessWidget {
             Image.asset('assets/game_covers/guess_game.jpg',
                 fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())
           else if (g.cover != null && g.cover!.isNotEmpty)
-            Image.network(g.cover!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())
+            NetImage(g.cover!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())
           else ...[
           Positioned(
             top: -30,

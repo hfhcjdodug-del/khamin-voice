@@ -1,3 +1,4 @@
+import '../widgets/net_image.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -261,10 +262,10 @@ class _ForumTabState extends State<ForumTab> {
                   builder: (_) => Dialog(
                       backgroundColor: Colors.black,
                       insetPadding: EdgeInsets.zero,
-                      child: InteractiveViewer(child: Image.network(img)))),
+                      child: InteractiveViewer(child: NetImage(img)))),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(img,
+                child: NetImage(img,
                     width: 200,
                     height: 200,
                     fit: BoxFit.cover,

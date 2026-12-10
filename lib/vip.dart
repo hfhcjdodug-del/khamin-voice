@@ -1,3 +1,4 @@
+import 'widgets/net_image.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -558,7 +559,7 @@ class _VipScreenState extends State<VipScreen> {
             padding: const EdgeInsets.all(2),
             child: ClipOval(
               child: (me?['avatar_url'] as String?)?.isNotEmpty == true
-                  ? Image.network(me!['avatar_url'] as String, fit: BoxFit.cover,
+                  ? NetImage(me!['avatar_url'] as String, fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, color: C.inkSoft))
                   : const Icon(Icons.person_rounded, color: C.inkSoft),
             ),
@@ -1090,7 +1091,7 @@ class _CoupleScreenState extends State<CoupleScreen> {
                 alignment: Alignment.center,
                 child: Text(t.isEmpty ? '?' : t.characters.first,
                     style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)))
-            : Image.network(url, fit: BoxFit.cover, width: 66, height: 66),
+            : NetImage(url, fit: BoxFit.cover, width: 66, height: 66),
       ),
     );
   }

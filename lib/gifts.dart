@@ -1,3 +1,4 @@
+import 'widgets/net_image.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -55,7 +56,7 @@ class _GiftAnimState extends State<GiftAnim> {
     }
     final img = widget.image;
     if (img != null && img.startsWith('http')) {
-      return Image.network(img, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _emoji());
+      return NetImage(img, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _emoji());
     }
     return _emoji();
   }
@@ -189,7 +190,7 @@ Future<void> showGiftSheet(BuildContext context, String matchId) async {
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           Expanded(
                             child: img != null && img.startsWith('http')
-                                ? Image.network(img, errorBuilder: (_, __, ___) => _e(g))
+                                ? NetImage(img, errorBuilder: (_, __, ___) => _e(g))
                                 : _e(g),
                           ),
                           Text(g['name'] as String,

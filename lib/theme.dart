@@ -1,3 +1,4 @@
+import 'widgets/net_image.dart';
 import 'package:flutter/material.dart';
 
 class C {
@@ -181,8 +182,8 @@ class Avatar extends StatelessWidget {
       child: ClipOval(
         child: (url == null || url!.isEmpty)
             ? fallback
-            : Image.network(url!,
-                fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback),
+            : NetImage(url!,
+                fit: BoxFit.cover, cacheWidth: (size * 3).round().clamp(64, 512), errorBuilder: (_, __, ___) => fallback),
       ),
     );
   }
