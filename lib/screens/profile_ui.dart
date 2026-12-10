@@ -83,27 +83,35 @@ extension _ProfileUi on _ProfileScreenState {
               _topBtn(Icons.more_horiz_rounded, _menu),
             ]),
             const Spacer(),
-            // صورة الحساب بدون إطار في صفحة الملف
+            // صورة الحساب بالإطار — كبيرة قرب الأعلى
             SizedBox(
               width: 100,
               height: 100,
               child: Center(
-                child: Container(
-                  width: kStdAvatar + 6,
-                  height: kStdAvatar + 6,
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                  child: ClipOval(
-                    child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
-                        ? Image.network(_animUrl!,
-                            fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name))
-                        : av.isEmpty
-                            ? _avatarFallback(name)
-                            : Image.network(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
-                  ),
+            child: FramedAvatar(
+              size: kStdAvatar,
+              frameUrl: _frameUrl,
+              selFrame: _selFrame,
+              vipLevel: lvl,
+              child: Container(
+                width: kStdAvatar,
+                height: kStdAvatar,
+                padding: EdgeInsets.all(_hasFrame(lvl) ? 0 : 3),
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _hasFrame(lvl) ? Colors.transparent : Colors.white,
+                    gradient: _hasFrame(lvl) ? null : const LinearGradient(colors: [Color(0xFFFFE082), Color(0xFFA855F7)])),
+                child: ClipOval(
+                  child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
+                      ? Image.network(_animUrl!,
+                          fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name))
+                      : av.isEmpty
+                          ? _avatarFallback(name)
+                          : Image.network(av,
+                              fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name)),
                 ),
               ),
-            ),
+            ))),
             SizedBox(height: _hasFrame(lvl) ? 6 : 8),
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (age != null || male || female) ...[
@@ -299,19 +307,15 @@ extension _ProfileUi on _ProfileScreenState {
                 width: 100,
                 height: 100,
                 child: Center(
-                  child: FramedAvatar(
-                    size: kStdAvatar,
-                    frameUrl: _frameUrl,
-                    selFrame: _selFrame,
-                    vipLevel: lvl,
-                    child: SizedBox(
-                      width: kStdAvatar,
-                      height: kStdAvatar,
-                      child: ClipOval(
-                        child: av.isEmpty
-                            ? _avatarFallback(name)
-                            : Image.network(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
-                      ),
+                  child: Container(
+                    width: kStdAvatar + 6,
+                    height: kStdAvatar + 6,
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    child: ClipOval(
+                      child: av.isEmpty
+                          ? _avatarFallback(name)
+                          : Image.network(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
                     ),
                   ),
                 ),
