@@ -139,7 +139,17 @@ class KhaminApp extends StatelessWidget {
       locale: const Locale('ar'),
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: GradientBg(child: child!),
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.dark,
+            systemNavigationBarColor: Colors.white,
+            systemNavigationBarDividerColor: Colors.white,
+            systemNavigationBarIconBrightness: Brightness.dark,
+            systemNavigationBarContrastEnforced: false,
+          ),
+          child: GradientBg(child: child!),
+        ),
       ),
       theme: base.copyWith(
         scaffoldBackgroundColor: Colors.transparent,
