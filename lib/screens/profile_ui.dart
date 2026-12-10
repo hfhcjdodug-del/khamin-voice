@@ -94,6 +94,7 @@ extension _ProfileUi on _ProfileScreenState {
               frameUrl: _frameUrl,
               selFrame: _selFrame,
               vipLevel: lvl,
+              honorPts: _honor,
               child: Container(
                 width: kStdAvatar,
                 height: kStdAvatar,

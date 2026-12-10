@@ -502,6 +502,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                             size: 44,
                             vipLevel: (_oppVip['level'] as int?) ?? 0,
                             frameUrl: _oppVip['frame'] as String?,
+                            honorPts: (_oppVip['honor'] as int?) ?? 0,
                             selFrame: _oppVip['selFrame'] as String?),
                       ),
                     ),

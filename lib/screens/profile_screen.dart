@@ -625,7 +625,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
 
   bool _hasFrame(int lvl) =>
-      (_frameUrl ?? '').isNotEmpty || (_selFrame != 'none' && (_selFrame != null || lvl > 0));
+      (_frameUrl ?? '').isNotEmpty || (_selFrame != 'none' && (_selFrame != null || lvl > 0 || honorOf(_honor).ranked));
 
   Widget _adminChip(int lvl) {
     final fancy = lvl >= 5;
@@ -706,6 +706,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     frameUrl: _frameUrl,
                     selFrame: _selFrame,
                     vipLevel: lvl,
+                    honorPts: _honor,
                     child: Container(
                     width: 72,
                     height: 72,

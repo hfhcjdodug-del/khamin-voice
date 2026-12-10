@@ -221,9 +221,7 @@ class _VipBadgeState extends State<VipBadge> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     if (widget.level < 1 || widget.level > 6) return const SizedBox.shrink();
-    return Sheen(
-        level: widget.level,
-        child: Image.asset('assets/vip/badge_${widget.level}.png', height: widget.height, fit: BoxFit.contain));
+    return Image.asset('assets/vip/badge_${widget.level}.png', height: widget.height, fit: BoxFit.contain);
   }
 }
 
@@ -678,7 +676,11 @@ class _VipScreenState extends State<VipScreen> {
             SizedBox(
               height: 112,
               width: 112,
-              child: Center(child: VipAvatar(name: name, url: av, size: 64, vipLevel: t.level)),
+              child: Center(
+                  child: FramedAvatar(
+                      size: 64,
+                      vipLevel: t.level,
+                      child: const CircleAvatar(radius: 32, backgroundColor: Color(0xFFF1F3F9), child: Icon(Icons.person_rounded, color: Color(0xFFB8BECC), size: 34)))),
             ),
             label('الإطار'),
           ]),

@@ -10,6 +10,8 @@ import '../main.dart';
 import '../mp3_trim.dart';
 import '../media.dart';
 import '../store_meta.dart';
+import '../honor.dart';
+import '../honor_frames_meta.dart';
 import '../theme.dart';
 import '../widgets/gem_icon.dart';
 import '../widgets/sheen.dart';
@@ -117,38 +119,72 @@ class FramedAvatar extends StatelessWidget {
   final Widget child;
   final double size;
   final String? frameUrl; // إطار صممه لاعب
-  final String? selFrame; // كود إطار رسمي، أو 'none' بدون إطار، أو null تلقائي
+  final String? selFrame; // كود إطار رسمي، 'hon' / 'hon:<رتبة>' للشرف، 'none' بدون إطار، أو null تلقائي
   final int vipLevel;
+  final int honorPts; // نقاط الشرف لتحديد إطار المستوى
   const FramedAvatar(
-      {super.key, required this.child, required this.size, this.frameUrl, this.selFrame, this.vipLevel = 0});
+      {super.key, required this.child, required this.size, this.frameUrl, this.selFrame, this.vipLevel = 0, this.honorPts = 0});
+
+  /// مفتاح إطار الشرف المراد عرضه (مثل iron3) أو null.
+  String? _honorKey() {
+    final h = honorOf(honorPts);
+    final sel = selFrame;
+    if (sel != null && sel.startsWith('hon:')) {
+      final t = sel.substring(4);
+      final ti = kHonorTiers.indexWhere((x) => x.key == t);
+      if (ti < 0 || h.idx < ti * 4 + 3) return null; // لا يُستعمل إطار رتبة لم تُكمل
+      return '${kHonorTiers[ti].key}4';
+    }
+    if (h.idx < 0) return null;
+    return '${kHonorTiers[h.tier].key}${h.sub + 1}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final custom = frameUrl != null && frameUrl!.isNotEmpty;
     final lvl = vipLevel.clamp(0, 6);
     final official = !custom && selFrame != null && kStoreFrameHole.containsKey(selFrame);
-    final useVip = !custom && !official && selFrame != 'none' && lvl > 0;
-    if (!custom && !official && !useVip) return SizedBox(width: size, height: size, child: child);
-    final double side = custom
-        ? size * 1.4
-        : official
-            ? size / kStoreFrameHole[selFrame]! * 0.98
-            : size / _kHole[lvl]! * 0.97;
-    final Widget img = custom
-        ? Image.network(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())
-        : official
-            ? Sheen(level: 3, child: Image.asset('assets/store/$selFrame.webp', fit: BoxFit.contain))
-            : Sheen(level: lvl, child: Image.asset('assets/vip/frame_$lvl.png', fit: BoxFit.contain));
+    final wantsHonor = !custom && !official && selFrame != 'none' && selFrame != null && selFrame!.startsWith('hon');
+    final autoNull = selFrame == null || selFrame == 'auto';
+    final useVip = !custom && !official && !wantsHonor && selFrame != 'none' && lvl > 0 && autoNull;
+    final hk = (wantsHonor || (autoNull && !useVip && !custom && !official)) ? _honorKey() : null;
+    if (!custom && !official && !useVip && (hk == null || !kHonorFrame.containsKey(hk))) {
+      return SizedBox(width: size, height: size, child: child);
+    }
+    double side, left, top, h;
+    Widget img;
+    if (hk != null && !custom && !official && !useVip) {
+      final m = kHonorFrame[hk]!;
+      side = size / (m[0] * 1.06);
+      h = side * m[3];
+      left = size / 2 - m[1] * side;
+      top = size / 2 - m[2] * h;
+      img = Image.asset('assets/honor_frames/$hk.png', fit: BoxFit.fill, filterQuality: FilterQuality.medium);
+    } else {
+      side = custom
+          ? size * 1.4
+          : official
+              ? size / kStoreFrameHole[selFrame]! * 0.96
+              : size / _kHole[lvl]! * 0.96;
+      h = side;
+      left = (size - side) / 2;
+      top = (size - side) / 2;
+      img = custom
+          ? Image.network(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())
+          : official
+              ? Sheen(level: 3, child: Image.asset('assets/store/$selFrame.webp', fit: BoxFit.contain))
+              : Sheen(level: lvl, child: Image.asset('assets/vip/frame_$lvl.png', fit: BoxFit.contain));
+    }
     return SizedBox(
       width: size,
       height: size,
       child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
         child,
         Positioned(
-          left: (size - side) / 2,
-          top: (size - side) / 2,
+          left: left,
+          top: top,
           width: side,
-          height: side,
+          height: h,
           child: IgnorePointer(child: img),
         ),
       ]),
@@ -164,8 +200,9 @@ class VipAvatar extends StatelessWidget {
   final int vipLevel;
   final String? frameUrl;
   final String? selFrame;
+  final int honorPts;
   const VipAvatar(
-      {super.key, required this.name, this.url, this.size = 40, this.vipLevel = 0, this.frameUrl, this.selFrame});
+      {super.key, required this.name, this.url, this.size = 40, this.vipLevel = 0, this.frameUrl, this.selFrame, this.honorPts = 0});
 
   @override
   Widget build(BuildContext context) => FramedAvatar(
@@ -173,6 +210,7 @@ class VipAvatar extends StatelessWidget {
       vipLevel: vipLevel,
       frameUrl: frameUrl,
       selFrame: selFrame,
+      honorPts: honorPts,
       child: Avatar(name: name, url: url, size: size));
 }
 
@@ -192,6 +230,7 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
       'avatar': r['avatar_url'],
       'level': active ? (l <= 0 ? 1 : l.clamp(1, 6)) : 0,
       'frame': r['frame_url'],
+      'honor': (r['honor_pts'] as num?)?.toInt() ?? 0,
       'selFrame': r['sel_frame'],
       'selEntry': r['sel_entry'],
     };
@@ -221,6 +260,7 @@ Widget rowAvatar(Map? r, String name, double size, {bool speaking = false}) => F
       vipLevel: vipLevelOfRow(r),
       frameUrl: r?['frame_url'] as String?,
       selFrame: r?['sel_frame'] as String?,
+      honorPts: (r?['honor_pts'] as num?)?.toInt() ?? 0,
       child: Avatar(name: name, url: r?['avatar_url'] as String?, size: size, speaking: speaking),
     );
 

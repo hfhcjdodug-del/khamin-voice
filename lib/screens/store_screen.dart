@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../honor.dart';
 import '../main.dart';
 import '../shop_screen.dart';
 import '../store_meta.dart';
@@ -368,8 +369,10 @@ class _LookScreenState extends State<LookScreen> {
     final name = '${_me['name'] ?? ''}';
     final av = _me['avatar'] as String?;
     final frames = _owned.where((e) => e['kind'] == 'frame').toList();
+    final hp = (_me['honor'] as int?) ?? 0;
+    final hinfo = honorOf(hp);
     Widget sample(String? sel, {String? url}) => FramedAvatar(
-        size: kStdAvatar, selFrame: sel, frameUrl: url, vipLevel: sel == 'auto' ? lvl : 0, child: Avatar(name: name, url: av, size: kStdAvatar));
+        size: kStdAvatar, selFrame: sel, frameUrl: url, vipLevel: sel == 'auto' ? lvl : 0, honorPts: hp, child: Avatar(name: name, url: av, size: kStdAvatar));
     final cur = _frameSel ?? 'auto';
     String? curSel;
     String? curUrl;
@@ -390,6 +393,7 @@ class _LookScreenState extends State<LookScreen> {
               vipLevel: cur == 'auto' ? lvl : 0,
               selFrame: curSel,
               frameUrl: curUrl,
+              honorPts: hp,
               child: Avatar(name: name, url: av, size: kStdAvatar),
             ),
           ),
@@ -406,6 +410,15 @@ class _LookScreenState extends State<LookScreen> {
           children: [
             if (lvl > 0)
               _opt(on: cur == 'auto', tap: () => setState(() => _frameSel = 'auto'), label: 'إطار VIP', child: SizedBox(width: 90, height: 90, child: Center(child: sample('auto')))),
+            if (hinfo.ranked)
+              _opt(on: cur == 'hon', tap: () => setState(() => _frameSel = 'hon'), label: 'إطار مستواي', child: SizedBox(width: 90, height: 90, child: Center(child: sample('hon')))),
+            for (var t = 0; t < kHonorTiers.length; t++)
+              if (hinfo.idx >= t * 4 + 3)
+                _opt(
+                    on: cur == 'hon:${kHonorTiers[t].key}',
+                    tap: () => setState(() => _frameSel = 'hon:${kHonorTiers[t].key}'),
+                    label: kHonorTiers[t].name,
+                    child: SizedBox(width: 90, height: 90, child: Center(child: sample('hon:${kHonorTiers[t].key}')))),
             _opt(
                 on: cur == 'none',
                 tap: () => setState(() => _frameSel = 'none'),

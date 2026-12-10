@@ -1270,10 +1270,10 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(height: 12),
-          Stack(alignment: Alignment.topCenter, children: [
+          Stack(alignment: Alignment.topCenter, clipBehavior: Clip.none, children: [
             SizedBox(
-              height: 62,
-              child: Row(children: [
+              height: 112,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const SizedBox(width: 12),
                 if (widget.canSetAdmin)
                   IconButton(
@@ -1284,8 +1284,12 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
               ]),
             ),
             Positioned(
-              top: -50,
-              child: GestureDetector(onTap: widget.onProfile, child: rowAvatar(widget.row, widget.name, 78)),
+              top: 0,
+              child: SizedBox(
+                width: 112,
+                height: 112,
+                child: Center(child: GestureDetector(onTap: widget.onProfile, child: rowAvatar(widget.row, widget.name, 60))),
+              ),
             ),
           ]),
           const SizedBox(height: 14),

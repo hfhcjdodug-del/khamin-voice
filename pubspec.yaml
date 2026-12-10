@@ -46,6 +46,7 @@ flutter:
     - assets/titles/
     - assets/vip/
     - assets/honor/
+    - assets/honor_frames/
     - assets/store/
     - assets/gifts/
     - assets/gifts/svga/
