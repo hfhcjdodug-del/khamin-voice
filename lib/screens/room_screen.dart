@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'farm_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -92,8 +93,27 @@ class _RoomScreenState extends State<RoomScreen> {
   Map<String, dynamic>? _bcast;
   Timer? _bcastTimer;
   StreamSubscription<List<Map<String, dynamic>>>? _bcastSub;
-  Map<String, dynamic>? _giftFx;
-  Timer? _fxTimer;
+  // هدايا طائرة (قد تكون عدة هدايا معاً عند الإرسال السريع)
+  final List<Map<String, dynamic>> _fx = [];
+  final _fxKey = GlobalKey();
+  final Map<int, GlobalKey> _seatKeys = {};
+  final DateTime _joinedAt = DateTime.now().toUtc();
+  Timer? _imgTimer;
+  GlobalKey seatKey(int n) => _seatKeys.putIfAbsent(n, () => GlobalKey());
+
+  /// لا نعرض إلا رسائل ما بعد دخولي، وصور الغرفة تختفي بعد 10 ثوانٍ.
+  List<Map<String, dynamic>> _fresh(List<Map<String, dynamic>> rows) {
+    final now = DateTime.now().toUtc();
+    final from = _joinedAt.subtract(const Duration(seconds: 3));
+    return rows.where((r) {
+      final t = DateTime.tryParse('${r['created_at']}')?.toUtc();
+      if (t == null) return true;
+      if (t.isBefore(from)) return false;
+      if (r['image_url'] != null && now.difference(t).inSeconds >= 10) return false;
+      return true;
+    }).toList();
+  }
+
   // موسيقى الروم: كل مستمع يشغّلها محلياً بالتزامن مع وقت السيرفر
   AudioPlayer? _mp;
   String? _musicKey; // url|started لتمييز الأغنية الحالية
@@ -202,6 +222,9 @@ class _RoomScreenState extends State<RoomScreen> {
       _beat = Timer.periodic(const Duration(seconds: 15), (_) => _heartbeat());
       _gainXp();
       _xpTimer = Timer.periodic(const Duration(minutes: 10), (_) => _gainXp());
+      _imgTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+        if (mounted && _messages.any((m) => m['image_url'] != null)) setState(() => _messages = _fresh(_messages));
+      });
       _listenMessages();
       _listenSeats();
       _listenFlags();
@@ -286,7 +309,7 @@ class _RoomScreenState extends State<RoomScreen> {
         .limit(60)
         .listen((rows) {
       if (!mounted) return;
-      setState(() => _messages = rows);
+      setState(() => _messages = _fresh(rows));
       _detectGifts(rows);
       _detectEvents(rows);
       _loadProfiles();
@@ -303,7 +326,7 @@ class _RoomScreenState extends State<RoomScreen> {
           .order('id', ascending: false)
           .limit(60));
       if (!mounted) return;
-      setState(() => _messages = rows);
+      setState(() => _messages = _fresh(rows));
       _detectGifts(rows);
       _detectEvents(rows);
       _loadProfiles();
@@ -322,11 +345,14 @@ class _RoomScreenState extends State<RoomScreen> {
     final fresh = gifts.where((r) => (r['id'] as num).toInt() > _lastGiftId).toList();
     if (fresh.isEmpty) return;
     _lastGiftId = maxId;
-    setState(() => _giftFx = fresh.last);
-    _fxTimer?.cancel();
-    _fxTimer = Timer(const Duration(milliseconds: 2400), () {
-      if (mounted) setState(() => _giftFx = null);
-    });
+    final batch = fresh.length > 6 ? fresh.sublist(fresh.length - 6) : fresh;
+    setState(() => _fx.addAll(batch));
+    // نحسب موضع المرسل والمستلم بعد رسم الإطار الحالي
+    for (final g in batch) {
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) setState(() => _fx.removeWhere((e) => e['id'] == g['id']));
+      });
+    }
   }
 
   void _listenSeats() {
@@ -771,7 +797,6 @@ class _RoomScreenState extends State<RoomScreen> {
     }
     var target = (to != null && ids.contains(to)) ? to : ids.first;
     var qty = 1;
-    var sending = false;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -847,35 +872,45 @@ class _RoomScreenState extends State<RoomScreen> {
                   children: [
                     for (final g in gifts)
                       GestureDetector(
-                        onTap: sending
-                            ? null
-                            : () async {
-                                setS(() => sending = true);
-                                try {
-                                  await supa.rpc('send_gift', params: {
-                                    'p_room': widget.roomId,
-                                    'p_to': target,
-                                    'p_gift': g['id'],
-                                    'p_qty': qty,
-                                  });
-                                  final w = await fetchWallet();
-                                  setS(() => gems = w.gems);
-                                  _refreshMessages();
-                                } catch (e) {
-                                  final msg = e.toString();
-                                  if (mounted) {
-                                    toast(
-                                        context,
-                                        msg.contains('not enough gems')
-                                            ? 'رصيدك من الجواهر لا يكفي، اضغط + للشحن'
-                                            : msg.contains('target not in room')
-                                                ? 'هذا الشخص غادر الغرفة'
-                                                : friendlyError(e));
-                                  }
-                                } finally {
-                                  setS(() => sending = false);
-                                }
-                              },
+                        onTap: () async {
+                          // إرسال سريع بلا انتظار: نخصم محلياً فوراً ونؤكد الرصيد من الخادم بالخلفية
+                          final cost = ((g['price'] as num?) ?? 0).toInt() * qty;
+                          if (gems < cost) {
+                            toast(context, 'رصيدك من الجواهر لا يكفي، اضغط + للشحن');
+                            return;
+                          }
+                          setS(() => gems -= cost);
+                          try {
+                            await supa.rpc('send_gift', params: {
+                              'p_room': widget.roomId,
+                              'p_to': target,
+                              'p_gift': g['id'],
+                              'p_qty': qty,
+                            });
+                            _refreshMessages();
+                            fetchWallet().then((w) {
+                              try {
+                                setS(() => gems = w.gems);
+                              } catch (_) {}
+                            }).catchError((_) {});
+                          } catch (e) {
+                            fetchWallet().then((w) {
+                              try {
+                                setS(() => gems = w.gems);
+                              } catch (_) {}
+                            }).catchError((_) {});
+                            final msg = e.toString();
+                            if (mounted) {
+                              toast(
+                                  context,
+                                  msg.contains('not enough gems')
+                                      ? 'رصيدك من الجواهر لا يكفي، اضغط + للشحن'
+                                      : msg.contains('target not in room')
+                                          ? 'هذا الشخص غادر الغرفة'
+                                          : friendlyError(e));
+                            }
+                          }
+                        },
                         child: Container(
                           decoration: BoxDecoration(
                             color: C.glass,
@@ -962,39 +997,82 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
+  /// مركز مقعد المستخدم داخل مساحة الغرفة، أو null إن لم يكن على مايك.
+  Offset? _seatCenter(String? uid, RenderBox? base) {
+    if (uid == null || base == null) return null;
+    int? n;
+    if (uid == _hostId) {
+      n = 0;
+    } else {
+      for (final e in _seats.entries) {
+        if (e.value == uid) n = e.key;
+      }
+    }
+    if (n == null) return null;
+    final ro = _seatKeys[n]?.currentContext?.findRenderObject();
+    if (ro is! RenderBox || !ro.attached) return null;
+    return base.globalToLocal(ro.localToGlobal(ro.size.center(Offset.zero)));
+  }
+
   Widget _giftOverlay() {
-    final m = _giftFx;
-    if (m == null) return const SizedBox.shrink();
-    final meta = Map<String, dynamic>.from((m['meta'] as Map?) ?? const {});
-    final name = (_profiles[m['user_id']]?['name'] ?? '') as String;
+    if (_fx.isEmpty) return const SizedBox.shrink();
     return Positioned.fill(
+      key: _fxKey,
       child: IgnorePointer(
-        child: TweenAnimationBuilder<double>(
-          key: ValueKey(m['id']),
-          tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 2300),
-          builder: (c, t, _) {
-            final grow = t < 0.25 ? t / 0.25 : 1.0;
-            final fade = t > 0.8 ? (1 - t) / 0.2 : 1.0;
-            return Opacity(
-              opacity: fade.clamp(0.0, 1.0),
-              child: Center(
-                child: Transform.scale(
-                  scale: 0.5 + 0.6 * grow,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    _giftIcon(meta, 84),
-                    Text('$name  ×${meta['qty'] ?? 1}',
-                        style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            shadows: [Shadow(blurRadius: 8, color: Colors.black)])),
-                  ]),
-                ),
-              ),
-            );
-          },
-        ),
+        child: LayoutBuilder(builder: (ctx, box) {
+          final base = _fxKey.currentContext?.findRenderObject() as RenderBox?;
+          return Stack(clipBehavior: Clip.none, children: [
+            for (final m in _fx) _flyingGift(m, box.biggest, base),
+          ]);
+        }),
       ),
+    );
+  }
+
+  Widget _flyingGift(Map<String, dynamic> m, Size area, RenderBox? base) {
+    final meta = Map<String, dynamic>.from((m['meta'] as Map?) ?? const {});
+    final from = _seatCenter(m['user_id'] as String?, base) ?? Offset(area.width / 2, area.height * 0.62);
+    final to = _seatCenter(meta['to_id'] as String?, base) ?? Offset(area.width / 2, area.height * 0.2);
+    final name = (_profiles[m['user_id']]?['name'] ?? '') as String;
+    final qty = meta['qty'] ?? 1;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('fx${m['id']}'),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1300),
+      builder: (c, t, _) {
+        // 0..0.2 تظهر عند مايك المُرسِل، 0.2..0.7 تطير بقوس، 0.7..1 تنفجر عند المستلم
+        final fly = Curves.easeInOutCubic.transform(((t - 0.2) / 0.5).clamp(0.0, 1.0));
+        final mid = Offset.lerp(from, to, 0.5)! + const Offset(0, -70);
+        final p = Offset(
+          (1 - fly) * (1 - fly) * from.dx + 2 * (1 - fly) * fly * mid.dx + fly * fly * to.dx,
+          (1 - fly) * (1 - fly) * from.dy + 2 * (1 - fly) * fly * mid.dy + fly * fly * to.dy,
+        );
+        final appear = (t / 0.2).clamp(0.0, 1.0);
+        final burst = t > 0.7 ? (t - 0.7) / 0.3 : 0.0;
+        final scale = (0.4 + 0.7 * appear) * (1 + 0.9 * burst);
+        final opacity = (1 - burst).clamp(0.0, 1.0);
+        const sz = 64.0;
+        return Positioned(
+          left: p.dx - sz / 2,
+          top: p.dy - sz / 2,
+          child: Opacity(
+            opacity: opacity,
+            child: Transform.scale(
+              scale: scale,
+              child: SizedBox(
+                width: sz,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  _giftIcon(meta, sz),
+                  if (t < 0.7)
+                    Text('$name ×$qty',
+                        maxLines: 1,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, shadows: [Shadow(blurRadius: 6, color: Colors.black)])),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -1034,6 +1112,7 @@ class _RoomScreenState extends State<RoomScreen> {
         'body': '📷 صورة',
         'image_url': url,
       });
+      Future.delayed(const Duration(seconds: 15), () => removeChatImage(url));
     } catch (e) {
       if (mounted) toast(context, 'تعذّر الإرسال: ${friendlyError(e)}');
     }
@@ -1421,7 +1500,7 @@ class _RoomScreenState extends State<RoomScreen> {
     _flagSub?.cancel();
     _lookSub?.cancel();
     _seatStSub?.cancel();
-    _fxTimer?.cancel();
+    _imgTimer?.cancel();
     _bcastTimer?.cancel();
     _bcastSub?.cancel();
     _duckTimer?.cancel();

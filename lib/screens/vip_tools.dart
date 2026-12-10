@@ -79,6 +79,15 @@ Future<String?> pickAndUploadChatImage(BuildContext context) async {
   }
 }
 
+/// حذف صورة دردشة مؤقتة من التخزين (صور الغرف تُحذف بعد ثوانٍ لتوفير المساحة).
+Future<void> removeChatImage(String url) async {
+  try {
+    final i = url.indexOf('/avatars/');
+    if (i < 0) return;
+    await supa.storage.from('avatars').remove([Uri.decodeComponent(url.substring(i + 9).split('?').first)]);
+  } catch (_) {}
+}
+
 /// صورة داخل رسالة؛ تُكبَّر عند النقر.
 class ChatImage extends StatelessWidget {
   final String url;

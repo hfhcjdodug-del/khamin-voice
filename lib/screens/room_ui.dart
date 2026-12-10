@@ -132,7 +132,9 @@ extension _RoomUi on _RoomScreenState {
   }
 
   /// مقعد رقم n. 0 = المضيف.
-  Widget _seat(int n) {
+  Widget _seat(int n) => KeyedSubtree(key: seatKey(n), child: _seatInner(n));
+
+  Widget _seatInner(int n) {
     final uid = _seats[n];
     final isHostSeat = n == 0;
     final size = kStdAvatar + 6; // نفس الحجم لكل المقاعد بما فيها المضيف
@@ -557,6 +559,19 @@ extension _RoomUi on _RoomScreenState {
     ]);
   }
 
+  Future<void> _openFarm() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      builder: (c) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: SizedBox(height: MediaQuery.of(c).size.height * 0.88, child: const FarmScreen()),
+      ),
+    );
+  }
+
   /// قائمة المربعات (الزر السفلي الأيسر).
   Future<void> _menuSheet() async {
     final admin = _rank(_myRole) >= 2;
@@ -568,7 +583,7 @@ extension _RoomUi on _RoomScreenState {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _sheetTitle('ترفيه الغرفة'),
             _actGrid([
-              _Act(Icons.agriculture_rounded, 'المزرعة (قريباً)', () => toast(context, 'المزرعة قريباً'), color: const Color(0xFF16A34A), tint: const Color(0xFFDCFCE7)),
+              _Act(Icons.agriculture_rounded, 'المزرعة', _openFarm, color: const Color(0xFF16A34A), tint: const Color(0xFFDCFCE7)),
               _Act(Icons.casino_rounded, 'ألعاب جماعية (قريباً)', () => toast(context, 'قريباً'), color: const Color(0xFF2563EB), tint: const Color(0xFFE0F2FE)),
             ], c),
             _sheetTitle('المزيد'),
