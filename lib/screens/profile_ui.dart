@@ -48,7 +48,7 @@ extension _ProfileUi on _ProfileScreenState {
     _maybePlayMusic(lvl);
     final name = p['name'] as String;
     final honor = honorOf(_honor);
-    final height = (h * 0.4).clamp(300.0, 340.0);
+    final height = (h * 0.44).clamp(330.0, 380.0);
     return SizedBox(
       height: top + height,
       child: Stack(fit: StackFit.expand, children: [
@@ -83,6 +83,7 @@ extension _ProfileUi on _ProfileScreenState {
               _topBtn(Icons.more_horiz_rounded, _menu),
             ]),
             const Spacer(),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             // صورة الحساب بالإطار — كبيرة قرب الأعلى
             SizedBox(
               width: 100,
@@ -112,8 +113,10 @@ extension _ProfileUi on _ProfileScreenState {
                 ),
               ),
             ))),
-            SizedBox(height: _hasFrame(lvl) ? 6 : 8),
-            Row(mainAxisSize: MainAxisSize.min, children: [
+              const SizedBox(width: 4),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
               if (age != null || male || female) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
@@ -143,7 +146,7 @@ extension _ProfileUi on _ProfileScreenState {
                 _adminChip(lvl),
               ],
             ]),
-            const SizedBox(height: 8),
+                  const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               _pill(
                   Row(mainAxisSize: MainAxisSize.min, children: [
@@ -158,7 +161,11 @@ extension _ProfileUi on _ProfileScreenState {
               _pill(Text('${p['followers'] ?? 0} متابعين', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
                   onTap: () => _openFollows(true)),
             ]),
-            const SizedBox(height: 10),
+                  const SizedBox(height: 6),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 6),
             // الشارات: رتبة الشرف + أوسمة VIP للحساب الفعلية
             Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               GestureDetector(
@@ -167,6 +174,10 @@ extension _ProfileUi on _ProfileScreenState {
               ),
               if (lvl > 0) VipBadge(level: lvl, height: 30),
             ]),
+            if (_titles.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Align(alignment: AlignmentDirectional.centerStart, child: TitlesRow(codes: _titles, height: 30)),
+            ],
           ]),
         ),
         Positioned(
@@ -195,11 +206,13 @@ extension _ProfileUi on _ProfileScreenState {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(tabs[i],
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(tabs[i],
+                      maxLines: 1,
+                      softWrap: false,
                       style: TextStyle(
-                          fontSize: _tab2 == i ? 13.5 : 13,
+                          fontSize: 13,
                           fontWeight: _tab2 == i ? FontWeight.w900 : FontWeight.w600,
-                          color: _tab2 == i ? const Color(0xFF1F2937) : const Color(0xFF9CA3AF))),
+                          color: _tab2 == i ? const Color(0xFF1F2937) : const Color(0xFF9CA3AF)))),
                   const SizedBox(height: 4),
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
@@ -586,17 +599,12 @@ extension _ProfileUi on _ProfileScreenState {
           Row(children: [
             _idTile('VIP', const [Color(0xFFFED7AA), Color(0xFFFDBA74)], lvl > 0 ? VipBadge(level: lvl, height: 28) : null, lvl > 0 ? 'VIP $lvl' : 'لا شيء'),
             _idTile('مستوى الشرف', const [Color(0xFFFEF08A), Color(0xFFFDE047)], h.idx >= 0 ? HonorBadge(idx: h.idx, size: 38) : null, h.idx >= 0 ? h.name : 'لا شيء'),
-            _idTile('مستوى اللعبة', const [Color(0xFFFECACA), Color(0xFFFDA4AF)], LevelBadge(level: levelOf((p['xp'] as num?)?.toInt() ?? 0), size: 30), 'مستوى ${levelOf((p['xp'] as num?)?.toInt() ?? 0)}'),
             _idTile('النبيل', const [Color(0xFFFBCFE8), Color(0xFFF9A8D4)], titles > 0 ? const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 30) : null, titles > 0 ? '$titles لقب' : 'لا شيء'),
           ]),
           const SizedBox(height: 14),
           HonorSummary(pts: _honor),
           const SizedBox(height: 14),
           _giftsCard(),
-          if (_titles.isNotEmpty) ...[
-            _sec('الألقاب'),
-            TitlesRow(codes: _titles, height: 40),
-          ],
         ]);
       case 3:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -1177,7 +1177,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           await _loadExtra();
         }),
       ],
-      _gridTile('مستوى اللعبة', Icons.sports_esports_rounded, const Color(0xFFFCE7F3), later, asset: 'assets/icons/me_game.png', soon: true),
       _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later, asset: 'assets/icons/me_noble.png', soon: true),
       _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), () => showHonorSheet(context, _honor), asset: 'assets/icons/me_honor.png'),
       _gridTile('متجر', Icons.storefront_rounded, const Color(0xFFE0F2FE), () async {
@@ -1385,8 +1384,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: Colors.white,
+        systemNavigationBarColor: Colors.transparent,
         systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
       ),
       child: Scaffold(
         backgroundColor: Colors.white,

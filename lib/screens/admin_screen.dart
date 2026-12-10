@@ -86,7 +86,6 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'مستخدمون'),
               Tab(text: 'المدفوعات'),
               Tab(text: 'المهام'),
-              Tab(text: 'الألقاب والمستويات'),
               Tab(text: 'طريقة اللعب'),
               Tab(text: 'الجولات والأسعار'),
               Tab(text: 'شاشة الدخول'),
@@ -106,7 +105,6 @@ class AdminScreen extends StatelessWidget {
           _UsersAdminTab(),
           _PaymentsAdminTab(),
           _MissionsAdminTab(),
-          _BadgesAdminTab(),
           _TutorialAdminTab(),
           _PlaySettingsTab(),
           _LoginMediaTab(),
@@ -939,7 +937,7 @@ class _UsersAdminTabState extends State<_UsersAdminTab> {
   Widget build(BuildContext context) {
     final u = _u;
     return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('رفع مستوى أي حساب', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      const Text('إدارة حساب', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
       const SizedBox(height: 10),
       TextField(
         controller: _q,
@@ -958,19 +956,9 @@ class _UsersAdminTabState extends State<_UsersAdminTab> {
             Text('@${u['username']} · ID ${u['num']}',
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(color: Color(0xFF6B7280))),
-            const SizedBox(height: 6),
-            Text('النقاط: ${u['xp']}', style: const TextStyle(color: Color(0xFF6B7280))),
           ]),
         ),
         const SizedBox(height: 12),
-        TextField(
-          controller: _lvl,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'المستوى الجديد (1 - 100)'),
-        ),
-        const SizedBox(height: 12),
-        GradButton(label: 'تطبيق المستوى', icon: Icons.trending_up_rounded, onPressed: _setLevel),
-        const Divider(height: 32, color: Color(0xFFE5E7EB)),
         TextField(
           controller: _gem,
           keyboardType: const TextInputType.numberWithOptions(signed: true),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'active_room.dart';
 import 'ads.dart';
 import 'config.dart';
 import 'dlog.dart';
@@ -38,9 +39,11 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
-    systemNavigationBarColor: Colors.white,
+    systemNavigationBarColor: Colors.transparent,
     systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
   ));
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // نعرض شاشة فوراً ثم نجهّز الخلفية، حتى لا يبقى التطبيق معلّقاً بلا أي إشارة لو تأخر الاتصال.
   runApp(const _Boot());
 }
@@ -143,12 +146,12 @@ class KhaminApp extends StatelessWidget {
           value: const SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness: Brightness.dark,
-            systemNavigationBarColor: Colors.white,
-            systemNavigationBarDividerColor: Colors.white,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarDividerColor: Colors.transparent,
             systemNavigationBarIconBrightness: Brightness.dark,
             systemNavigationBarContrastEnforced: false,
           ),
-          child: GradientBg(child: child!),
+          child: GradientBg(child: _KeepInset(child: child!)),
         ),
       ),
       theme: base.copyWith(
@@ -201,6 +204,28 @@ class AuthGate extends StatelessWidget {
       builder: (context, snap) {
         final session = snap.data?.session ?? supa.auth.currentSession;
         return session == null ? const SignInScreen() : const BanGate(child: ShellScreen());
+      },
+    );
+  }
+}
+
+/// نافذة شفافة لشريط التنقل: نبقي كل شيء في مكانه بإضافة هامش سفلي بمقدار الشريط،
+/// ما عدا داخل الغرفة فهي تتعامل مع الهامش بنفسها فتمتد خلفيتها تحت الشريط.
+class _KeepInset extends StatelessWidget {
+  final Widget child;
+  const _KeepInset({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: ActiveRoom.expanded,
+      builder: (ctx, exp, _) {
+        if (exp) return child;
+        final b = MediaQuery.viewPaddingOf(ctx).bottom;
+        return Padding(
+          padding: EdgeInsets.only(bottom: b),
+          child: MediaQuery.removePadding(context: ctx, removeBottom: true, child: child),
+        );
       },
     );
   }
