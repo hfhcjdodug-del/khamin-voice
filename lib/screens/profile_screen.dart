@@ -746,7 +746,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     if (lvl > 0) ...[
                       const SizedBox(width: 6),
-                      VipBadge(level: lvl, height: 28),
+                      VipBadge(level: lvl, height: 26),
                     ],
                     if (lvl >= 2) ...[
                       const SizedBox(width: 5),

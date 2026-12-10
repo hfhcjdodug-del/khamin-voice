@@ -165,7 +165,7 @@ extension _ProfileUi on _ProfileScreenState {
                 onTap: () => showHonorSheet(context, _honor),
                 child: HonorBadge(idx: honor.idx, size: 34),
               ),
-              if (lvl > 0) VipBadge(level: lvl, height: 36),
+              if (lvl > 0) VipBadge(level: lvl, height: 30),
             ]),
           ]),
         ),
@@ -584,7 +584,7 @@ extension _ProfileUi on _ProfileScreenState {
           const SizedBox(height: 4),
           _sec('الهوية'),
           Row(children: [
-            _idTile('VIP', const [Color(0xFFFED7AA), Color(0xFFFDBA74)], lvl > 0 ? VipBadge(level: lvl, height: 38) : null, lvl > 0 ? 'VIP $lvl' : 'لا شيء'),
+            _idTile('VIP', const [Color(0xFFFED7AA), Color(0xFFFDBA74)], lvl > 0 ? VipBadge(level: lvl, height: 28) : null, lvl > 0 ? 'VIP $lvl' : 'لا شيء'),
             _idTile('مستوى الشرف', const [Color(0xFFFEF08A), Color(0xFFFDE047)], h.idx >= 0 ? HonorBadge(idx: h.idx, size: 38) : null, h.idx >= 0 ? h.name : 'لا شيء'),
             _idTile('مستوى اللعبة', const [Color(0xFFFECACA), Color(0xFFFDA4AF)], LevelBadge(level: levelOf((p['xp'] as num?)?.toInt() ?? 0), size: 30), 'مستوى ${levelOf((p['xp'] as num?)?.toInt() ?? 0)}'),
             _idTile('النبيل', const [Color(0xFFFBCFE8), Color(0xFFF9A8D4)], titles > 0 ? const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 30) : null, titles > 0 ? '$titles لقب' : 'لا شيء'),

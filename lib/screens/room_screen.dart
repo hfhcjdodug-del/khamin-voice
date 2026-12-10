@@ -1464,7 +1464,7 @@ class _RoomScreenState extends State<RoomScreen> {
               Text(name,
                   style: const TextStyle(
                       fontSize: 13, color: Color(0xFFC4B5FD), fontWeight: FontWeight.w800)),
-              if (vipLevelOfRow(prof) > 0) VipBadge(level: vipLevelOfRow(prof), height: 24, wings: false),
+              if (vipLevelOfRow(prof) > 0) VipBadge(level: vipLevelOfRow(prof), height: 22, wings: false),
               if (prof?['verified'] == true)
                 const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 18),
               if (honorOf((prof?['honor_pts'] as num?)?.toInt() ?? 0).idx >= 0)

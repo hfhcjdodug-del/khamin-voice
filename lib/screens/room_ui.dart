@@ -1303,7 +1303,7 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
           ]),
           const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (vl > 0) ...[VipBadge(level: vl, height: 30), const SizedBox(width: 6)],
+            if (vl > 0) ...[VipBadge(level: vl, height: 26), const SizedBox(width: 6)],
             GestureDetector(onTap: () => showHonorSheet(context, _honor), child: HonorBadge(idx: honorOf(_honor).idx, size: 30)),
             if ((widget.row?['verified'] ?? _d['verified']) == true) ...[
               const SizedBox(width: 6),
