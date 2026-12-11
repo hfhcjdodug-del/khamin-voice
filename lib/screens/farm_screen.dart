@@ -33,6 +33,7 @@ class _FarmScreenState extends State<FarmScreen> {
   int _spin = 0;
   final Map<int, int> _extra = {}; // رهانات لم يؤكدها الخادم بعد
   int _inflight = 0;
+  int _betSeq = 0;
   bool _errShown = false;
   Future<void> _q = Future.value();
   int? _pulse;
@@ -47,10 +48,15 @@ class _FarmScreenState extends State<FarmScreen> {
       if (!mounted || _s == null) return;
       final el = DateTime.now().difference(_fetchedAt).inMilliseconds / 1000.0;
       final left = (_fetchedLeft - el).clamp(0, 999).toDouble();
-      setState(() {
+      final closedNow = left <= 2;
+      if (left.ceil() != _left.ceil() || closedNow) {
+        setState(() {
+          _left = left;
+          if (closedNow) _spin = (_spin + 1) % 8;
+        });
+      } else {
         _left = left;
-        _spin = (_spin + 1) % 8;
-      });
+      }
       if (left <= 0 && _s!['round_id'] != null) _fetch();
     });
   }
@@ -68,11 +74,20 @@ class _FarmScreenState extends State<FarmScreen> {
   Future<void> _fetch() async {
     if (_fetching || _inflight > 0) return;
     _fetching = true;
+    final seq = _betSeq;
     try {
       final r = await supa.rpc('farm_state');
       final s = Map<String, dynamic>.from(r as Map);
       final w = await fetchWallet();
-      if (!mounted) return;
+      if (!mounted) {
+        _fetching = false;
+        return;
+      }
+      if (seq != _betSeq || _inflight > 0) {
+        // وصلت نتيجة قديمة بعد رهان جديد: تجاهلها حتى لا تمسح الرهانات المعروضة
+        _fetching = false;
+        return;
+      }
       final lastRound = s['last_round'] as int?;
       setState(() {
         _s = s;
@@ -124,6 +139,7 @@ class _FarmScreenState extends State<FarmScreen> {
       if (mounted && _pulse == item) setState(() => _pulse = null);
     });
     final amount = _stake;
+    _betSeq++;
     _inflight++;
     _q = _q.then((_) async {
       try {
@@ -295,6 +311,7 @@ class _FarmScreenState extends State<FarmScreen> {
                   left: cx + R * math.cos(a) - d / 2,
                   top: cy + R * math.sin(a) - d / 2,
                   child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => _tap(idx),
                     child: AnimatedScale(
                       scale: _pulse == idx ? 1.1 : 1,

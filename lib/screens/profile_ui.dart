@@ -98,11 +98,7 @@ extension _ProfileUi on _ProfileScreenState {
               child: Container(
                 width: kStdAvatar,
                 height: kStdAvatar,
-                padding: EdgeInsets.all(_hasFrame(lvl) ? 0 : 3),
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _hasFrame(lvl) ? Colors.transparent : Colors.white,
-                    gradient: _hasFrame(lvl) ? null : const LinearGradient(colors: [Color(0xFFFFE082), Color(0xFFA855F7)])),
+                decoration: const BoxDecoration(shape: BoxShape.circle),
                 child: ClipOval(
                   child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
                       ? NetImage(_animUrl!,
@@ -205,13 +201,13 @@ extension _ProfileUi on _ProfileScreenState {
               behavior: HitTestBehavior.opaque,
               onTap: () => _r(() => _tab2 = i),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   FittedBox(fit: BoxFit.scaleDown, child: Text(tabs[i],
                       maxLines: 1,
                       softWrap: false,
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 11.5,
                           fontWeight: _tab2 == i ? FontWeight.w900 : FontWeight.w600,
                           color: _tab2 == i ? const Color(0xFF1F2937) : const Color(0xFF9CA3AF)))),
                   const SizedBox(height: 4),
@@ -385,7 +381,7 @@ extension _ProfileUi on _ProfileScreenState {
   Widget _pAvatar(String? url, String name, double size) => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2), color: const Color(0xFFE5E7EB)),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE5E7EB)),
         child: ClipOval(
           child: (url != null && url.isNotEmpty)
               ? NetImage(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name))

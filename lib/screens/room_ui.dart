@@ -199,13 +199,18 @@ extension _RoomUi on _RoomScreenState {
             height: size + 14,
             child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
               MicSkin(skin: (_look['mic_skin'] ?? 'none') as String, url: _look['mic_skin_url'] as String?, size: size + 14),
-              Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: speaking && !off ? _kMute : Colors.transparent, width: 2.2),
-                ),
-                child: rowAvatar(prof, name, size - 6),
+              SizedBox(
+                width: size,
+                height: size,
+                child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                  rowAvatar(prof, name, size),
+                  if (speaking && !off)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _kMute, width: 2.4))),
+                      ),
+                    ),
+                ]),
               ),
               if (role == 'owner')
                 const Positioned(top: -2, left: 2, child: Icon(Icons.workspace_premium_rounded, color: Color(0xFFFBBF24), size: 22)),

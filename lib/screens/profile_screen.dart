@@ -698,34 +698,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Spacer(),
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               SizedBox(
-                width: 96,
-                height: 92,
+                width: 112,
+                height: 104,
                 child: Center(
                   // صورة دائرية نظيفة لكل المستخدمين — الـ VIP يظهر كشارة بجانب الاسم
                   child: FramedAvatar(
-                    size: 72,
+                    size: 86,
                     frameUrl: _frameUrl,
                     selFrame: _selFrame,
                     vipLevel: lvl,
                     honorPts: _honor,
                     child: Container(
-                    width: 72,
-                    height: 72,
-                    padding: EdgeInsets.all(_hasFrame(lvl) ? 0 : 2.5),
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: _hasFrame(lvl) ? Colors.transparent : Colors.white),
+                    width: 86,
+                    height: 86,
+                    decoration: const BoxDecoration(shape: BoxShape.circle),
                     child: ClipOval(
                       child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
                           ? NetImage(_animUrl!,
                               fit: BoxFit.cover,
-                              width: 72,
-                              height: 72,
+                              width: 86,
+                              height: 86,
                               errorBuilder: (_, __, ___) => _avatarFallback(name))
                           : av.isEmpty
                           ? _avatarFallback(name)
                           : NetImage(av,
                               fit: BoxFit.cover,
-                              width: 72,
-                              height: 72,
+                              width: 86,
+                              height: 86,
                               errorBuilder: (_, __, ___) => _avatarFallback(name)),
                     ),
                   ),
@@ -1027,7 +1026,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: GestureDetector(
           onTap: onTap,
           child: AspectRatio(
-            aspectRatio: 481 / 154,
+            aspectRatio: 481 / 112,
             child: Stack(fit: StackFit.expand, children: [
               Image.asset(asset, fit: BoxFit.fill),
               Positioned(

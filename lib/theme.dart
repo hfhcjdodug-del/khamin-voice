@@ -164,21 +164,12 @@ class Avatar extends StatelessWidget {
           style: TextStyle(
               fontSize: size * 0.42, fontWeight: FontWeight.w800, color: Colors.white)),
     );
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      width: size + 8,
-      height: size + 8,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: speaking ? C.green : C.line,
-          width: speaking ? 3 : 1.5,
-        ),
-        boxShadow: speaking
-            ? [BoxShadow(color: C.green.withValues(alpha: 0.6), blurRadius: 14)]
-            : null,
-      ),
+    return Container(
+      width: size,
+      height: size,
+      foregroundDecoration: speaking
+          ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.green, width: 2.5))
+          : null,
       child: ClipOval(
         child: (url == null || url!.isEmpty)
             ? fallback
