@@ -119,38 +119,3 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   }
 }
 
-class AchievementsScreen extends StatelessWidget {
-  final Map<String, dynamic> profile;
-  const AchievementsScreen({super.key, required this.profile});
-
-  @override
-  Widget build(BuildContext context) {
-    final earned = achievements.where((a) => a.test(profile)).length;
-    return Scaffold(
-      appBar: AppBar(title: Text('الإنجازات ($earned/${achievements.length})',
-          style: const TextStyle(fontWeight: FontWeight.w800))),
-      body: GridView.count(
-        padding: const EdgeInsets.all(16),
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.05,
-        children: [
-          for (final a in achievements)
-            GlassCard(
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                AchBadge(a: a, earned: a.test(profile), size: 58, showLabel: false),
-                const SizedBox(height: 8),
-                Text(a.title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                Text(a.sub,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xFF6B7280), fontSize: 11)),
-              ]),
-            ),
-        ],
-      ),
-    );
-  }
-}

@@ -1051,7 +1051,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _summaryCards(Map<String, dynamic> p) {
     final w = _wallet;
-    final ach = achievements.where((a) => a.test(p)).toList();
+    final rubies = (w?.rubyPts ?? 0) ~/ rubyPtsPer;
     return Row(children: [
       _summaryCard(
         'assets/icons/card_acc.png',
@@ -1063,12 +1063,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const SizedBox(width: 10),
       _summaryCard(
         'assets/icons/card_ach.png',
-        'إنجازاتي',
+        'الياقوت',
         Image.asset('assets/icons/ruby.png', width: 20, height: 20),
-        Text('${ach.length}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink)),
-        () => _sheet(Wrap(spacing: 10, runSpacing: 12, children: [
-          for (final a in achievements) AchBadge(a: a, earned: a.test(p), size: 52),
-        ])),
+        Text('$rubies', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink)),
+        () => showModalBottomSheet(
+          context: context,
+          backgroundColor: Colors.white,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+          builder: (_) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: ValueListenableBuilder<int>(
+                valueListenable: _walletTick,
+                builder: (_, __, ___) => Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('تحويل الياقوت إلى جواهر', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink)),
+                  const SizedBox(height: 12),
+                  _walletCard(),
+                ]),
+              ),
+            ),
+          ),
+        ),
       ),
     ]);
   }

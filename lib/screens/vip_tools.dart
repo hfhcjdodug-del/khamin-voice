@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../widgets/net_image.dart';
 import 'dart:typed_data';
 
@@ -162,10 +163,12 @@ class FramedAvatar extends StatelessWidget {
       return SizedBox(width: size, height: size, child: child);
     }
     double side, left, top, h;
+    double honorScale = 1;
     Widget img;
     if (hk != null && !custom && !official && !useVip) {
       final m = kHonorFrame[hk]!;
-      side = size / (m[0] * 1.06);
+      side = math.min(size / (m[0] * 1.06), size * 1.9);
+      honorScale = (side * m[0] * 1.06 / size).clamp(0.5, 1.0);
       h = side * m[3];
       left = size / 2 - m[1] * side;
       top = size / 2 - m[2] * h;
@@ -735,7 +738,7 @@ class _VipIdScreenState extends State<VipIdScreen> {
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('اعتماد الـ ID', style: TextStyle(fontWeight: FontWeight.w800)),
-        content: Text('سيصبح رقمك $n. يعود رقمك الأصلي تلقائياً عند انتهاء VIP.'),
+        content: Text('سيصبح رقمك $n ولا يمكن تغييره أو استخدامه من غيرك، ويبقى لك حتى ينتهي VIP ثم يعود رقمك الأصلي تلقائياً.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('اعتماد')),
@@ -750,7 +753,9 @@ class _VipIdScreenState extends State<VipIdScreen> {
       if (mounted) toast(context, 'تم اعتماد الـ ID $n ✨');
       await _suggest();
     } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
+      if (mounted) {
+        toast(context, e.toString().contains('id locked') ? 'لديك ID مميز بالفعل ولا يمكن تغييره حتى ينتهي VIP' : friendlyError(e));
+      }
       await _suggest();
     }
     if (mounted) setState(() => _busy = false);

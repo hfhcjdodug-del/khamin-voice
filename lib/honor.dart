@@ -160,33 +160,218 @@ class HonorStrip extends StatelessWidget {
 const _ink = Color(0xFF1F2937);
 const _soft = Color(0xFF6B7280);
 
-Future<void> showHonorSheet(BuildContext context, int pts) {
-  final h = honorOf(pts);
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.white,
-    barrierColor: Colors.black54,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-    builder: (c) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.88,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      builder: (c, sc) => DefaultTextStyle.merge(
-        style: const TextStyle(color: _ink),
-        child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(16, 10, 16, 28), children: [
-          Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0xFFD1D5DB), borderRadius: BorderRadius.circular(3)))),
-          const SizedBox(height: 14),
-          _headerCard(h),
-          const SizedBox(height: 16),
-          for (var t = 0; t < kHonorTiers.length; t++) _tierCard(t, h),
-          const SizedBox(height: 6),
-          _howCard(),
+Future<void> showHonorSheet(BuildContext context, int pts) =>
+    Navigator.push(context, MaterialPageRoute(builder: (_) => HonorPage(pts: pts)));
+
+class _DotLine extends CustomPainter {
+  final Color color;
+  _DotLine(this.color);
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()..color = color;
+    for (double y = 0; y < s.height; y += 9) {
+      c.drawCircle(Offset(s.width / 2, y + 2), 1.8, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotLine o) => o.color != color;
+}
+
+/// صفحة مستوى الشرف الكاملة: بطاقة المستخدم + خط زمني بكل المستويات ومكافآتها.
+class HonorPage extends StatefulWidget {
+  final int pts;
+  const HonorPage({super.key, required this.pts});
+  @override
+  State<HonorPage> createState() => _HonorPageState();
+}
+
+class _HonorPageState extends State<HonorPage> {
+  String _name = '';
+  String? _avatar;
+  final _sc = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    () async {
+      try {
+        final r = await supa.from('profiles').select('name, avatar_url').eq('id', myId).maybeSingle();
+        if (mounted && r != null) setState(() { _name = (r['name'] ?? '').toString(); _avatar = r['avatar_url'] as String?; });
+      } catch (_) {}
+    }();
+  }
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = honorOf(widget.pts);
+    const gold = Color(0xFFF5C76A);
+    const dark1 = Color(0xFF2B2113), dark2 = Color(0xFF5A4320);
+    return Scaffold(
+      backgroundColor: const Color(0xFF1B150C),
+      body: DefaultTextStyle.merge(
+        style: const TextStyle(color: Colors.white),
+        child: CustomScrollView(controller: _sc, slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [dark2, dark1]),
+              ),
+              padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 6, 16, 18),
+              child: Column(children: [
+                Row(children: [
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white)),
+                  const Expanded(child: Center(child: Text('مستوى الشرف', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)))),
+                  const SizedBox(width: 48),
+                ]),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: gold.withValues(alpha: 0.5)),
+                  ),
+                  child: Column(children: [
+                    Row(children: [
+                      HonorBadge(idx: h.idx, size: 72),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(_name.isEmpty ? 'مستواي' : _name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          Text(h.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
+                          Text('نقاطك: ${fmtNum(h.pts)}', style: const TextStyle(fontSize: 13, color: Colors.white70)),
+                        ]),
+                      ),
+                    ]),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Stack(children: [
+                        Container(height: 10, color: Colors.white24),
+                        FractionallySizedBox(widthFactor: h.progress == 0 ? 0.02 : h.progress, child: Container(height: 10, color: gold)),
+                      ]),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      h.isTop && h.pts >= kHonorPeak
+                          ? 'وصلت إلى القمة النهائية 👑'
+                          : 'تبقّى ${fmtNum(h.remaining)} نقطة للوصول إلى ${h.nextName}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                    ),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
+              child: Column(children: [
+                const Text(
+                  'ترتفع رتبتك كلما دعمت الآخرين بالهدايا وتفاعلت داخل التطبيق. كل مستوى تبلغه يمنحك شارة وإطاراً جديدين تظهر بجانب اسمك وصورتك.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.7, color: Colors.white70),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 8),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Color(0xFFB8862F), Color(0xFFF5C76A), Color(0xFFB8862F)]),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text('مستوى المجد المقابل', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF3A2A12))),
+                ),
+              ]),
+            ),
+          ),
+          SliverList.builder(
+            itemCount: 40,
+            itemBuilder: (_, i) => _timelineRow(i, h),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+              child: DefaultTextStyle.merge(style: const TextStyle(color: _ink), child: _howCard()),
+            ),
+          ),
         ]),
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _timelineRow(int i, HonorInfo h) {
+    final tier = kHonorTiers[i ~/ 4];
+    final reached = h.idx >= i;
+    final current = h.idx == i;
+    const gold = Color(0xFFF5C76A);
+    final name = '${tier.name} ${_roman[i % 4]}';
+    final node = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: reached ? const Color(0xFF4A3716) : Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: current ? gold : (reached ? gold.withValues(alpha: 0.5) : Colors.white12), width: current ? 2 : 1),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        HonorBadge(idx: i, size: 38, locked: !reached),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: reached ? gold : Colors.white70)),
+            Text('${fmtNum(honorThreshold(i))} نقطة', style: const TextStyle(fontSize: 11, color: Colors.white60)),
+            if (current) const Text('أنت هنا', style: TextStyle(fontSize: 10, color: gold, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+      ]),
+    );
+    Widget reward(String label, Widget w) => Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: 62, height: 62, child: FittedBox(fit: BoxFit.contain, child: w)),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(fontSize: 10, color: Colors.white60)),
+        ]);
+    return IntrinsicHeight(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(flex: 11, child: Align(alignment: AlignmentDirectional.centerEnd, child: node)),
+          SizedBox(
+            width: 28,
+            child: Stack(alignment: Alignment.center, children: [
+              Positioned.fill(child: CustomPaint(painter: _DotLine(reached ? gold : Colors.white24))),
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: reached ? gold : const Color(0xFF1B150C),
+                  border: Border.all(color: reached ? gold : Colors.white30, width: 2),
+                ),
+              ),
+            ]),
+          ),
+          Expanded(
+            flex: 10,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(mainAxisAlignment: MainAxisAlignment.start, children: [
+                Opacity(opacity: reached ? 1 : 0.55, child: reward('شارة', HonorBadge(idx: i, size: 40))),
+                const SizedBox(width: 10),
+                Opacity(opacity: reached ? 1 : 0.55, child: reward('إطار', HonorFramePreview(idx: i, size: 30))),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 Widget _headerCard(HonorInfo h) {

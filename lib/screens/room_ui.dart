@@ -1336,7 +1336,7 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
             decoration: BoxDecoration(color: const Color(0xFFF4F6FB), borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Text('جدار الإنجازات', style: TextStyle(fontWeight: FontWeight.w800, color: _kInk)),
+                const Text('الألقاب', style: TextStyle(fontWeight: FontWeight.w800, color: _kInk)),
                 const Spacer(),
                 Text('الألقاب: ${_titles.length}', style: const TextStyle(color: _kSoft, fontSize: 12)),
               ]),
