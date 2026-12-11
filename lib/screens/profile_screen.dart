@@ -17,6 +17,7 @@ import 'profile_actions.dart';
 import 'rewards_screen.dart';
 import 'settings_screen.dart';
 import 'visitors_screen.dart';
+import 'leaderboard_screen.dart';
 import 'vip_unban_screen.dart';
 import '../vip.dart';
 import '../audio.dart';
@@ -1194,6 +1195,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }),
       ],
       _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later, asset: 'assets/icons/me_noble.png', soon: true),
+      _gridTile('التصنيف', Icons.leaderboard_rounded, const Color(0xFFFEF3C7), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen()))),
       _gridTile('مستوى الشرف', Icons.military_tech_rounded, const Color(0xFFEDE9FE), () => showHonorSheet(context, _honor), asset: 'assets/icons/me_honor.png'),
       _gridTile('متجر', Icons.storefront_rounded, const Color(0xFFE0F2FE), () async {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen()));

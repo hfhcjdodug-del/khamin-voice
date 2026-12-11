@@ -1,0 +1,2 @@
+-- v43: التصنيف (ترتيب الأثرياء والجاذبية) يومي/أسبوعي/شهري/كلي من gift_log. مطبّق عبر apply_migration.
+-- انظر الدالة public.leaderboard(p_kind 'rich'|'charm', p_period 'day'|'week'|'month'|'all') -> jsonb
