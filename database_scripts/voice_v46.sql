@@ -1,0 +1,2 @@
+-- v46: مستوى الثروة (مجموع ما أُهدي) والجاذبية (مجموع ما استُلم): المستوى = floor(sqrt(المجموع/500)) حتى 100.
+-- الدوال: lv_of, user_levels(uid), room_leaderboard(period). مطبّق عبر apply_migration.

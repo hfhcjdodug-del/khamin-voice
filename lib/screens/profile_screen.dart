@@ -19,6 +19,7 @@ import 'settings_screen.dart';
 import 'visitors_screen.dart';
 import 'leaderboard_screen.dart';
 import 'badges_screen.dart';
+import '../widgets/levels_card.dart';
 import 'vip_unban_screen.dart';
 import '../vip.dart';
 import '../audio.dart';

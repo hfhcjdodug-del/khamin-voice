@@ -34,7 +34,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       _err = false;
     });
     try {
-      final r = await supa.rpc('leaderboard', params: {'p_kind': _kind, 'p_period': _period}) as List;
+      final r = (_kind == 'rooms'
+          ? await supa.rpc('room_leaderboard', params: {'p_period': _period})
+          : await supa.rpc('leaderboard', params: {'p_kind': _kind, 'p_period': _period})) as List;
       if (!mounted || my != _req) return;
       setState(() => _rows = r.map((e) => Map<String, dynamic>.from(e as Map)).toList());
     } catch (_) {
@@ -42,8 +44,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     }
   }
 
-  void _open(Map<String, dynamic> r) =>
-      Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: r['id'] as String)));
+  void _open(Map<String, dynamic> r) => _kind == 'rooms'
+      ? null
+      : Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: r['id'] as String)));
 
   Widget _chip(String label, bool on, VoidCallback f) => Expanded(
         child: GestureDetector(
@@ -99,6 +102,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               _kind = 'charm';
               _load();
             }),
+            _chip('الغرف', _kind == 'rooms', () {
+              _kind = 'rooms';
+              _load();
+            }),
           ]),
         ),
         Padding(
@@ -118,7 +125,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   ? const Center(child: CircularProgressIndicator(color: C.pink))
                   : rows.isEmpty
                       ? Center(
-                          child: Text(_kind == 'rich' ? 'لا توجد إهداءات في هذه الفترة بعد' : 'لا توجد هدايا مستلمة في هذه الفترة بعد',
+                          child: Text(_kind == 'rich' ? 'لا توجد إهداءات في هذه الفترة بعد' : (_kind == 'rooms' ? 'لا توجد غرف مدعومة في هذه الفترة بعد' : 'لا توجد هدايا مستلمة في هذه الفترة بعد'),
                               style: const TextStyle(color: Color(0xFF6B7280))))
                       : ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 24), children: [
                           if (rows.isNotEmpty)

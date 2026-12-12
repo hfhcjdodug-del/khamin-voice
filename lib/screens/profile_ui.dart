@@ -599,6 +599,7 @@ extension _ProfileUi on _ProfileScreenState {
             _idTile('النبيل', const [Color(0xFFFBCFE8), Color(0xFFF9A8D4)], titles > 0 ? const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 30) : null, titles > 0 ? '$titles لقب' : 'لا شيء'),
           ]),
           const SizedBox(height: 14),
+          LevelsCard(userId: widget.userId),
           HonorSummary(pts: _honor),
           const SizedBox(height: 14),
           _giftsCard(),
