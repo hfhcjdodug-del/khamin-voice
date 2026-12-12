@@ -1,0 +1,1 @@
+-- v48: room_leaderboard uses rooms.title (applied via apply_migration)

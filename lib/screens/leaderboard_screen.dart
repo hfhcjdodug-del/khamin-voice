@@ -4,6 +4,7 @@ import '../honor.dart';
 import '../main.dart';
 import '../theme.dart';
 import 'profile_screen.dart';
+import 'rooms_tab.dart';
 import 'vip_tools.dart';
 
 /// التصنيف: ترتيب الأثرياء (الأكثر إهداءً) والجاذبية (الأكثر استلاماً) حسب الفترة.
@@ -44,8 +45,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     }
   }
 
+  Future<void> _openRoomRow(Map<String, dynamic> r) async {
+    try {
+      final row = await supa.from('rooms').select().eq('id', r['id'] as String).maybeSingle();
+      if (row == null) {
+        if (mounted) toast(context, 'الغرفة لم تعد متاحة');
+        return;
+      }
+      final room = Map<String, dynamic>.from(row);
+      room['title'] = room['title'] ?? room['name'] ?? r['name'];
+      if (!mounted) return;
+      await openRoom(context, room);
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
   void _open(Map<String, dynamic> r) => _kind == 'rooms'
-      ? null
+      ? _openRoomRow(r)
       : Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: r['id'] as String)));
 
   Widget _chip(String label, bool on, VoidCallback f) => Expanded(
