@@ -1,0 +1,1 @@
+-- v45: الستوري (24 ساعة): stories/story_views، add_story/stories_feed/story_seen، وحذف دوري purge-stories كل 10 دقائق. مطبّق عبر apply_migration.

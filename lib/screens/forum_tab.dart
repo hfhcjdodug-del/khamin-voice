@@ -9,6 +9,7 @@ import '../media.dart';
 import '../theme.dart';
 import 'chat_screen.dart';
 import 'profile_screen.dart';
+import 'stories.dart';
 
 const _ink = Color(0xFF1F2937);
 const _soft = Color(0xFF9CA3AF);
@@ -338,6 +339,7 @@ class _ForumTabState extends State<ForumTab> {
               ),
             ]),
           ),
+          const StoriesBar(),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => _load(silent: true),
