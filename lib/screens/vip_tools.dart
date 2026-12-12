@@ -12,6 +12,7 @@ import '../main.dart';
 import '../mp3_trim.dart';
 import '../media.dart';
 import '../store_meta.dart';
+import '../svga.dart';
 import '../honor.dart';
 import '../honor_frames_meta.dart';
 import '../theme.dart';
