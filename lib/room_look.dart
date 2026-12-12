@@ -1,6 +1,14 @@
 import 'widgets/net_image.dart';
 import 'package:flutter/material.dart';
 
+/// صورة خلفية: رابط شبكة، أو 'asset:مسار' لخلفية مضمّنة في التطبيق.
+Widget bgImage(String url, {BoxFit fit = BoxFit.cover, Widget Function(BuildContext, Object, StackTrace?)? errorBuilder}) {
+  if (url.startsWith('asset:')) {
+    return Image.asset(url.substring(6), fit: fit, errorBuilder: errorBuilder);
+  }
+  return NetImage(url, fit: fit, errorBuilder: errorBuilder);
+}
+
 /// خلفيات الغرفة الجاهزة (المعرّف يُحفظ في rooms.bg_preset).
 class RoomBgPreset {
   final String id;
@@ -51,7 +59,7 @@ class RoomBackground extends StatelessWidget {
     final grad = DecoratedBox(decoration: BoxDecoration(gradient: roomBgOf(preset).gradient));
     return Stack(fit: StackFit.expand, children: [
       if (url != null && url!.isNotEmpty)
-        NetImage(url!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => grad)
+        bgImage(url!, errorBuilder: (_, __, ___) => grad)
       else
         grad,
       if ((url == null || url!.isEmpty) && roomBgOf(preset).id == 'night')

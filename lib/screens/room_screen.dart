@@ -1365,7 +1365,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     ),
                     for (final b in catalog)
                       cell(
-                        bg: NetImage(b['image_url'] as String,
+                        bg: bgImage(b['image_url'] as String,
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF312E81))),
                         label: b['name'] as String,
