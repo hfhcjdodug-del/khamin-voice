@@ -1,0 +1,2 @@
+-- v44: مركز الشارات (شارات الإهداء: 10/50/200 هدية من نفس النوع). مطبّق عبر apply_migration.
+-- الجدول badge_claims، الدوال badges_overview() و claim_badge(gift, tier)؛ الاستحقاق يُحسب من gift_log في قاعدة البيانات.
