@@ -35,6 +35,8 @@ class _ShellScreenState extends State<ShellScreen> {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 5), (_) => _checkInvites());
     _checkInvites();
+    _unreadTimer = Timer.periodic(const Duration(seconds: 15), (_) => _loadUnread());
+    _loadUnread();
     NoticeListener.start();
     HonorTicker.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -42,8 +44,20 @@ class _ShellScreenState extends State<ShellScreen> {
     });
   }
 
+  Timer? _unreadTimer;
+  int _unread = 0;
+
+  Future<void> _loadUnread() async {
+    try {
+      final r = await supa.from('dms').select('id').eq('receiver_id', myId).isFilter('read_at', null).limit(100);
+      final n = (r as List).length;
+      if (mounted && n != _unread) setState(() => _unread = n);
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
+    _unreadTimer?.cancel();
     _timer?.cancel();
     NoticeListener.stop();
     HonorTicker.stop();
@@ -269,9 +283,16 @@ class _ShellScreenState extends State<ShellScreen> {
     final c = on ? const Color(0xFFB91C1C) : const Color(0xFF8B7355);
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _i = idx),
+        onTap: () {
+          setState(() => _i = idx);
+          if (idx == 2) _loadUnread();
+        },
         child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-          Icon(on ? sel : icon, color: c, size: 26),
+          Badge(
+            isLabelVisible: idx == 2 && _unread > 0,
+            label: Text(_unread > 99 ? '99+' : '$_unread'),
+            child: Icon(on ? sel : icon, color: c, size: 26),
+          ),
           const SizedBox(height: 2),
           Text(label, style: TextStyle(fontSize: 10, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: c)),
         ]),
