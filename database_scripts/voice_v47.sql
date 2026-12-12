@@ -1,0 +1,3 @@
+-- v47: applied via apply_migration (v47_bubbles_and_fx_entries)
+-- store_items.kind += 'bubble'; profiles.sel_bubble; equip_item supports 'bubble';
+-- bubbles b_* and SVGA entry items e_fx_* inserted.

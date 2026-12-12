@@ -232,7 +232,7 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
   try {
     final r = await supa
         .from('profiles')
-        .select('name, avatar_url, vip_level, vip_end, frame_url, sel_frame, sel_entry, honor_pts, verified')
+        .select('name, avatar_url, vip_level, vip_end, frame_url, sel_frame, sel_entry, sel_bubble, honor_pts, verified')
         .eq('id', uid)
         .single();
     final end = DateTime.tryParse('${r['vip_end']}');
@@ -246,6 +246,7 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
       'honor': (r['honor_pts'] as num?)?.toInt() ?? 0,
       'selFrame': r['sel_frame'],
       'selEntry': r['sel_entry'],
+      'selBubble': r['sel_bubble'],
     };
   } catch (_) {
     return {'name': '', 'avatar': null, 'level': 0, 'frame': null, 'selFrame': null, 'selEntry': null};
@@ -256,7 +257,7 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
 /// حجم موحّد لصورة الحساب (داخل الإطار) في كل التطبيق
 const double kStdAvatar = 54;
 
-const kVipCols = 'id, name, avatar_url, xp, vip_level, vip_end, frame_url, sel_frame, sel_entry, honor_pts';
+const kVipCols = 'id, name, avatar_url, xp, vip_level, vip_end, frame_url, sel_frame, sel_entry, sel_bubble, honor_pts';
 
 /// المستوى الفعّال (0 إن لم يكن VIP أو انتهى) من صف ملف شخصي.
 int vipLevelOfRow(Map? r) {
@@ -335,6 +336,24 @@ class EntryBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (storeCode != null && kStoreEntrySvga.containsKey(storeCode)) {
+      // معاينة الدخولية الحركية: الحركة مكررة مع الاسم تحتها
+      return SizedBox(
+        width: width,
+        height: width / 2.3,
+        child: Stack(alignment: Alignment.center, children: [
+          Positioned.fill(child: SvgaView(src: kStoreEntrySvga[storeCode]!, loop: true, onFail: (_) {})),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
+              child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+            ),
+          ),
+        ]),
+      );
+    }
     if (storeCode != null && kStoreEntry.containsKey(storeCode)) {
       final e = kStoreEntry[storeCode]!;
       final w = width, h = width / e.$1;
@@ -410,6 +429,52 @@ Future<void> showVipEntrance(BuildContext context,
     {required int level, required String name, String? avatarUrl, String? entryCode}) async {
   final store = entryCode != null && kStoreEntry.containsKey(entryCode);
   if (entryCode == 'none') return;
+  if (entryCode != null && kStoreEntrySvga.containsKey(entryCode)) {
+    final ov = Overlay.maybeOf(context, rootOverlay: true);
+    if (ov == null) return;
+    final sw = MediaQuery.sizeOf(context).width;
+    final sh = MediaQuery.sizeOf(context).height;
+    late OverlayEntry fx;
+    var closed = false;
+    void close() {
+      if (closed) return;
+      closed = true;
+      fx.remove();
+    }
+
+    fx = OverlayEntry(
+      builder: (_) => IgnorePointer(
+        child: Stack(children: [
+          Positioned(
+            top: sh * 0.12,
+            left: 0,
+            width: sw,
+            height: sw,
+            child: SvgaView(src: kStoreEntrySvga[entryCode]!, onDone: close, onFail: (_) => close()),
+          ),
+          Positioned(
+            top: sh * 0.12 + sw * 0.82,
+            left: 24,
+            right: 24,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(22)),
+                child: Text('$name دخل الغرفة',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17, decoration: TextDecoration.none)),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+    ov.insert(fx);
+    await Future<void>.delayed(const Duration(seconds: 6));
+    close();
+    return;
+  }
   if (!store && level < 1) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;

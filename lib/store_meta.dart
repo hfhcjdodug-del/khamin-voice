@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 // مولّد من صور المتجر: أبعاد الدخوليات وثقوب الإطارات (لا تُعدَّل يدوياً)
 
 const Map<String, double> kStoreFrameHole = {
@@ -56,3 +58,43 @@ const Map<String, (double, double, double, double, double)> kStoreEntry = {
   'e_l5': (3.7394, 0.3066, 0.7775, 0.3085, 0.6853),
   'e_l6': (4.0, 0.3052, 0.7737, 0.2686, 0.6857),
 };
+
+
+/// دخوليات حركية (SVGA) تظهر بملء الشاشة: كود المتجر -> ملف SVGA داخل التطبيق
+const Map<String, String> kStoreEntrySvga = {
+  'e_fx_heart': 'asset:heartbeat.svga',
+  'e_fx_rose': 'asset:rose.svga',
+  'e_fx_pumpkin': 'asset:halloween.svga',
+  'e_fx_rocket': 'asset:rocket.svga',
+  'e_fx_angel': 'asset:angel.svga',
+  'e_fx_car': 'asset:posche.svga',
+  'e_fx_king': 'asset:kingset.svga',
+};
+
+/// فقاعات الدردشة: (لون البداية، لون النهاية، لون النص، لون الإطار أو null)
+const Map<String, (Color, Color, Color, Color?)> kBubbles = {
+  'b_gold': (Color(0xFFF59E0B), Color(0xFFFDE68A), Color(0xFF1F2937), null),
+  'b_rose': (Color(0xFFEC4899), Color(0xFFF9A8D4), Colors.white, null),
+  'b_sea': (Color(0xFF0EA5E9), Color(0xFF67E8F9), Color(0xFF0B2545), null),
+  'b_mint': (Color(0xFF10B981), Color(0xFF6EE7B7), Color(0xFF064E3B), null),
+  'b_violet': (Color(0xFF7C3AED), Color(0xFFC4B5FD), Colors.white, null),
+  'b_night': (Color(0xFF1E1B4B), Color(0xFF4338CA), Colors.white, null),
+  'b_fire': (Color(0xFFEF4444), Color(0xFFF59E0B), Colors.white, null),
+  'b_royal': (Color(0xFF3B0764), Color(0xFF6D28D9), Color(0xFFFDE68A), Color(0xFFFACC15)),
+  'b_galaxy': (Color(0xFF0F172A), Color(0xFF7E22CE), Colors.white, Color(0xFF67E8F9)),
+};
+
+/// الفقاعة نفسها حول محتوى (نص الرسالة أو المعاينة).
+Widget chatBubble(String? code, Widget child) {
+  final b = code == null ? null : kBubbles[code];
+  if (b == null) return child;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft, colors: [b.$1, b.$2]),
+      borderRadius: BorderRadius.circular(16),
+      border: b.$4 == null ? null : Border.all(color: b.$4!, width: 1.6),
+    ),
+    child: DefaultTextStyle.merge(style: TextStyle(color: b.$3), child: child),
+  );
+}

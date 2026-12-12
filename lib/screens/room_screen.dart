@@ -23,6 +23,7 @@ import 'chat_screen.dart';
 import '../active_room.dart';
 import '../honor.dart';
 import 'profile_screen.dart';
+import '../store_meta.dart';
 import 'store_screen.dart';
 import 'vip_tools.dart';
 import '../vip.dart';
@@ -1567,7 +1568,7 @@ class _RoomScreenState extends State<RoomScreen> {
             if ((m['image_url'] as String?) != null)
               ChatImage(m['image_url'] as String)
             else
-              Text(m['body'] as String, style: const TextStyle(fontSize: 15, height: 1.35)),
+              chatBubble(prof?['sel_bubble'] as String?, Text(m['body'] as String, style: const TextStyle(fontSize: 15, height: 1.35))),
           ]),
         ),
       ]),

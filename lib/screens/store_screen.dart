@@ -112,7 +112,9 @@ class _StoreScreenState extends State<StoreScreen> {
     final owned = _owned.contains(code);
     final name = '${_me['name'] ?? 'اسمك'}';
     Widget preview;
-    if (isFrame) {
+    if (it['kind'] == 'bubble') {
+      preview = Center(child: chatBubble(code, const Text('مرحباً بك 👋', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15))));
+    } else if (isFrame) {
       preview = Center(
         child: FramedAvatar(
           size: kStdAvatar,
@@ -194,7 +196,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 crossAxisCount: kind == 'frame' ? 2 : 1,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: kind == 'frame' ? 0.84 : 2.1),
+                childAspectRatio: kind == 'frame' ? 0.84 : (kind == 'bubble' ? 2.6 : 2.1)),
             itemCount: list.length,
             itemBuilder: (_, i) => _card(list[i]),
           ),
@@ -206,7 +208,7 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         backgroundColor: const Color(0xFFFFF7FA),
         appBar: AppBar(
@@ -225,12 +227,13 @@ class _StoreScreenState extends State<StoreScreen> {
             labelColor: C.rose,
             unselectedLabelColor: C.inkSoft,
             onTap: (_) => setState(() => _tier = 'all'),
-            tabs: const [Tab(text: 'الإطارات'), Tab(text: 'الدخوليات'), Tab(text: 'إطارات اللاعبين')],
+            isScrollable: true,
+            tabs: const [Tab(text: 'الإطارات'), Tab(text: 'الدخوليات'), Tab(text: 'الفقاعات'), Tab(text: 'إطارات اللاعبين')],
           ),
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator(color: C.pink))
-            : TabBarView(children: [_grid('frame'), _grid('entry'), const PlayerFramesShopTab()]),
+            : TabBarView(children: [_grid('frame'), _grid('entry'), _grid('bubble'), const PlayerFramesShopTab()]),
       ),
     );
   }
@@ -261,6 +264,7 @@ class _LookScreenState extends State<LookScreen> {
   List<String> _titles = [];
   String? _frameSel; // 'auto' | 'none' | كود | 'p:<id>'
   String? _entrySel; // 'auto' | 'none' | كود
+  String _bubbleSel = 'none';
   bool _loading = true, _saving = false;
 
   @override
@@ -292,6 +296,7 @@ class _LookScreenState extends State<LookScreen> {
         _frameSel = sf ?? 'auto';
       }
       _entrySel = (_me['selEntry'] as String?) ?? 'auto';
+      _bubbleSel = (_me['selBubble'] as String?) ?? 'none';
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
     }
@@ -501,6 +506,54 @@ class _LookScreenState extends State<LookScreen> {
     ]);
   }
 
+  Future<void> _saveBubble() async {
+    setState(() => _saving = true);
+    try {
+      await supa.rpc('equip_item', params: {'p_kind': 'bubble', 'p_code': _bubbleSel == 'none' ? null : _bubbleSel});
+      if (mounted) toast(context, 'تم حفظ الفقاعة ✨');
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _saving = false);
+  }
+
+  Widget _bubblesTab() {
+    final list = _owned.where((e) => e['kind'] == 'bubble').toList();
+    Widget row(String code, String label, Widget preview) => GestureDetector(
+          onTap: () => setState(() => _bubbleSel = code),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _bubbleSel == code ? C.rose : C.line, width: _bubbleSel == code ? 2.2 : 1),
+            ),
+            child: Row(children: [
+              Icon(_bubbleSel == code ? Icons.check_circle_rounded : Icons.circle_outlined, color: _bubbleSel == code ? C.rose : C.iconSoft, size: 20),
+              const SizedBox(width: 8),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+              const Spacer(),
+              preview,
+            ]),
+          ),
+        );
+    return ListView(padding: const EdgeInsets.all(14), children: [
+      row('none', 'بدون فقاعة', const Text('رسالة عادية', style: TextStyle(color: C.inkSoft))),
+      if (list.isEmpty)
+        const Padding(padding: EdgeInsets.all(20), child: Center(child: Text('لا تملك فقاعات بعد، اشترِ من المتجر', style: TextStyle(color: C.inkSoft)))),
+      for (final e in list)
+        row('${e['code']}', '${e['name']}', chatBubble('${e['code']}', const Text('مرحباً بك 👋', style: TextStyle(fontWeight: FontWeight.w700)))),
+      const SizedBox(height: 8),
+      FilledButton(
+        style: FilledButton.styleFrom(backgroundColor: C.pink, padding: const EdgeInsets.symmetric(vertical: 13)),
+        onPressed: _saving ? null : _saveBubble,
+        child: const Text('حفظ', style: TextStyle(fontWeight: FontWeight.w900)),
+      ),
+    ]);
+  }
+
   Widget _titlesTab() {
     final codes = _titles.where((c) => titleAsset(c) != null).toList()..sort();
     if (codes.isEmpty) {
@@ -530,7 +583,7 @@ class _LookScreenState extends State<LookScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         backgroundColor: const Color(0xFFFFF7FA),
         appBar: AppBar(
@@ -554,12 +607,13 @@ class _LookScreenState extends State<LookScreen> {
             indicatorColor: C.rose,
             labelColor: C.rose,
             unselectedLabelColor: C.inkSoft,
-            tabs: [Tab(text: 'الدخوليات'), Tab(text: 'الإطارات'), Tab(text: 'الألقاب')],
+            isScrollable: true,
+            tabs: [Tab(text: 'الدخوليات'), Tab(text: 'الإطارات'), Tab(text: 'الفقاعات'), Tab(text: 'الألقاب')],
           ),
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator(color: C.pink))
-            : TabBarView(children: [_entriesTab(), _framesTab(), _titlesTab()]),
+            : TabBarView(children: [_entriesTab(), _framesTab(), _bubblesTab(), _titlesTab()]),
       ),
     );
   }
