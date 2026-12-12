@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1026501309556",
+    "project_id": "khamin-voice",
+    "storage_bucket": "khamin-voice.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1026501309556:android:bf0847207467658c6ecd21",
+        "android_client_info": {
+          "package_name": "com.khamin.voice"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCqzpVIV7f6lw1LHvIf5EjjCNMBVTHbaDA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
