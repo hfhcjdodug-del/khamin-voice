@@ -20,6 +20,7 @@ import 'visitors_screen.dart';
 import 'leaderboard_screen.dart';
 import 'badges_screen.dart';
 import 'family_screen.dart';
+import 'invite_reward_screen.dart';
 import '../widgets/levels_card.dart';
 import 'vip_unban_screen.dart';
 import '../vip.dart';
@@ -1217,7 +1218,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await _loadExtra();
       }, asset: 'assets/icons/me_couple.png'),
       _gridTile('الغرفة المتقدمة', Icons.castle_rounded, const Color(0xFFF3E8FF), later, asset: 'assets/icons/me_adv.png', soon: true),
-      _gridTile('مكافأة الدعوة', Icons.card_giftcard_rounded, const Color(0xFFFCE7F3), later, asset: 'assets/icons/me_invite.png', soon: true),
+      _gridTile('مكافأة الدعوة', Icons.card_giftcard_rounded, const Color(0xFFFCE7F3), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteRewardScreen())), asset: 'assets/icons/me_invite.png'),
       _gridTile('المسلم', Icons.mosque_rounded, const Color(0xFFCCFBF1), later, asset: 'assets/icons/me_muslim.png', soon: true),
       _gridTile('مهمة الصداقة', Icons.people_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_friend.png', soon: true),
       _gridTile('هديتي', Icons.redeem_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_gift.png', soon: true),

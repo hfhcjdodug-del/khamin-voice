@@ -1,0 +1,1 @@
+-- v51: list_rooms_v2 hides family rooms from non-members; invite_redemptions, redeem_invite, invite_reward_status (applied via apply_migration)
