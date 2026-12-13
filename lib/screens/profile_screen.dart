@@ -19,6 +19,7 @@ import 'settings_screen.dart';
 import 'visitors_screen.dart';
 import 'leaderboard_screen.dart';
 import 'badges_screen.dart';
+import 'family_screen.dart';
 import '../widgets/levels_card.dart';
 import 'vip_unban_screen.dart';
 import '../vip.dart';
@@ -1221,7 +1222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _gridTile('مهمة الصداقة', Icons.people_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_friend.png', soon: true),
       _gridTile('هديتي', Icons.redeem_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_gift.png', soon: true),
       _gridTile('جوائز المهمة', Icons.task_alt_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_tasks.png', soon: true),
-      _gridTile('العائلة', Icons.shield_rounded, const Color(0xFFCCFBF1), later, asset: 'assets/icons/me_family.png', soon: true),
+      _gridTile('العائلة', Icons.shield_rounded, const Color(0xFFCCFBF1), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen())), asset: 'assets/icons/me_family.png'),
     ];
     return GridView(
       shrinkWrap: true,

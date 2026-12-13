@@ -1,0 +1,1 @@
+-- v49: families tables + RPCs (applied via apply_migration v49_families)
