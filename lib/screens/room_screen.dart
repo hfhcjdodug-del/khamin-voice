@@ -1549,6 +1549,12 @@ class _RoomScreenState extends State<RoomScreen> {
                   style: const TextStyle(
                       fontSize: 13, color: Color(0xFFC4B5FD), fontWeight: FontWeight.w800)),
               if (vipLevelOfRow(prof) > 0) VipBadge(level: vipLevelOfRow(prof), height: 22, wings: false),
+              if ((prof?['fam_tag'] as String?)?.isNotEmpty == true)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(color: const Color(0x33FACC15), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0x99FACC15))),
+                  child: Text(prof!['fam_tag'] as String, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFFDE68A))),
+                ),
               if (prof?['verified'] == true)
                 const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 18),
               if (honorOf((prof?['honor_pts'] as num?)?.toInt() ?? 0).idx >= 0)

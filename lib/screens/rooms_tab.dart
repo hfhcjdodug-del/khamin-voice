@@ -78,6 +78,10 @@ Future<void> openRoom(BuildContext context, Map<String, dynamic> r) async {
     try {
       final can = await supa.rpc('can_enter_room', params: {'p_room': r['id']});
       if (can == false) {
+        if (r['family_id'] != null) {
+          if (context.mounted) toast(context, 'هذه غرفة خاصة بأعضاء العائلة');
+          return;
+        }
         if (!context.mounted) return;
         if (!await _askRoomPassword(context, r['id'] as String)) return;
       }

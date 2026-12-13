@@ -4,6 +4,7 @@ import '../honor.dart';
 import '../main.dart';
 import '../theme.dart';
 import 'profile_screen.dart';
+import 'rooms_tab.dart' show openRoom;
 import 'vip_tools.dart';
 
 const _emblems = ['🛡️', '👑', '🦅', '🦁', '🐺', '🔥', '⭐', '🌙', '💎', '⚔️', '🌹', '🚀'];
@@ -322,6 +323,19 @@ class _FamilyPageState extends State<FamilyPage> {
       ) ==
       true;
 
+  Future<void> _openRoom() async {
+    setState(() => _busy = true);
+    try {
+      final r = await supa.rpc('open_family_room');
+      final room = Map<String, dynamic>.from(r as Map);
+      if (!mounted) return;
+      await openRoom(context, room);
+    } catch (e) {
+      if (mounted) toast(context, '$e'.contains('room not created yet') ? 'لم ينشئ المالك أو المشرف غرفة العائلة بعد' : _famErr(e));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
   Future<void> _requests() async {
     await showModalBottomSheet(
       context: context,
@@ -465,6 +479,16 @@ class _FamilyPageState extends State<FamilyPage> {
                       () => supa.rpc(f['requested'] == true ? 'cancel_family_request' : 'request_join_family', params: {'p_family': widget.familyId}),
                       ok: f['requested'] == true ? 'أُلغي الطلب' : 'أُرسل طلب الانضمام'),
               child: Text(f['requested'] == true ? 'إلغاء طلب الانضمام' : 'طلب الانضمام', style: const TextStyle(fontWeight: FontWeight.w900)),
+            ),
+          if (myRole != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0A2A66), padding: const EdgeInsets.symmetric(vertical: 13)),
+                onPressed: _busy ? null : _openRoom,
+                icon: const Icon(Icons.mic_rounded),
+                label: const Text('غرفة العائلة', style: TextStyle(fontWeight: FontWeight.w900)),
+              ),
             ),
           if (staff)
             OutlinedButton.icon(
