@@ -1,0 +1,1 @@
+-- v53: equip_item restored honor-frame branch (hon / hon:<tier>) + bubble (applied via apply_migration)

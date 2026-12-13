@@ -451,7 +451,10 @@ Future<void> showVipEntrance(BuildContext context,
             left: 0,
             width: sw,
             height: sw,
-            child: SvgaView(src: kStoreEntrySvga[entryCode]!, onDone: close, onFail: (_) => close()),
+            child: SvgaView(
+                src: kStoreEntrySvga[entryCode]!,
+                onDone: close,
+                onFail: (_) => Future<void>.delayed(const Duration(seconds: 3), close)),
           ),
           Positioned(
             top: sh * 0.12 + sw * 0.82,
@@ -472,7 +475,7 @@ Future<void> showVipEntrance(BuildContext context,
       ),
     );
     ov.insert(fx);
-    await Future<void>.delayed(const Duration(seconds: 6));
+    await Future<void>.delayed(const Duration(seconds: 12));
     close();
     return;
   }

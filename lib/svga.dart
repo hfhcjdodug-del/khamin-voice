@@ -58,6 +58,7 @@ class _Frame {
 
 class _Sprite {
   String key = '';
+  String matte = '';
   final List<_Frame> frames = [];
 }
 
@@ -66,6 +67,16 @@ class SvgaMovie {
   int fps = 20, frames = 1;
   final Map<String, ui.Image> images = {};
   final List<_Sprite> sprites = [];
+  final Map<String, _Sprite> _mattes = {};
+  _Sprite? matteOf(String key) {
+    if (_mattes.isEmpty) {
+      for (final sp in sprites) {
+        if (sp.key.endsWith('.matte')) _mattes[sp.key] = sp;
+      }
+    }
+    return _mattes[key];
+  }
+
   Duration get duration => Duration(milliseconds: (frames * 1000 / (fps <= 0 ? 20 : fps)).round());
 
   static _Frame _frame(Uint8List b) {
@@ -181,6 +192,8 @@ class SvgaMovie {
             sp.key = String.fromCharCodes(s.bytes());
           } else if (n == 2 && (kk & 7) == 2) {
             sp.frames.add(_frame(s.bytes()));
+          } else if (n == 3 && (kk & 7) == 2) {
+            sp.matte = String.fromCharCodes(s.bytes());
           } else {
             s.skip(kk & 7);
           }
@@ -227,13 +240,12 @@ class _SvgaPainter extends CustomPainter {
     canvas.translate((size.width - mv.w * sc) / 2, (size.height - mv.h * sc) / 2);
     canvas.scale(sc);
     final paint = Paint()..filterQuality = FilterQuality.medium;
-    for (final s in mv.sprites) {
-      if (s.key.endsWith('.matte')) continue;
-      if (idx >= s.frames.length) continue;
+    void drawSprite(_Sprite s) {
+      if (idx >= s.frames.length) return;
       final f = s.frames[idx];
-      if (f.alpha <= 0.001) continue;
+      if (f.alpha <= 0.001) return;
       final img = mv.images[s.key];
-      if (img == null) continue;
+      if (img == null) return;
       paint.color = Color.fromRGBO(255, 255, 255, f.alpha.clamp(0.0, 1.0));
       canvas.save();
       canvas.transform(f.m!);
@@ -242,6 +254,22 @@ class _SvgaPainter extends CustomPainter {
           : Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
       canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), dst, paint);
       canvas.restore();
+    }
+
+    for (final s in mv.sprites) {
+      if (s.key.endsWith('.matte')) continue;
+      final mt = s.matte.isEmpty ? null : mv.matteOf(s.matte);
+      if (mt == null) {
+        drawSprite(s);
+      } else {
+        // القناع: نرسم الطبقة ثم نبقي فقط ما يقع داخل شكل الـ matte
+        canvas.saveLayer(null, Paint());
+        drawSprite(s);
+        canvas.saveLayer(null, Paint()..blendMode = BlendMode.dstIn);
+        drawSprite(mt);
+        canvas.restore();
+        canvas.restore();
+      }
     }
     canvas.restore();
   }
