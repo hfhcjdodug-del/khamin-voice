@@ -9,6 +9,7 @@ import '../media.dart';
 import '../theme.dart';
 import 'chat_screen.dart';
 import 'profile_screen.dart';
+import 'notifs_screen.dart';
 import 'stories.dart';
 
 const _ink = Color(0xFF1F2937);
@@ -36,6 +37,15 @@ class ForumTab extends StatefulWidget {
 }
 
 class _ForumTabState extends State<ForumTab> {
+  int _unread = 0;
+
+  Future<void> _loadUnread() async {
+    try {
+      final n = await supa.rpc('notifs_unread');
+      if (mounted) setState(() => _unread = (n as num?)?.toInt() ?? 0);
+    } catch (_) {}
+  }
+
   String _mode = 'all';
   List<Map<String, dynamic>> _posts = [];
   bool _loading = true, _more = true, _busyMore = false;
@@ -49,7 +59,10 @@ class _ForumTabState extends State<ForumTab> {
     _scroll.addListener(() {
       if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 400) _loadMore();
     });
-    if (widget.active) _load();
+    if (widget.active) {
+      _load();
+      _loadUnread();
+    }
   }
 
   @override
@@ -326,6 +339,20 @@ class _ForumTabState extends State<ForumTab> {
               _tab('follow', 'متابعة'),
               _tab('all', 'مقترح'),
               const Spacer(),
+              GestureDetector(
+                onTap: () async {
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => const ForumNotifsScreen()));
+                  _loadUnread();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Badge(
+                    isLabelVisible: _unread > 0,
+                    label: Text(_unread > 99 ? '99+' : '$_unread'),
+                    child: const Icon(Icons.notifications_none_rounded, size: 26, color: Color(0xFF374151)),
+                  ),
+                ),
+              ),
               GestureDetector(
                 onTap: _compose,
                 child: Container(

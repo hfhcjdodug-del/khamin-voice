@@ -1,0 +1,1 @@
+-- v52: user_notifs + triggers + my_notifs/notifs_unread/notifs_mark_read (applied via apply_migration)
