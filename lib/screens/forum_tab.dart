@@ -68,7 +68,10 @@ class _ForumTabState extends State<ForumTab> {
   @override
   void didUpdateWidget(covariant ForumTab old) {
     super.didUpdateWidget(old);
-    if (widget.active && !old.active) _load(silent: _loadedOnce);
+    if (widget.active && !old.active) {
+      _load(silent: _loadedOnce);
+      _loadUnread();
+    }
   }
 
   @override
