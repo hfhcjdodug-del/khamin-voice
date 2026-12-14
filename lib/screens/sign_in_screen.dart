@@ -94,9 +94,6 @@ class _SignInScreenState extends State<SignInScreen> {
             _social('المتابعة بحساب Google', Icons.g_mobiledata_rounded, const Color(0xFFEA4335),
                 _busy ? null : () => _run(() => _oauth(OAuthProvider.google))),
             const SizedBox(height: 12),
-            _social('المتابعة بحساب Facebook', Icons.facebook_rounded, const Color(0xFF1877F2),
-                _busy ? null : () => _run(() => _oauth(OAuthProvider.facebook))),
-            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: GradButton(
