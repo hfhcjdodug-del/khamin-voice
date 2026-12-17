@@ -52,6 +52,66 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  /// Removes the user's uploaded files (avatars, chat images, songs) best-effort.
+  Future<void> _removeMyFiles(String uid) async {
+    for (final bucket in const ['avatars', 'game-media', 'songs']) {
+      try {
+        final st = supa.storage.from(bucket);
+        final top = await st.list(path: uid);
+        final paths = <String>[];
+        for (final f in top) {
+          if (f.id == null) {
+            // sub-folder
+            final sub = await st.list(path: '$uid/${f.name}');
+            for (final g in sub) {
+              if (g.id != null) paths.add('$uid/${f.name}/${g.name}');
+            }
+          } else {
+            paths.add('$uid/${f.name}');
+          }
+        }
+        if (paths.isNotEmpty) await st.remove(paths);
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('حذف الحساب نهائياً؟'),
+        content: const Text(
+            'سيتم حذف حسابك وملفك الشخصي ورسائلك وصورك وأغراضك ورصيدك والغرف التي تملكها، ولا يمكن التراجع عن ذلك.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD32F2F)),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حذف نهائي'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final uid = supa.auth.currentUser?.id;
+    if (uid == null) return;
+    try {
+      await _removeMyFiles(uid);
+      await supa.rpc('delete_my_account');
+    } catch (e) {
+      if (!context.mounted) return;
+      final msg = e.toString().contains('admin_cannot_delete')
+          ? 'لا يمكن حذف حساب مدير التطبيق من هنا'
+          : 'تعذر حذف الحساب الآن، حاول لاحقاً';
+      toast(context, msg);
+      return;
+    }
+    if (context.mounted) Navigator.popUntil(context, (r) => r.isFirst);
+    try {
+      await supa.auth.signOut();
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = supa.auth.currentUser;
@@ -100,6 +160,9 @@ class SettingsScreen extends StatelessWidget {
         const SizedBox(height: 16),
         _row(context, Icons.logout_rounded, 'تسجيل الخروج',
             color: const Color(0xFFFF6B6B), onTap: () => _signOut(context)),
+        _row(context, Icons.delete_forever_rounded, 'حذف حسابي',
+            sub: 'حذف نهائي للحساب وكل بياناتك',
+            color: const Color(0xFFD32F2F), onTap: () => _deleteAccount(context)),
       ]),
     );
   }
