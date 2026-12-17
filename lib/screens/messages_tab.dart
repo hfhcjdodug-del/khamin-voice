@@ -6,6 +6,7 @@ import '../main.dart';
 import '../theme.dart';
 import 'chat_screen.dart';
 import 'friends_tab.dart';
+import 'group_chat_screen.dart';
 import 'vip_support.dart';
 
 class MessagesTab extends StatefulWidget {
@@ -19,6 +20,7 @@ class MessagesTab extends StatefulWidget {
 
 class _MessagesTabState extends State<MessagesTab> {
   List<Map<String, dynamic>> _items = [];
+  List<Map<String, dynamic>> _groups = [];
   Map<String, dynamic>? _sup; // ملخص محادثة الإدارة (لأصحاب VIP فقط)
   bool _loading = true;
   int _seg = 0;
@@ -53,6 +55,10 @@ class _MessagesTabState extends State<MessagesTab> {
       } catch (_) {
         _sup = null;
       }
+      try {
+        final g = await supa.rpc('my_groups');
+        _groups = List<Map<String, dynamic>>.from(g as List);
+      } catch (_) {}
       final r = await supa.rpc('my_conversations');
       if (!mounted) return;
       setState(() {
@@ -62,6 +68,72 @@ class _MessagesTabState extends State<MessagesTab> {
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Widget _newGroupButton() {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        onPressed: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateGroupScreen()));
+          _load();
+        },
+        icon: const Icon(Icons.group_add_rounded, color: C.pink),
+        label: const Text('مجموعة جديدة',
+            style: TextStyle(fontWeight: FontWeight.w800, color: C.pink)),
+      ),
+    );
+  }
+
+  Widget _groupTile(Map<String, dynamic> g) {
+    final un = (g['unread'] as num?)?.toInt() ?? 0;
+    final last = g['last_body'] as String?;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 3))],
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => GroupChatScreen(groupId: g['id'] as String, name: g['name'] as String)),
+          );
+          _load();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
+              child: const Icon(Icons.groups_rounded, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${g['name']} · ${g['members']}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF111827))),
+                Text(last ?? 'مجموعة جديدة',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B7280))),
+              ]),
+            ),
+            if (un > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(color: C.rose, borderRadius: BorderRadius.circular(12)),
+                child: Text('$un', style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+              ),
+          ]),
+        ),
+      ),
+    );
   }
 
   Widget _supportTile() {
@@ -162,7 +234,7 @@ class _MessagesTabState extends State<MessagesTab> {
         onRefresh: _load,
         child: _loading
             ? const Center(child: CircularProgressIndicator(color: C.pink))
-            : (_items.isEmpty && _sup == null)
+            : (_items.isEmpty && _sup == null && _groups.isEmpty)
                 ? ListView(children: const [
                     SizedBox(height: 160),
                     Icon(Icons.chat_bubble_outline_rounded, size: 64, color: Color(0xFFD1D5DB)),
@@ -175,11 +247,17 @@ class _MessagesTabState extends State<MessagesTab> {
                   ])
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: _items.length + (_sup != null ? 1 : 0),
+                    itemCount: 1 + _groups.length + _items.length + (_sup != null ? 1 : 0),
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (_, idx) {
-                      if (_sup != null && idx == 0) return _supportTile();
-                      final i = _sup != null ? idx - 1 : idx;
+                      if (idx == 0) return _newGroupButton();
+                      idx -= 1;
+                      if (_sup != null) {
+                        if (idx == 0) return _supportTile();
+                        idx -= 1;
+                      }
+                      if (idx < _groups.length) return _groupTile(_groups[idx]);
+                      final i = idx - _groups.length;
                       final c = _items[i];
                       final unread = (c['unread'] ?? 0) as int;
                       return Container(
