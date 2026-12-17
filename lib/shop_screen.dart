@@ -333,7 +333,17 @@ class _ShopScreenState extends State<ShopScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('متجر الشحن', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        title: const Text('متجر الشحن', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          IconButton(
+            tooltip: 'سجل الشحن',
+            icon: const Icon(Icons.receipt_long_rounded),
+            onPressed: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const TopupHistoryScreen())),
+          ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: C.pink))
           : RefreshIndicator(
@@ -391,6 +401,14 @@ class _ShopScreenState extends State<ShopScreen> {
                 ),
                 if (_reqs.isNotEmpty) ...[
                   _section('طلباتي'),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const TopupHistoryScreen())),
+                      child: const Text('عرض السجل الكامل'),
+                    ),
+                  ),
                   for (final r in _reqs)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -422,6 +440,112 @@ class _ShopScreenState extends State<ShopScreen> {
                 ],
               ]),
             ),
+    );
+  }
+}
+
+
+/// Full list of the user's top-up / purchase requests.
+class TopupHistoryScreen extends StatefulWidget {
+  const TopupHistoryScreen({super.key});
+  @override
+  State<TopupHistoryScreen> createState() => _TopupHistoryScreenState();
+}
+
+class _TopupHistoryScreenState extends State<TopupHistoryScreen> {
+  List<Map<String, dynamic>> _rows = [];
+  bool _loading = true;
+  String? _err;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await supa
+          .from('topup_requests')
+          .select()
+          .eq('user_id', myId)
+          .order('created_at', ascending: false)
+          .limit(200);
+      if (!mounted) return;
+      setState(() {
+        _rows = List<Map<String, dynamic>>.from(r);
+        _loading = false;
+        _err = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _err = 'تعذر تحميل السجل';
+      });
+    }
+  }
+
+  String _fmt(num n) => n.toInt().toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
+
+  String _date(dynamic v) {
+    final d = DateTime.tryParse('$v')?.toLocal();
+    if (d == null) return '';
+    String t(int x) => x.toString().padLeft(2, '0');
+    return '${d.year}-${t(d.month)}-${t(d.day)}  ${t(d.hour)}:${t(d.minute)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('سجل الشحن', style: TextStyle(fontWeight: FontWeight.w800))),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: C.pink))
+          : _err != null
+              ? Center(child: Text(_err!))
+              : _rows.isEmpty
+                  ? const Center(child: Text('لا توجد طلبات شحن بعد'))
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                        itemCount: _rows.length,
+                        itemBuilder: (_, i) {
+                          final r = _rows[i];
+                          final st = '${r['status']}';
+                          final ok = st == 'approved';
+                          final bad = st == 'rejected';
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: GlassCard(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              child: Row(children: [
+                                Icon(
+                                    ok
+                                        ? Icons.check_circle_rounded
+                                        : (bad ? Icons.cancel_rounded : Icons.hourglass_top_rounded),
+                                    color: ok ? C.green : (bad ? const Color(0xFFFF5C8A) : C.orange)),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(
+                                        r['kind'] == 'gems'
+                                            ? '${r['gems']} جوهرة — ${_fmt((r['price_iqd'] as num?) ?? 0)} د.ع'
+                                            : 'نسخة بدون إعلانات',
+                                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                                    Text(_date(r['created_at']),
+                                        style: const TextStyle(color: Color(0xFF6B7280), fontSize: 11)),
+                                  ]),
+                                ),
+                                Text(ok ? 'تمت الموافقة' : (bad ? 'مرفوض' : 'قيد المراجعة'),
+                                    style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
+                              ]),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
     );
   }
 }
