@@ -1540,7 +1540,7 @@ class _RoomScreenState extends State<RoomScreen> {
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         GestureDetector(
           onTap: () => _userSheet(uid),
-          child: rowAvatar(prof, name, 34),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 7), child: rowAvatar(prof, name, 34)),
         ),
         const SizedBox(width: 8),
         Expanded(
