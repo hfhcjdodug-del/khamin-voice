@@ -170,6 +170,7 @@ extension _ProfileUi on _ProfileScreenState {
                 child: HonorBadge(idx: honor.idx, size: 34),
               ),
               if (lvl > 0) VipBadge(level: lvl, height: 30),
+              UserFamilyStrip(userId: widget.userId, height: 34),
             ]),
             if (_titles.isNotEmpty) ...[
               const SizedBox(height: 8),

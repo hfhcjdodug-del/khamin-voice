@@ -799,10 +799,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ]),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: UserFamilyStrip(userId: widget.userId, height: 40),
-                  ),
                 ]),
               ),
             ]),

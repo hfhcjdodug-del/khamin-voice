@@ -33,6 +33,14 @@ const famTierNames = {
   'legend': 'الأسطورة',
 };
 
+/// رتبة العائلة (1..22) ← (المستوى، الرتبة الفرعية) كما في جدول family_levels.
+(String, String) famTierSub(int rank) {
+  const tiers = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'king', 'legend'];
+  final r = rank.clamp(1, 22);
+  if (r == 22) return ('legend', 'x');
+  return (tiers[(r - 1) ~/ 3], '${(r - 1) % 3 + 1}');
+}
+
 String famAsset(String kind, String tier, String sub) => 'assets/family/$kind/${tier}_$sub.webp';
 
 /// نبض توهج خفيف خلف شارات المستويات العليا.
@@ -121,18 +129,24 @@ class FamilyMemberStrip extends StatelessWidget {
         Positioned.fill(
           child: LayoutBuilder(
             builder: (_, c) => Padding(
-              padding: EdgeInsets.only(left: c.maxWidth * 0.07, right: c.maxWidth * 0.31, top: height * 0.24, bottom: height * 0.24),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(familyName,
-                    maxLines: 1,
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: height * 0.36,
-                      shadows: const [Shadow(blurRadius: 3, color: Colors.black87), Shadow(blurRadius: 1, color: Colors.black54, offset: Offset(0, 1))],
-                    )),
+              padding: EdgeInsets.only(left: c.maxWidth * 0.07, right: c.maxWidth * 0.31, top: height * 0.16, bottom: height * 0.16),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(familyName,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      textHeightBehavior: const TextHeightBehavior(applyHeightToFirstAscent: false, applyHeightToLastDescent: false, leadingDistribution: TextLeadingDistribution.even),
+                      strutStyle: const StrutStyle(height: 1.0, forceStrutHeight: true, leading: 0),
+                      style: TextStyle(
+                        color: Colors.white,
+                        height: 1.0,
+                        fontWeight: FontWeight.w900,
+                        fontSize: height * 0.34,
+                        shadows: const [Shadow(blurRadius: 3, color: Colors.black87), Shadow(blurRadius: 1, color: Colors.black54, offset: Offset(0, 1))],
+                      )),
+                ),
               ),
             ),
           ),
@@ -193,5 +207,20 @@ class _UserFamilyStripState extends State<UserFamilyStrip> {
       height: widget.height,
       glow: b['glow'] == true,
     );
+  }
+}
+
+/// شارة عائلة من بيانات صف الملف (fam_rank / fam_name) بدون استدعاء إضافي للخادم.
+class FamilyStripFromRow extends StatelessWidget {
+  final Map? row;
+  final double height;
+  const FamilyStripFromRow({super.key, required this.row, this.height = 24});
+  @override
+  Widget build(BuildContext context) {
+    final r = (row?['fam_rank'] as num?)?.toInt();
+    final n = row?['fam_name'] as String?;
+    if (r == null || n == null || n.isEmpty) return const SizedBox.shrink();
+    final (t, sub) = famTierSub(r);
+    return FamilyMemberStrip(tier: t, sub: sub, familyName: n, height: height, glow: r >= 13);
   }
 }
