@@ -48,6 +48,8 @@ flutter:
     - assets/vip/
     - assets/honor/
     - assets/honor_frames/
+    - assets/family/level/
+    - assets/family/member/
     - assets/store/
     - assets/gifts/
     - assets/gifts/svga/

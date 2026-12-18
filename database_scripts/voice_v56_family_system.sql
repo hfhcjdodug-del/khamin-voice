@@ -1,0 +1,3 @@
+-- v56-v58: نظام العائلات المتكامل (applied via apply_migration: v56_family_system_core, v57_family_system_rpcs, v58_family_admin_and_delete_fix)
+-- family_levels (22 رتبة قابلة للتعديل من لوحة الإدارة)، نقاط العائلة (family_points_log: هدايا + نسبة من الشحن)،
+-- ترقية فورية وتخفيض أسبوعي (_fam_eval_week)، دعوات، فترة تهدئة، نقل رئاسة، RPCs الإدارة admin_*.

@@ -26,6 +26,7 @@ import 'vip_unban_screen.dart';
 import '../vip.dart';
 import '../audio.dart';
 import 'vip_tools.dart';
+import '../widgets/family_badges.dart';
 import 'store_screen.dart';
 import '../honor.dart';
 import 'forum_tab.dart' show showForumCompose;
@@ -56,7 +57,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic>? _p;
   bool _loading = true;
-  String? _famTag;
   bool _viewerAdmin = false;
   ({int gems, bool adsFree, int rubyPts})? _wallet;
   bool _converting = false;
@@ -299,9 +299,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final r = await supa.rpc('get_profile', params: {'p_id': widget.userId}) as List;
       try {
-        final v = await supa.from('profiles').select('vip_level, fam_tag').eq('id', widget.userId).single();
+        final v = await supa.from('profiles').select('vip_level').eq('id', widget.userId).single();
         _vipLevel = (v['vip_level'] as num?)?.toInt() ?? 0;
-        _famTag = v['fam_tag'] as String?;
       } catch (_) {}
       if (!mounted) return;
       setState(() {
@@ -800,15 +799,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ]),
                     ),
                   ),
-                  if (_famTag != null && _famTag!.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(color: const Color(0x33FACC15), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x99FACC15))),
-                        child: Text(_famTag!, style: const TextStyle(color: Color(0xFFFDE68A), fontWeight: FontWeight.w800, fontSize: 12)),
-                      ),
-                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: UserFamilyStrip(userId: widget.userId, height: 40),
+                  ),
                 ]),
               ),
             ]),

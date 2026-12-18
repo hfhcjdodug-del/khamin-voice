@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../honor.dart';
 import '../main.dart';
 import '../theme.dart';
+import '../widgets/family_badges.dart';
+import 'family_rules_screen.dart';
 import 'profile_screen.dart';
 import 'rooms_tab.dart' show openRoom;
 import 'vip_tools.dart';
@@ -16,7 +18,13 @@ String _famErr(Object e) {
   if (s.contains('already in family')) return 'أنت في عائلة بالفعل';
   if (s.contains('bad name')) return 'اسم العائلة من 2 إلى 24 حرفاً';
   if (s.contains('too many requests')) return 'وصلت للحد الأقصى من طلبات الانضمام (5)';
-  if (s.contains('family full')) return 'العائلة ممتلئة (50 عضواً)';
+  if (s.contains('family full')) return 'العائلة ممتلئة حسب سعة مستواها';
+  if (s.contains('cooldown')) return 'لا يمكنك الانضمام أو الإنشاء قبل انتهاء فترة التهدئة بعد مغادرتك';
+  if (s.contains('deputies full')) return 'وصلت لأقصى عدد من النواب في مستوى العائلة';
+  if (s.contains('family suspended')) return 'العائلة موقوفة من الإدارة';
+  if (s.contains('user not found')) return 'لا يوجد مستخدم بهذا الرقم';
+  if (s.contains('too many invites')) return 'وصلت للحد الأقصى من الدعوات المعلّقة';
+  if (s.contains('no invite')) return 'الدعوة غير موجودة';
   if (s.contains('owner must transfer')) return 'أنت المالك: انقل الإدارة أو أخرج الأعضاء أولاً';
   if (s.contains('forbidden')) return 'لا تملك الصلاحية';
   return friendlyError(e);
@@ -85,12 +93,44 @@ class _BrowseFamiliesState extends State<_BrowseFamilies> {
   String _period = 'week';
   final _q = TextEditingController();
   bool _err = false;
+  List<Map<String, dynamic>> _invites = [];
+  int _cost = 500;
 
   @override
   void initState() {
     super.initState();
     _search();
     _loadBoard();
+    _loadInvites();
+    _loadCost();
+  }
+
+  Future<void> _loadCost() async {
+    try {
+      final r = Map<String, dynamic>.from(await supa.rpc('family_rules') as Map);
+      if (mounted) setState(() => _cost = (r['create_cost'] as num).toInt());
+    } catch (_) {}
+  }
+
+  Future<void> _loadInvites() async {
+    try {
+      final r = await supa.rpc('my_family_invites') as List;
+      if (mounted) setState(() => _invites = r.map((e) => Map<String, dynamic>.from(e as Map)).toList());
+    } catch (_) {}
+  }
+
+  Future<void> _answer(String fid, bool ok) async {
+    try {
+      await supa.rpc('respond_family_invite', params: {'p_family': fid, 'p_accept': ok});
+      if (ok) {
+        if (mounted) toast(context, 'انضممت إلى العائلة 🎉');
+        widget.onChanged();
+        return;
+      }
+    } catch (e) {
+      if (mounted) toast(context, _famErr(e));
+    }
+    _loadInvites();
   }
 
   Future<void> _search() async {
@@ -116,7 +156,7 @@ class _BrowseFamiliesState extends State<_BrowseFamilies> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: const Text('إنشاء عائلة (500 جوهرة)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+          title: Text('إنشاء عائلة ($_cost جوهرة)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: name, maxLength: 24, decoration: const InputDecoration(labelText: 'اسم العائلة')),
@@ -165,19 +205,24 @@ class _BrowseFamiliesState extends State<_BrowseFamilies> {
         },
         leading: Row(mainAxisSize: MainAxisSize.min, children: [
           if (rank != null) SizedBox(width: 24, child: Text('$rank', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF6B7280)))),
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(14)),
-            child: Text('${f['emblem']}', style: const TextStyle(fontSize: 24)),
-          ),
+          if (f['tier'] != null)
+            SizedBox(width: 46, child: FamilyLevelBadge(tier: f['tier'] as String, sub: f['sub'] as String, size: 46, animate: false))
+          else
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(14)),
+              child: Text('${f['emblem']}', style: const TextStyle(fontSize: 24)),
+            ),
         ]),
-        title: Text('${f['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text('${f['members']} عضو', style: const TextStyle(fontSize: 12)),
+        title: Row(children: [
+          Text('${f['emblem']}  ', style: const TextStyle(fontSize: 15)),
+          Flexible(child: Text('${f['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+        ]),
+        subtitle: Text('${f['level_name'] ?? ''} · ${f['members']} عضو', style: const TextStyle(fontSize: 12)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('💎', style: TextStyle(fontSize: 13)),
-          const SizedBox(width: 3),
+          const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFFB45309)),
           Text(fmtNum((f['total'] as num?) ?? 0), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB45309))),
         ]),
       );
@@ -190,6 +235,13 @@ class _BrowseFamiliesState extends State<_BrowseFamilies> {
         backgroundColor: Colors.white,
         appBar: AppBar(
           title: const Text('العائلات', style: TextStyle(fontWeight: FontWeight.w900)),
+          actions: [
+            IconButton(
+              tooltip: 'قواعد ونظام العائلات',
+              icon: const Icon(Icons.help_outline_rounded),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyRulesScreen())),
+            ),
+          ],
           bottom: const TabBar(tabs: [Tab(text: 'استعراض'), Tab(text: 'التصنيف')]),
         ),
         floatingActionButton: FloatingActionButton.extended(
@@ -221,7 +273,27 @@ class _BrowseFamiliesState extends State<_BrowseFamilies> {
                       ? const Center(child: CircularProgressIndicator(color: C.pink))
                       : _list!.isEmpty
                           ? const Center(child: Text('لا توجد عائلات بعد، كن أول من ينشئ واحدة', style: TextStyle(color: Color(0xFF6B7280))))
-                          : ListView(padding: const EdgeInsets.only(bottom: 90), children: [for (final f in _list!) _row(f)]),
+                          : ListView(padding: const EdgeInsets.only(bottom: 90), children: [
+                              for (final i in _invites)
+                                Container(
+                                  margin: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFFDBA74))),
+                                  child: Row(children: [
+                                    FamilyLevelBadge(tier: i['tier'] as String, sub: i['sub'] as String, size: 44, animate: false),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                        Text('دعوة من «${i['name']}»', style: const TextStyle(fontWeight: FontWeight.w900)),
+                                        Text('${i['level_name']} · ${i['members']}/${i['max_members']}', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+                                      ]),
+                                    ),
+                                    IconButton(onPressed: () => _answer(i['family_id'] as String, false), icon: const Icon(Icons.close_rounded, color: Colors.red)),
+                                    IconButton(onPressed: () => _answer(i['family_id'] as String, true), icon: const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A))),
+                                  ]),
+                                ),
+                              for (final f in _list!) _row(f),
+                            ]),
             ),
           ]),
           Column(children: [
@@ -253,7 +325,7 @@ class _BrowseFamiliesState extends State<_BrowseFamilies> {
               child: _board == null
                   ? const Center(child: CircularProgressIndicator(color: C.pink))
                   : _board!.isEmpty
-                      ? const Center(child: Text('لا توجد إهداءات من العائلات في هذه الفترة', style: TextStyle(color: Color(0xFF6B7280))))
+                      ? const Center(child: Text('لا توجد نقاط للعائلات في هذه الفترة', style: TextStyle(color: Color(0xFF6B7280))))
                       : ListView(padding: const EdgeInsets.only(bottom: 90), children: [for (var i = 0; i < _board!.length; i++) _row(_board![i], rank: i + 1)]),
             ),
           ]),
@@ -275,6 +347,7 @@ class FamilyPage extends StatefulWidget {
 class _FamilyPageState extends State<FamilyPage> {
   Map<String, dynamic>? _f;
   bool _err = false, _busy = false;
+  Map<int, String> _lvNames = {};
 
   @override
   void initState() {
@@ -284,6 +357,12 @@ class _FamilyPageState extends State<FamilyPage> {
 
   Future<void> _load() async {
     try {
+      if (_lvNames.isEmpty) {
+        try {
+          final l = await supa.from('family_levels').select('rank_idx, name_ar') as List;
+          _lvNames = {for (final e in l) (e['rank_idx'] as num).toInt(): e['name_ar'] as String};
+        } catch (_) {}
+      }
       final r = await supa.rpc('family_overview', params: {'p_family': widget.familyId});
       if (!mounted) return;
       if (r == null) {
@@ -406,10 +485,21 @@ class _FamilyPageState extends State<FamilyPage> {
           if (id != myId && myRole == 'owner' && role != 'owner')
             ListTile(
               leading: const Icon(Icons.admin_panel_settings_rounded),
-              title: Text(role == 'admin' ? 'إزالة من المشرفين' : 'ترقية لمشرف'),
+              title: Text(role == 'admin' ? 'إزالة من النواب' : 'تعيين نائب للرئيس'),
               onTap: () {
                 Navigator.pop(ctx);
                 _run(() => supa.rpc('set_family_role', params: {'p_user': id, 'p_role': role == 'admin' ? 'member' : 'admin'}));
+              },
+            ),
+          if (id != myId && myRole == 'owner')
+            ListTile(
+              leading: const Icon(Icons.swap_horiz_rounded),
+              title: const Text('نقل رئاسة العائلة إليه'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                if (await _confirm('نقل رئاسة العائلة إلى ${m['name']}؟ ستصبح نائباً للرئيس.')) {
+                  await _run(() => supa.rpc('transfer_family_owner', params: {'p_user': id}), ok: 'انتقلت الرئاسة');
+                }
               },
             ),
           if (id != myId && ((myRole == 'owner' && role != 'owner') || (myRole == 'admin' && role == 'member')))
@@ -428,6 +518,144 @@ class _FamilyPageState extends State<FamilyPage> {
     );
   }
 
+  String _lvName(dynamic idx) => _lvNames[(idx as num?)?.toInt()] ?? '';
+
+  String _fmtDate(dynamic v) {
+    try {
+      final d = DateTime.parse('$v').toLocal();
+      return '${d.day}/${d.month}';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> _invite() async {
+    final numC = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('دعوة مستخدم', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        content: TextField(
+          controller: numC,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'رقم المستخدم (ID)', hintText: 'مثال: 184197'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إرسال الدعوة')),
+        ],
+      ),
+    );
+    final n = int.tryParse(numC.text.trim());
+    if (ok != true) return;
+    if (n == null) {
+      toast(context, 'أدخل رقماً صحيحاً');
+      return;
+    }
+    await _run(() => supa.rpc('invite_to_family', params: {'p_num': n}), ok: 'أُرسلت الدعوة');
+  }
+
+  Widget _levelCard(Map<String, dynamic> f) {
+    final tier = f['tier'] as String, sub = f['sub'] as String;
+    final cur = (f['thr_cur'] as num).toInt();
+    final nxt = (f['thr_next'] as num?)?.toInt();
+    final rp = (f['rank_points'] as num).toInt();
+    final prog = nxt == null ? 1.0 : ((rp - cur) / (nxt - cur)).clamp(0.0, 1.0).toDouble();
+    final left = nxt == null ? 0 : (nxt - rp).clamp(0, 1 << 50);
+    final keep = (f['weekly_keep'] as num).toInt();
+    final wk = (f['week_points'] as num).toInt();
+    final col = famTierColor(tier);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [col.withValues(alpha: 0.20), const Color(0xFFFFFFFF), col.withValues(alpha: 0.10)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: col.withValues(alpha: 0.55), width: 1.4),
+      ),
+      child: Column(children: [
+        Row(children: [
+          FamilyLevelBadge(tier: tier, sub: sub, size: 120, glow: f['glow'] == true),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${f['emblem']} ${f['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
+              const SizedBox(height: 2),
+              Text('${f['level_name']}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: Color.lerp(col, Colors.black, 0.35))),
+              const SizedBox(height: 10),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text(nxt == null ? 'أعلى مستوى' : '${f['next_name']}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7280), fontWeight: FontWeight.w700)),
+                Text(nxt == null ? fmtNum(rp) : '${fmtNum(rp)} / ${fmtNum(nxt)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+              ]),
+              const SizedBox(height: 4),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: prog),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, __) => ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: const Color(0xFFE5E7EB), valueColor: AlwaysStoppedAnimation(col)),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(nxt == null ? 'وصلتم إلى أعلى مستوى 🏆' : 'المتبقي للترقية: ${fmtNum(left)} نقطة',
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF4B5563), fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ]),
+        if ('${f['about']}'.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text('${f['about']}', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF4B5563), height: 1.4))),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(14)),
+          child: keep == 0
+              ? const Text('لا يوجد حد أسبوعي للمحافظة على هذا المستوى', style: TextStyle(fontSize: 12, color: Color(0xFF4B5563), fontWeight: FontWeight.w700))
+              : Column(children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('الحد الأسبوعي للمحافظة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                    Text('${fmtNum(wk)} / ${fmtNum(keep)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: wk >= keep ? const Color(0xFF16A34A) : const Color(0xFFDC2626))),
+                  ]),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(value: (wk / keep).clamp(0.0, 1.0).toDouble(), minHeight: 6, backgroundColor: const Color(0xFFE5E7EB), valueColor: AlwaysStoppedAnimation(wk >= keep ? const Color(0xFF16A34A) : const Color(0xFFF59E0B))),
+                  ),
+                  const SizedBox(height: 4),
+                  Align(alignment: AlignmentDirectional.centerStart, child: Text('يُحتسب حتى ${_fmtDate(f['week_end'])}', style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280)))),
+                ]),
+        ),
+        const SizedBox(height: 10),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          _stat('الأعضاء', '${f['member_count']}/${f['max_members']}'),
+          _stat('النواب', '${f['deputy_count']}/${f['max_deputies']}'),
+          _stat('إجمالي النقاط', fmtNum((f['total_points'] as num?) ?? 0)),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _memberBadge(String label, Color c) => Container(
+        margin: const EdgeInsetsDirectional.only(start: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8), border: Border.all(color: c.withValues(alpha: 0.5))),
+        child: Text(label, style: TextStyle(color: c, fontSize: 10, fontWeight: FontWeight.w800)),
+      );
+
+  String _evText(Map<String, dynamic> e) {
+    final d = Map<String, dynamic>.from((e['detail'] ?? {}) as Map);
+    switch (e['kind']) {
+      case 'promote':
+        return 'ارتقت العائلة من ${_lvName(d['from'])} إلى ${_lvName(d['to'])} 🎉';
+      case 'demote':
+        return 'انخفضت العائلة من ${_lvName(d['from'])} إلى ${_lvName(d['to'])} (لم تبلغ الحد الأسبوعي)';
+      case 'created':
+        return 'تأسيس العائلة';
+      case 'owner_transfer':
+        return 'انتقلت الرئاسة إلى ${e['user_name'] ?? 'عضو'}';
+    }
+    return '${e['kind']}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final f = _f;
@@ -439,37 +667,51 @@ class _FamilyPageState extends State<FamilyPage> {
     }
     final myRole = f['my_role'] as String?;
     final members = List<Map<String, dynamic>>.from((f['members'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+    final events = List<Map<String, dynamic>>.from((f['events'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
     final staff = myRole == 'owner' || myRole == 'admin';
+    final byPts = [...members]..sort((a, b) => ((b['total_pts'] as num?) ?? 0).compareTo((a['total_pts'] as num?) ?? 0));
+    final stars = {for (final m in byPts.take(3)) if (((m['total_pts'] as num?) ?? 0) > 0) m['id'] as String};
+    final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+    final suspended = f['suspended'] == true;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text('${f['name']}', style: const TextStyle(fontWeight: FontWeight.w900)),
         actions: [
+          IconButton(
+            tooltip: 'قواعد ونظام العائلات',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyRulesScreen())),
+            icon: const Icon(Icons.help_outline_rounded),
+          ),
           if (staff) IconButton(tooltip: 'تعديل', onPressed: _edit, icon: const Icon(Icons.edit_rounded)),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 30), children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFFEF3C7), Color(0xFFFFE4E6)], begin: Alignment.topRight, end: Alignment.bottomLeft),
-              borderRadius: BorderRadius.circular(20),
+          if (suspended)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: const Color(0xFFFEE2E2), borderRadius: BorderRadius.circular(12)),
+              child: Text('هذه العائلة موقوفة من الإدارة${'${f['suspended_reason'] ?? ''}'.isNotEmpty ? ': ${f['suspended_reason']}' : ''}',
+                  style: const TextStyle(color: Color(0xFFB91C1C), fontWeight: FontWeight.w800)),
             ),
-            child: Column(children: [
-              Text('${f['emblem']}', style: const TextStyle(fontSize: 54)),
-              const SizedBox(height: 6),
-              Text('${f['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-              if ('${f['about']}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${f['about']}', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF4B5563), height: 1.4))),
-              const SizedBox(height: 12),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                _stat('الأعضاء', '${members.length}/50'),
-                _stat('إهداءات العائلة 💎', fmtNum((f['total'] as num?) ?? 0)),
-              ]),
-            ]),
-          ),
+          _levelCard(f),
           const SizedBox(height: 12),
+          if (myRole == null && f['invited'] == true)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A), padding: const EdgeInsets.symmetric(vertical: 13)),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        await _run(() => supa.rpc('respond_family_invite', params: {'p_family': widget.familyId, 'p_accept': true}), ok: 'انضممت إلى العائلة 🎉', refreshParent: true);
+                      },
+                child: const Text('قبول الدعوة والانضمام', style: TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ),
           if (myRole == null)
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: f['requested'] == true ? Colors.grey : C.pink, padding: const EdgeInsets.symmetric(vertical: 13)),
@@ -485,61 +727,102 @@ class _FamilyPageState extends State<FamilyPage> {
               padding: const EdgeInsets.only(bottom: 6),
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0A2A66), padding: const EdgeInsets.symmetric(vertical: 13)),
-                onPressed: _busy ? null : _openRoom,
+                onPressed: _busy || suspended ? null : _openRoom,
                 icon: const Icon(Icons.mic_rounded),
                 label: const Text('غرفة العائلة', style: TextStyle(fontWeight: FontWeight.w900)),
               ),
             ),
           if (staff)
-            OutlinedButton.icon(
-              onPressed: _requests,
-              icon: const Icon(Icons.how_to_reg_rounded),
-              label: const Text('طلبات الانضمام', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _requests,
+                  icon: const Icon(Icons.how_to_reg_rounded),
+                  label: const Text('طلبات الانضمام', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy || suspended ? null : _invite,
+                  icon: const Icon(Icons.person_add_alt_1_rounded),
+                  label: const Text('دعوة عضو', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ]),
           if (myRole != null)
             TextButton(
               onPressed: _busy
                   ? null
                   : () async {
-                      if (!await _confirm(myRole == 'owner' && members.length == 1 ? 'ستُحذف العائلة لأنك العضو الوحيد. متأكد؟' : 'مغادرة العائلة؟')) return;
+                      if (!await _confirm(myRole == 'owner' && members.length == 1 ? 'ستُحذف العائلة لأنك العضو الوحيد. متأكد؟' : 'مغادرة العائلة؟ ستُسحب منك شارتها وتنتظر فترة التهدئة قبل الانضمام لأخرى.')) return;
                       await _run(() => supa.rpc('leave_family'), ok: 'غادرت العائلة', refreshParent: true);
                       if (mounted && _f?['my_role'] == null) Navigator.pop(context);
                     },
               child: const Text('مغادرة العائلة', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w800)),
             ),
           const SizedBox(height: 8),
-          const Text('الأعضاء', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+          Text('الأعضاء (${members.length})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
           const SizedBox(height: 6),
           for (final m in members)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              onTap: () => myRole == null
-                  ? Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: m['id'] as String)))
-                  : _memberMenu(m, myRole),
-              leading: rowAvatar(m, '${m['name']}', 44),
-              title: Row(children: [
-                Flexible(child: Text('${m['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
-                const SizedBox(width: 6),
-                if (m['role'] != 'member')
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(color: m['role'] == 'owner' ? const Color(0xFFF59E0B) : const Color(0xFF2563EB), borderRadius: BorderRadius.circular(8)),
-                    child: Text(m['role'] == 'owner' ? 'المالك' : 'مشرف', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+            Builder(builder: (_) {
+              DateTime? joined;
+              try {
+                joined = DateTime.parse('${m['joined_at']}');
+              } catch (_) {}
+              final star = stars.contains(m['id']);
+              final active = ((m['week_pts'] as num?) ?? 0) > 0;
+              final isNew = joined != null && joined.isAfter(weekAgo);
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                onTap: () => myRole == null
+                    ? Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: m['id'] as String)))
+                    : _memberMenu(m, myRole),
+                leading: rowAvatar(m, '${m['name']}', 44),
+                title: Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 2, children: [
+                  Text('${m['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (m['role'] != 'member') _memberBadge(m['role'] == 'owner' ? 'رئيس العائلة' : 'نائب الرئيس', m['role'] == 'owner' ? const Color(0xFFD97706) : const Color(0xFF2563EB)),
+                  if (star) _memberBadge('عضو مميز', const Color(0xFF9333EA)),
+                  if (active && !star) _memberBadge('عضو نشط', const Color(0xFF16A34A)),
+                  if (isNew) _memberBadge('عضو جديد', const Color(0xFF0891B2)),
+                ]),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FamilyMemberStrip(tier: f['tier'] as String, sub: f['sub'] as String, familyName: '${f['name']}', height: 26),
                   ),
-              ]),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Text('💎', style: TextStyle(fontSize: 12)),
-                const SizedBox(width: 3),
-                Text(fmtNum((m['sent'] as num?) ?? 0), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB45309), fontSize: 13)),
-              ]),
-            ),
+                ),
+                trailing: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.bolt_rounded, size: 14, color: Color(0xFFB45309)),
+                    Text(fmtNum((m['total_pts'] as num?) ?? 0), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB45309), fontSize: 13)),
+                  ]),
+                  Text('+${fmtNum((m['week_pts'] as num?) ?? 0)} أسبوعياً', style: const TextStyle(fontSize: 10, color: Color(0xFF6B7280))),
+                ]),
+              );
+            }),
+          if (events.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const Text('سجل الترقيات والإنجازات', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+            const SizedBox(height: 6),
+            for (final e in events)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(e['kind'] == 'promote' ? Icons.trending_up_rounded : e['kind'] == 'demote' ? Icons.trending_down_rounded : Icons.flag_rounded,
+                    color: e['kind'] == 'promote' ? const Color(0xFF16A34A) : e['kind'] == 'demote' ? const Color(0xFFDC2626) : const Color(0xFF6B7280)),
+                title: Text(_evText(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                trailing: Text(_fmtDate(e['at']), style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+              ),
+          ],
         ]),
       ),
     );
   }
 
   Widget _stat(String l, String v) => Column(children: [
-        Text(v, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+        Text(v, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         const SizedBox(height: 2),
         Text(l, style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7280))),
       ]);

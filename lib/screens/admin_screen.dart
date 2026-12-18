@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'vip_support.dart';
+import 'family_admin.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -95,6 +96,7 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'الإطارات'),
               Tab(text: 'دعم VIP'),
               Tab(text: 'المتجر'),
+              Tab(text: 'العائلات'),
             ],
           ),
         ),
@@ -114,6 +116,7 @@ class AdminScreen extends StatelessWidget {
           _FramesAdminTab(),
           SupportAdminTab(),
           _StoreAdminTab(),
+          FamilyAdminTab(),
         ]),
       ),
     );
