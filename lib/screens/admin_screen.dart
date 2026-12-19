@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'vip_support.dart';
+import 'banners.dart';
 import 'family_admin.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -73,7 +74,7 @@ class AdminScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 16,
+      length: 17,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -97,6 +98,7 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'دعم VIP'),
               Tab(text: 'المتجر'),
               Tab(text: 'العائلات'),
+              Tab(text: 'البانرات'),
             ],
           ),
         ),
@@ -117,6 +119,7 @@ class AdminScreen extends StatelessWidget {
           SupportAdminTab(),
           _StoreAdminTab(),
           FamilyAdminTab(),
+          BannersAdminTab(),
         ]),
       ),
     );

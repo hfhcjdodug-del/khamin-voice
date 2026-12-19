@@ -8,6 +8,7 @@ import '../main.dart';
 import '../room_look.dart';
 import '../songs.dart';
 import '../theme.dart';
+import 'banners.dart';
 import 'games_tab.dart';
 import 'profile_screen.dart';
 import 'search_screen.dart';
@@ -608,6 +609,7 @@ class _RoomsTabState extends State<RoomsTab> {
       final cell = (w - 2 * g) / 3;
       final bigSize = cell * 2 + g;
       final rows = <Widget>[];
+      rows.add(const BannerCarousel());
       if (_wealth.isNotEmpty) rows.add(_wealthBar());
       if (all.isNotEmpty) {
         if (all.length >= 3) {

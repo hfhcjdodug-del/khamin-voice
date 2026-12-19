@@ -11,11 +11,13 @@ import 'config.dart';
 import 'dlog.dart';
 import 'push.dart';
 import 'screens/ban_gate.dart';
+import 'widgets/announcement_overlay.dart';
 import 'screens/shell_screen.dart';
 import 'screens/sign_in_screen.dart';
 import 'theme.dart';
 
 SupabaseClient get supa => Supabase.instance.client;
+final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
 String get myId => supa.auth.currentUser?.id ?? '';
 
 Future<void> main() async {
@@ -136,6 +138,7 @@ class KhaminApp extends StatelessWidget {
     final base = ThemeData.light(useMaterial3: true);
     return MaterialApp(
       title: 'نستأنس',
+      navigatorKey: navKey,
       navigatorObservers: [RouteCrumb()],
       scaffoldMessengerKey: messengerKey,
       debugShowCheckedModeBanner: false,
@@ -151,7 +154,7 @@ class KhaminApp extends StatelessWidget {
             systemNavigationBarIconBrightness: Brightness.dark,
             systemNavigationBarContrastEnforced: false,
           ),
-          child: GradientBg(child: _KeepInset(child: child!)),
+          child: Stack(fit: StackFit.expand, children: [GradientBg(child: _KeepInset(child: child!)), const AnnouncementOverlay()]),
         ),
       ),
       theme: base.copyWith(
