@@ -1540,19 +1540,23 @@ class _RoomScreenState extends State<RoomScreen> {
     final name = (prof?['name'] ?? '...') as String;
     final role = _roleOf(uid);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         GestureDetector(
           onTap: () => _userSheet(uid),
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 7), child: rowAvatar(prof, name, 34)),
+          child: SizedBox(width: 48, height: 40, child: Center(child: rowAvatar(prof, name, 34))),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 5, children: [
-              Text(name,
-                  style: const TextStyle(
-                      fontSize: 13, color: Color(0xFFC4B5FD), fontWeight: FontWeight.w800)),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: Color(0xFFC4B5FD), fontWeight: FontWeight.w800)),
+              ),
               if (vipLevelOfRow(prof) > 0) VipBadge(level: vipLevelOfRow(prof), height: 22, wings: false),
               if (prof?['fam_rank'] != null) FamilyStripFromRow(row: prof, height: 24),
               if (prof?['verified'] == true)

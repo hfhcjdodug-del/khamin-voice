@@ -48,7 +48,8 @@ extension _ProfileUi on _ProfileScreenState {
     _maybePlayMusic(lvl);
     final name = p['name'] as String;
     final honor = honorOf(_honor);
-    final height = (h * 0.44).clamp(330.0, 380.0);
+    // الارتفاع يكبر مع الألقاب وشارة العائلة كي لا تُزاح الصورة والإطار عن مكانها
+    final height = (h * 0.44).clamp(330.0, 380.0) + 44 + (_titles.isNotEmpty ? 42 : 0);
     return SizedBox(
       height: top + height,
       child: Stack(fit: StackFit.expand, children: [

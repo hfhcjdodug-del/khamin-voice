@@ -236,10 +236,11 @@ extension _RoomUi on _RoomScreenState {
               _fxLayer(uid, size),
             ]),
           ),
+          const SizedBox(height: 5),
           Text(name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: isHostSeat ? 17 : 14, color: Colors.white.withValues(alpha: 0.92))),
+              style: TextStyle(fontSize: isHostSeat ? 16 : 13, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.95), shadows: const [Shadow(blurRadius: 4, color: Colors.black87)])),
         ]),
       ),
     );
