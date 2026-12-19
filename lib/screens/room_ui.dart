@@ -82,8 +82,12 @@ extension _RoomUi on _RoomScreenState {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: 0.16),
-            border: ring ? Border.all(color: _kMute, width: 2.2) : null,
+            gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0x477896FF), Color(0x383C46A0)]),
+            border: Border.all(color: ring ? _kMute : const Color(0x8CA0B9FF), width: ring ? 2.2 : 1.5),
+            boxShadow: const [BoxShadow(color: Color(0x596E8CFF), blurRadius: 14)],
           ),
           alignment: Alignment.center,
           child: child,
@@ -175,8 +179,16 @@ extension _RoomUi on _RoomScreenState {
             badge: (!closed && seatMuted && !isHostSeat) ? _micBadge(off: true) : null,
           ),
           const SizedBox(height: 2),
-          Text(isHostSeat ? 'المضيف' : '$n',
-              style: TextStyle(fontSize: 15, color: Colors.white.withValues(alpha: 0.85))),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+            decoration: BoxDecoration(
+              color: const Color(0xB30A0E32),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0x80A0B9FF)),
+            ),
+            child: Text(isHostSeat ? 'المضيف' : '$n',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+          ),
         ]),
       );
     }
@@ -299,19 +311,45 @@ extension _RoomUi on _RoomScreenState {
         if (mounted && lv is int) setState(() => _famActLvl = lv);
       }).catchError((_) {});
     }
-    return GestureDetector(
-      onTap: () => showFamilyRoomSheet(context, fid),
-      child: Container(
-        margin: const EdgeInsetsDirectional.only(end: 4),
-        padding: const EdgeInsets.fromLTRB(8, 3, 4, 3),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('الغرفة المتقدمة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-          const SizedBox(width: 4),
-          ActivityLevelBadge(lvl: _famActLvl < 1 ? 1 : _famActLvl, size: 26),
-        ]),
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      GestureDetector(
+        onTap: () => showFamilyRoomSheet(context, fid),
+        child: Container(
+          margin: const EdgeInsetsDirectional.only(end: 6),
+          padding: const EdgeInsets.fromLTRB(10, 3, 5, 3),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFFFFB347), Color(0xFFFF7A59)]),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [BoxShadow(color: Color(0x73FF8C50), blurRadius: 12, offset: Offset(0, 4))],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Text('الغرفة\nالمتقدمة', style: TextStyle(fontSize: 10.5, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
+            const SizedBox(width: 5),
+            ActivityLevelBadge(lvl: _famActLvl < 1 ? 1 : _famActLvl, size: 28),
+          ]),
+        ),
       ),
-    );
+      GestureDetector(
+        onTap: () async {
+          try {
+            await supa.rpc('join_family_room', params: {'p_family': fid});
+            if (mounted) toast(context, 'انضممت إلى الغرفة المتقدمة كضيف');
+          } catch (e) {
+            final m = '$e';
+            if (mounted) {
+              toast(context, m.contains('already member') ? 'أنت عضو في هذه العائلة' : m.contains('room full') ? 'الغرفة ممتلئة' : m.contains('suspended') ? 'العائلة موقوفة' : 'تعذر الانضمام');
+            }
+          }
+        },
+        child: Container(
+          width: 36,
+          height: 36,
+          margin: const EdgeInsetsDirectional.only(end: 4),
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [BoxShadow(color: Color(0x4DFFFFFF), blurRadius: 12)]),
+          child: const Icon(Icons.add_rounded, size: 24, color: Color(0xFFE2582C)),
+        ),
+      ),
+    ]);
   }
 
   void _shareRoom() {

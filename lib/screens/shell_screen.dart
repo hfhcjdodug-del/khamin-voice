@@ -232,45 +232,54 @@ class _ShellScreenState extends State<ShellScreen> {
         if (_visited.contains(3)) ForumTab(active: _i == 3) else const SizedBox.shrink(),
         if (_visited.contains(4)) ProfileScreen(userId: myId, embedded: true) else const SizedBox.shrink(),
       ]),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Colors.white, Color(0xFFFFF7EA)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-          border: Border(top: BorderSide(color: Color(0xFFF1E6D4))),
-          boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, -2))],
-        ),
-        child: SafeArea(
-          top: false,
+      backgroundColor: const Color(0xFFF5F6FC),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           child: SizedBox(
-            height: 60,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              _tab(1, Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
-              _tab(3, Icons.forum_outlined, Icons.forum_rounded, 'المنتدى'),
-              Expanded(
-                child: Transform.translate(
-                  offset: const Offset(0, -14),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => createRoomFlow(context),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                              colors: [Color(0xFFFBBF24), Color(0xFFB45309)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                          boxShadow: [BoxShadow(color: Color(0x55B45309), blurRadius: 8, offset: Offset(0, 3))],
-                        ),
-                        child: const Icon(Icons.mic_rounded, size: 26, color: Colors.white),
+            height: 68,
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.96),
+                  borderRadius: BorderRadius.circular(34),
+                  border: Border.all(color: const Color(0x24788AC8)),
+                  boxShadow: const [BoxShadow(color: Color(0x47282878), blurRadius: 26, offset: Offset(0, 10))],
+                ),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  _tab(1, Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
+                  _tab(3, Icons.forum_outlined, Icons.forum_rounded, 'المنتدى'),
+                  const Expanded(child: SizedBox.shrink()),
+                  _tab(2, Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'رسالة'),
+                  _tab(4, Icons.person_outline_rounded, Icons.person_rounded, 'أنا'),
+                ]),
+              ),
+              Positioned(
+                top: -22,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => createRoomFlow(context),
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: SweepGradient(colors: [Color(0xFFFFD36B), Color(0xFFFF7A59), Color(0xFFFF4D8D), Color(0xFFFFD36B)]),
+                      boxShadow: [BoxShadow(color: Color(0x80FF6450), blurRadius: 22, offset: Offset(0, 8))],
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(colors: [Color(0xFFFFB347), Color(0xFFFF6A55)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2),
                       ),
-                      const SizedBox(height: 2),
-                      const Text('غرفتي', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF8B7355))),
-                    ]),
+                      child: const Icon(Icons.mic_rounded, size: 28, color: Colors.white),
+                    ),
                   ),
                 ),
               ),
-              _tab(2, Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'رسالة'),
-              _tab(4, Icons.person_outline_rounded, Icons.person_rounded, 'أنا'),
             ]),
           ),
         ),
@@ -280,22 +289,37 @@ class _ShellScreenState extends State<ShellScreen> {
 
   Widget _tab(int idx, IconData icon, IconData sel, String label) {
     final on = _i == idx;
-    final c = on ? const Color(0xFFB91C1C) : const Color(0xFF8B7355);
     return Expanded(
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () {
           setState(() => _i = idx);
           if (idx == 2) _loadUnread();
         },
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-          Badge(
-            isLabelVisible: idx == 2 && _unread > 0,
-            label: Text(_unread > 99 ? '99+' : '$_unread'),
-            child: Icon(on ? sel : icon, color: c, size: 26),
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            height: 44,
+            padding: EdgeInsets.symmetric(horizontal: on ? 12 : 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: on ? const LinearGradient(colors: [Color(0xFF5B6BFF), Color(0xFF9A5CFF)]) : null,
+              boxShadow: on ? const [BoxShadow(color: Color(0x736E5AFF), blurRadius: 12, offset: Offset(0, 5))] : null,
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Badge(
+                isLabelVisible: idx == 2 && _unread > 0,
+                label: Text(_unread > 99 ? '99+' : '$_unread'),
+                child: Icon(on ? sel : icon, color: on ? Colors.white : const Color(0xFF7A82A6), size: 24),
+              ),
+              if (on) ...[
+                const SizedBox(width: 5),
+                Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+              ],
+            ]),
           ),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 10, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: c)),
-        ]),
+        ),
       ),
     );
   }
