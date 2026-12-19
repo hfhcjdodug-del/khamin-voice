@@ -9,6 +9,9 @@ import '../room_look.dart';
 import '../songs.dart';
 import '../theme.dart';
 import 'banners.dart';
+import 'family_screen.dart';
+import 'friends_tab.dart';
+import 'leaderboard_screen.dart';
 import 'games_tab.dart';
 import 'profile_screen.dart';
 import 'search_screen.dart';
@@ -601,6 +604,44 @@ class _RoomsTabState extends State<RoomsTab> {
     );
   }
 
+  Widget _quickCards() {
+    Widget card(String t, String sub, List<Color> g, IconData ic, VoidCallback f, {Color fg = Colors.white}) => Expanded(
+          child: GestureDetector(
+            onTap: f,
+            child: Container(
+              height: 74,
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: g, begin: Alignment.topLeft, end: Alignment.bottomRight),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [BoxShadow(color: g.last.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4))],
+              ),
+              child: Stack(children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: fg)),
+                  const SizedBox(height: 2),
+                  Text(sub, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg.withValues(alpha: 0.85))),
+                ]),
+                PositionedDirectional(end: 0, bottom: 0, child: Icon(ic, size: 26, color: fg.withValues(alpha: 0.7))),
+              ]),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(children: [
+        card('الأصدقاء', 'تعرّف وتواصل', const [Color(0xFFFF9ACB), Color(0xFFFF6FA8)], Icons.people_alt_rounded,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsTab(active: true)))),
+        const SizedBox(width: 8),
+        card('العائلات', 'ترتيب وغرف', const [Color(0xFFFFD36B), Color(0xFFFFA928)], Icons.shield_rounded,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen())), fg: const Color(0xFF4A2C00)),
+        const SizedBox(width: 8),
+        card('الترتيب', 'الأغنى والأنشط', const [Color(0xFF46D6B5), Color(0xFF1FA89A)], Icons.leaderboard_rounded,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen()))),
+      ]),
+    );
+  }
+
   Widget _body() {
     final all = _ordered;
     const g = 8.0;
@@ -610,6 +651,7 @@ class _RoomsTabState extends State<RoomsTab> {
       final bigSize = cell * 2 + g;
       final rows = <Widget>[];
       rows.add(const BannerCarousel());
+      rows.add(_quickCards());
       if (_wealth.isNotEmpty) rows.add(_wealthBar());
       if (all.isNotEmpty) {
         if (all.length >= 3) {

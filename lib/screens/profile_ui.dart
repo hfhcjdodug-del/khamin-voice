@@ -212,15 +212,16 @@ extension _ProfileUi on _ProfileScreenState {
                       maxLines: 1,
                       softWrap: false,
                       style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: _tab2 == i ? FontWeight.w900 : FontWeight.w600,
-                          color: _tab2 == i ? const Color(0xFF1F2937) : const Color(0xFF9CA3AF)))),
+                          fontSize: 13.5,
+                          fontWeight: _tab2 == i ? FontWeight.w900 : FontWeight.w700,
+                          color: _tab2 == i ? const Color(0xFF4F46E5) : const Color(0xFF6B7280)))),
                   const SizedBox(height: 4),
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    width: _tab2 == i ? 22 : 0,
-                    height: 3,
-                    decoration: BoxDecoration(color: const Color(0xFF1F2937), borderRadius: BorderRadius.circular(2)),
+                    width: _tab2 == i ? 28 : 0,
+                    height: 4,
+                    decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFF5B6BFF), Color(0xFF9A5CFF)]), borderRadius: BorderRadius.circular(2)),
                   ),
                 ]),
               ),
@@ -261,8 +262,8 @@ extension _ProfileUi on _ProfileScreenState {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x66000000), Color(0x00000000), Color(0x00000000), Color(0xAA000000)],
-                  stops: [0, 0.3, 0.55, 1],
+                  colors: [Color(0x99000000), Color(0x40000000), Color(0x33000000), Color(0xCC000000)],
+                  stops: [0, 0.35, 0.55, 1],
                 ),
               ),
             ),

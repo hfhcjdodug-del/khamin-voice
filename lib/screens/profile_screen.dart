@@ -19,6 +19,7 @@ import 'settings_screen.dart';
 import 'visitors_screen.dart';
 import 'leaderboard_screen.dart';
 import 'badges_screen.dart';
+import 'family_room_sheet.dart';
 import 'family_screen.dart';
 import 'invite_reward_screen.dart';
 import '../widgets/levels_card.dart';
@@ -1028,6 +1029,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
+  Widget _skeleton() {
+    Widget b(double w, double h, {double r = 12}) => Container(width: w, height: h, decoration: BoxDecoration(color: const Color(0xFFE9ECF5), borderRadius: BorderRadius.circular(r)));
+    return Column(children: [
+      Container(height: 220, color: const Color(0xFFE2E6F3)),
+      const SizedBox(height: 16),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [b(120, 18), const SizedBox(width: 10), b(60, 18)]),
+      const SizedBox(height: 14),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [b(70, 28, r: 14), const SizedBox(width: 8), b(70, 28, r: 14), const SizedBox(width: 8), b(70, 28, r: 14)]),
+      const SizedBox(height: 22),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: b(double.infinity, 90, r: 18)),
+      const SizedBox(height: 12),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: b(double.infinity, 90, r: 18)),
+    ]);
+  }
+
   Widget _summaryCard(String asset, String label, Widget icon, Widget value, VoidCallback onTap) => Expanded(
         child: GestureDetector(
           onTap: onTap,
@@ -1127,6 +1143,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _gridTile(String label, IconData icon, Color bg, VoidCallback onTap, {String? asset, bool soon = false}) {
     final g = _tileGrads[(label.hashCode & 0x7fffffff) % _tileGrads.length];
     return GestureDetector(
+      key: soon ? const ValueKey('soon') : null,
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1218,7 +1235,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const CoupleScreen()));
         await _loadExtra();
       }, asset: 'assets/icons/me_couple.png'),
-      _gridTile('الغرفة المتقدمة', Icons.castle_rounded, const Color(0xFFF3E8FF), later, asset: 'assets/icons/me_adv.png', soon: true),
+      _gridTile('الغرفة المتقدمة', Icons.castle_rounded, const Color(0xFFF3E8FF), () async {
+        try {
+          final r = await supa.from('family_members').select('family_id').eq('user_id', myId).maybeSingle();
+          final fid = r?['family_id'] as String?;
+          if (fid == null) {
+            if (mounted) toast(context, 'انضم إلى عائلة أولاً لتفتح غرفتها المتقدمة');
+          } else if (mounted) {
+            showFamilyRoomSheet(context, fid);
+          }
+        } catch (e) {
+          if (mounted) toast(context, friendlyError(e));
+        }
+      }, asset: 'assets/icons/me_adv.png'),
       _gridTile('مكافأة الدعوة', Icons.card_giftcard_rounded, const Color(0xFFFCE7F3), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteRewardScreen())), asset: 'assets/icons/me_invite.png'),
       _gridTile('المسلم', Icons.mosque_rounded, const Color(0xFFCCFBF1), later, asset: 'assets/icons/me_muslim.png', soon: true),
       _gridTile('مهمة الصداقة', Icons.people_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_friend.png', soon: true),
@@ -1226,14 +1255,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _gridTile('جوائز المهمة', Icons.task_alt_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_tasks.png', soon: true),
       _gridTile('العائلة', Icons.shield_rounded, const Color(0xFFCCFBF1), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyScreen())), asset: 'assets/icons/me_family.png'),
     ];
-    return GridView(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4, mainAxisSpacing: 12, crossAxisSpacing: 6, mainAxisExtent: 82),
-      children: tiles,
-    );
-  }
+    Widget grid(List<Widget> c) => GridView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4, mainAxisSpacing: 12, crossAxisSpacing: 6, mainAxisExtent: 82),
+          children: c,
+        );
+    final soonT = tiles.where((w) => w.key == const ValueKey('soon')).toList();
+    final nowT = tiles.where((w) => w.key != const ValueKey('soon')).toList();
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      grid(nowT),
+      if (soonT.isNotEmpty) ...[
+        const Divider(height: 18, indent: 12, endIndent: 12),
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(padding: EdgeInsets.fromLTRB(14, 0, 14, 8), child: Text('قريباً', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF7A82A6)))),
+        ),
+        grid(soonT),
+      ],
+    ]);  }
 
   void _openFollows(bool followers) => Navigator.push(
       context,
@@ -1416,7 +1457,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: Colors.white,
         bottomNavigationBar: (!_loading && p != null && !_isMe) ? _bar2(p) : null,
         body: _loading
-            ? const Center(child: CircularProgressIndicator(color: C.pink))
+            ? _skeleton()
             : p == null
                 ? const Center(child: Text('المستخدم غير موجود', style: TextStyle(color: _ink)))
                 : RefreshIndicator(

@@ -255,7 +255,17 @@ extension _RoomUi on _RoomScreenState {
           tooltip: tip,
           onPressed: f,
           visualDensity: VisualDensity.compact,
-          icon: Stack(clipBehavior: Clip.none, children: [Icon(i, size: 26, color: Colors.white), if (badge != null) badge]),
+          icon: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0x8C0C1034),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+            ),
+            alignment: Alignment.center,
+            child: Stack(clipBehavior: Clip.none, children: [Icon(i, size: 22, color: Colors.white), if (badge != null) badge]),
+          ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
@@ -273,13 +283,13 @@ extension _RoomUi on _RoomScreenState {
               onTap: ActiveRoom.minimize,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: const Color(0x8C0C1034), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: 0.16))),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.chevron_right_rounded, size: 22, color: Colors.white),
                   Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 8), color: Colors.white30),
                   Flexible(
                     child: Text(title,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   ),
                   const SizedBox(width: 6),
                   Icon(locked ? Icons.lock_rounded : Icons.vpn_key_outlined, size: 18, color: locked ? const Color(0xFFFDE68A) : Colors.white),
@@ -420,24 +430,24 @@ extension _RoomUi on _RoomScreenState {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: const Color(0xFF0A1432).withValues(alpha: 0.5), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: const Color(0xFF080A28).withValues(alpha: 0.7), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: 0.14))),
                 child: Text(
                   bio.isNotEmpty ? bio : 'أهلاً بك في نستأنس. تحدّث بلطف واحترم الجميع، والمحتوى المسيء يؤدي إلى الحظر.',
-                  style: const TextStyle(color: Color(0xFFFFD75E), fontSize: 14, height: 1.6),
+                  style: const TextStyle(color: Color(0xFFFFE3A3), fontSize: 14, height: 1.7, fontWeight: FontWeight.w500),
                 ),
               ),
               if (welcome.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: const Color(0xFF0A1432).withValues(alpha: 0.5), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: const Color(0xFF080A28).withValues(alpha: 0.7), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: 0.14))),
                   child: Text('👋 $welcome', style: const TextStyle(color: Color(0xFFFFD75E), fontSize: 14)),
                 ),
               ],
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFFA855F7), Color(0xFF4F8DF7)])),
+                padding: const EdgeInsets.fromLTRB(14, 7, 8, 7),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: const LinearGradient(colors: [Color(0xE65A6EFF), Color(0xE68C5AFF)])),
                 child: Row(children: [
                   const Icon(Icons.person_add_alt_1_rounded, size: 22),
                   const SizedBox(width: 8),
@@ -445,9 +455,9 @@ extension _RoomUi on _RoomScreenState {
                   GestureDetector(
                     onTap: _shareRoom,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
-                      decoration: BoxDecoration(color: const Color(0xFFF0675A), borderRadius: BorderRadius.circular(18)),
-                      child: const Text('اذهب', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      child: const Text('ادعُ', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Color(0xFF4A3FD0))),
                     ),
                   ),
                 ]),
@@ -1331,9 +1341,9 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
         onTap: f,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(color: bg ?? Colors.transparent, shape: BoxShape.circle),
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(color: bg ?? (color ?? _kInk).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(18)),
             child: Icon(i, size: 28, color: color ?? _kInk),
           ),
           const SizedBox(height: 4),
@@ -1353,30 +1363,43 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
     return SafeArea(
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(height: 12),
           Stack(alignment: Alignment.topCenter, clipBehavior: Clip.none, children: [
-            SizedBox(
-              height: 112,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const SizedBox(width: 12),
-                if (widget.canSetAdmin)
-                  IconButton(
-                    onPressed: widget.onSetAdmin,
-                    icon: Icon(Icons.person_add_alt_1_rounded, color: widget.isMod ? const Color(0xFFF5B301) : const Color(0xFFB0B7C3), size: 28),
-                  ),
-                const Spacer(),
-              ]),
+            Container(
+              height: 92,
+              margin: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(colors: [Color(0xFF6C7CFF), Color(0xFFB36BFF), Color(0xFFFF8FB8)]),
+              ),
+              alignment: AlignmentDirectional.topStart,
+              child: widget.canSetAdmin
+                  ? IconButton(
+                      onPressed: widget.onSetAdmin,
+                      icon: Icon(Icons.person_add_alt_1_rounded, color: widget.isMod ? const Color(0xFFFFD36B) : Colors.white70, size: 26),
+                    )
+                  : null,
             ),
             Positioned(
-              top: 0,
-              child: SizedBox(
-                width: 112,
-                height: 112,
-                child: Center(child: GestureDetector(onTap: widget.onProfile, child: rowAvatar(widget.row, widget.name, 60))),
+              top: 46,
+              child: GestureDetector(
+                onTap: widget.onProfile,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(colors: [Color(0xFFFFD36B), Color(0xFFFF9E5E), Color(0xFFFFD36B), Color(0xFFFFF3C0), Color(0xFFFFD36B)]),
+                    boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 14, offset: Offset(0, 5))],
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    child: rowAvatar(widget.row, widget.name, 72),
+                  ),
+                ),
               ),
             ),
           ]),
-          const SizedBox(height: 14),
+          const SizedBox(height: 62),
           Text(widget.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _kInk)),
           const SizedBox(height: 6),
           Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, children: [
@@ -1413,7 +1436,7 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
               ]),
               const SizedBox(height: 8),
               if (_titles.isEmpty)
-                const Text('لا توجد ألقاب بعد', style: TextStyle(color: _kSoft, fontSize: 12))
+                const Text('لا توجد ألقاب بعد', style: TextStyle(color: _kSoft, fontSize: 12.5))
               else
                 TitlesRow(codes: _titles, height: 34),
             ]),
