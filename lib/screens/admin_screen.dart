@@ -966,8 +966,13 @@ class _UsersAdminTabState extends State<_UsersAdminTab> {
         TextField(
           controller: _gem,
           keyboardType: const TextInputType.numberWithOptions(signed: true),
-          decoration: const InputDecoration(labelText: 'إضافة جواهر 💎 (سالب للخصم)'),
+          decoration: const InputDecoration(labelText: 'إضافة جواهر 💎 (سالب للخصم، حتى مليار)'),
         ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, children: [
+          for (final v in const [1000000, 10000000, 100000000, 1000000000])
+            ActionChip(label: Text(v == 1000000000 ? 'مليار' : v == 100000000 ? '100 مليون' : v == 10000000 ? '10 ملايين' : 'مليون'), onPressed: () => setState(() => _gem.text = '$v')),
+        ]),
         const SizedBox(height: 12),
         GradButton(label: 'تطبيق الجواهر', icon: Icons.diamond_rounded, onPressed: _grantGems),
       ],

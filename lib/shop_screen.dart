@@ -302,29 +302,42 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget _pkgCard(Map<String, dynamic> p) {
     final gems = (p['gems'] as num).toInt();
     final price = (p['price_iqd'] as num).toInt();
+    final bonus = price <= 0 ? 0 : ((gems * 10 / price - 1) * 100).round();
     return GestureDetector(
       onTap: () => _payFlow(
           kind: 'gems', pkgId: p['id'] as String, title: '$gems جوهرة', price: price),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: C.line),
-          boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 3))],
-        ),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const GemIcon(size: 34),
-          const SizedBox(height: 4),
-          Text(_fmt(gems), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(gradient: brandGradient, borderRadius: BorderRadius.circular(12)),
-            child: Text('${_fmt(price)} د.ع',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+      child: Stack(children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: C.line),
+            boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 3))],
           ),
-        ]),
-      ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const GemIcon(size: 34),
+            const SizedBox(height: 4),
+            Text(_fmt(gems), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(gradient: brandGradient, borderRadius: BorderRadius.circular(12)),
+              child: Text('${_fmt(price)} د.ع',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5)),
+            ),
+          ]),
+        ),
+        if (bonus > 0)
+          Positioned(
+            top: 6,
+            right: 6,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(color: const Color(0xFF16A34A), borderRadius: BorderRadius.circular(8)),
+              child: Text('+$bonus%', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+            ),
+          ),
+      ]),
     );
   }
 
