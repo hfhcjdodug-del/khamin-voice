@@ -125,14 +125,18 @@ extension _ProfileUi on _ProfileScreenState {
                 const SizedBox(width: 8),
               ],
               Flexible(
-                child: Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(name,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
+                ),
               ),
               if (p['verified'] == true) ...[
                 const SizedBox(width: 5),
