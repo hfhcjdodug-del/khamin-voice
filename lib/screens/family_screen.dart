@@ -4,6 +4,8 @@ import '../honor.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/family_badges.dart';
+import 'chat_screen.dart';
+import 'family_room_sheet.dart';
 import 'family_rules_screen.dart';
 import 'profile_screen.dart';
 import 'rooms_tab.dart' show openRoom;
@@ -732,6 +734,28 @@ class _FamilyPageState extends State<FamilyPage> {
                 label: const Text('غرفة العائلة', style: TextStyle(fontWeight: FontWeight.w900)),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: OutlinedButton.icon(
+              onPressed: () => showFamilyRoomSheet(context, widget.familyId),
+              icon: const Icon(Icons.workspace_premium_rounded),
+              label: const Text('الغرفة المتقدمة ومستوى النشاط', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
+          Builder(builder: (_) {
+            final owner = members.where((m) => m['role'] == 'owner').toList();
+            if (owner.isEmpty || owner.first['id'] == myId) return const SizedBox.shrink();
+            final o = owner.first;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => ChatScreen(peerId: o['id'] as String, peerName: '${o['name']}', peerAvatar: o['avatar_url'] as String?))),
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+                label: const Text('اتصل برئيس العائلة', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            );
+          }),
           if (staff)
             Row(children: [
               Expanded(

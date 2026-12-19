@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../honor.dart';
 import '../main.dart';
 import '../theme.dart';
+import '../widgets/activity_badge.dart';
 import '../widgets/family_badges.dart';
 import 'vip_tools.dart';
 
@@ -65,6 +66,7 @@ class _FamilyAdminTabState extends State<FamilyAdminTab> {
   List<Map<String, dynamic>> _ml(dynamic r) => (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
   Future<void> _loadAll() async {
+    _loadActs();
     try {
       final f = await supa.rpc('admin_families', params: {'p_q': _q.text.trim()});
       final r = Map<String, dynamic>.from(await supa.rpc('family_rules') as Map);
@@ -136,6 +138,42 @@ class _FamilyAdminTabState extends State<FamilyAdminTab> {
           ),
       ]);
 
+  List<Map<String, dynamic>>? _acts;
+
+  Future<void> _loadActs() async {
+    try {
+      final r = await supa.from('family_activity_levels').select().order('lvl');
+      if (mounted) setState(() => _acts = List<Map<String, dynamic>>.from((r as List).map((e) => Map<String, dynamic>.from(e as Map))));
+    } catch (_) {}
+  }
+
+  Future<void> _editAct(Map<String, dynamic> a) async {
+    final pts = TextEditingController(text: '${a['points_required']}');
+    final cap = TextEditingController(text: '${a['guest_cap']}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('مستوى نشاط ${a['lvl']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: pts, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'النقاط المطلوبة (النقطة = 1000 ماسة)')),
+          TextField(controller: cap, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'سعة أعضاء الغرفة (الضيوف)')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await supa.rpc('admin_update_activity_level', params: {'p_lvl': a['lvl'], 'p_points': int.parse(pts.text.trim()), 'p_cap': int.parse(cap.text.trim())});
+      if (mounted) toast(context, 'تم الحفظ');
+      _loadActs();
+    } catch (e) {
+      if (mounted) toast(context, _err(e));
+    }
+  }
+
   Future<void> _editLevel(Map<String, dynamic> l) async {
     final pts = TextEditingController(text: '${l['points_required']}');
     final wk = TextEditingController(text: '${l['weekly_keep']}');
@@ -184,6 +222,25 @@ class _FamilyAdminTabState extends State<FamilyAdminTab> {
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 6),
           child: Text('عدّل متطلبات كل مستوى؛ تنعكس فوراً على صفحة القواعد وعلى الترقيات.', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 4, bottom: 2),
+          child: Text('مستويات نشاط الغرفة المتقدمة (1000 ماسة = نقطة)', style: TextStyle(fontWeight: FontWeight.w900)),
+        ),
+        for (final a in _acts ?? <Map<String, dynamic>>[])
+          Card(
+            margin: const EdgeInsets.only(top: 6),
+            child: ListTile(
+              onTap: () => _editAct(a),
+              leading: ActivityLevelBadge(lvl: a['lvl'] as int, size: 40),
+              title: Text('مستوى نشاط ${a['lvl']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+              subtitle: Text('نقاط: ${fmtNum(a['points_required'] as num)} · سعة الضيوف: ${fmtNum(a['guest_cap'] as num)}', style: const TextStyle(fontSize: 11.5)),
+              trailing: const Icon(Icons.edit_rounded, size: 18),
+            ),
+          ),
+        const Padding(
+          padding: EdgeInsets.only(top: 14, bottom: 2),
+          child: Text('مستويات الشحن (الرتب)', style: TextStyle(fontWeight: FontWeight.w900)),
         ),
         for (final l in _levels ?? <Map<String, dynamic>>[])
           Card(

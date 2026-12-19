@@ -50,6 +50,7 @@ flutter:
     - assets/honor_frames/
     - assets/family/level/
     - assets/family/member/
+    - assets/family/activity/
     - assets/store/
     - assets/gifts/
     - assets/gifts/svga/

@@ -23,6 +23,8 @@ import 'chat_screen.dart';
 import '../active_room.dart';
 import '../honor.dart';
 import '../widgets/family_badges.dart';
+import '../widgets/activity_badge.dart';
+import 'family_room_sheet.dart';
 import 'profile_screen.dart';
 import '../store_meta.dart';
 import 'store_screen.dart';
@@ -82,6 +84,8 @@ class _RoomScreenState extends State<RoomScreen> {
   final Map<String, Map<String, dynamic>> _profiles = {};
   final Map<String, Map<String, dynamic>> _flags = {};
   Map<String, dynamic> _look = {};
+  int _famActLvl = 0;
+  String? _famActFor;
   List<Map<String, dynamic>> _messages = [];
   Map<int, String> _seats = {};
   bool _connecting = true;

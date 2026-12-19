@@ -276,6 +276,7 @@ extension _RoomUi on _RoomScreenState {
             ),
           ),
           const Spacer(),
+          _famActChip(),
           ib(Icons.person_outline_rounded, _membersSheet,
               tip: 'المتواجدون',
               badge: PositionedDirectional(
@@ -286,6 +287,31 @@ extension _RoomUi on _RoomScreenState {
         ]),
       ),
     ]);
+  }
+
+  Widget _famActChip() {
+    final fid = _look['family_id'] as String?;
+    if (fid == null) return const SizedBox.shrink();
+    if (_famActFor != fid) {
+      _famActFor = fid;
+      supa.rpc('family_room_info', params: {'p_family': fid}).then((r) {
+        final lv = ((r as Map?)?['act'] as Map?)?['lvl'];
+        if (mounted && lv is int) setState(() => _famActLvl = lv);
+      }).catchError((_) {});
+    }
+    return GestureDetector(
+      onTap: () => showFamilyRoomSheet(context, fid),
+      child: Container(
+        margin: const EdgeInsetsDirectional.only(end: 4),
+        padding: const EdgeInsets.fromLTRB(8, 3, 4, 3),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Text('الغرفة المتقدمة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+          const SizedBox(width: 4),
+          ActivityLevelBadge(lvl: _famActLvl < 1 ? 1 : _famActLvl, size: 26),
+        ]),
+      ),
+    );
   }
 
   void _shareRoom() {
