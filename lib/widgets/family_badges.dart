@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../main.dart';
 
@@ -130,22 +131,36 @@ class FamilyMemberStrip extends StatelessWidget {
           child: LayoutBuilder(
             builder: (_, c) => Padding(
               padding: EdgeInsets.only(left: c.maxWidth * 0.07, right: c.maxWidth * 0.31, top: height * 0.16, bottom: height * 0.16),
-              child: Center(
+              child: Align(
+                alignment: const Alignment(0, -0.12),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(familyName,
-                      maxLines: 1,
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      textHeightBehavior: const TextHeightBehavior(applyHeightToFirstAscent: false, applyHeightToLastDescent: false, leadingDistribution: TextLeadingDistribution.even),
-                      strutStyle: const StrutStyle(height: 1.0, forceStrutHeight: true, leading: 0),
-                      style: TextStyle(
-                        color: Colors.white,
-                        height: 1.0,
-                        fontWeight: FontWeight.w900,
-                        fontSize: height * 0.34,
-                        shadows: const [Shadow(blurRadius: 3, color: Colors.black87), Shadow(blurRadius: 1, color: Colors.black54, offset: Offset(0, 1))],
-                      )),
+                  child: Stack(children: [
+                    Text(familyName,
+                        maxLines: 1,
+                        textDirection: TextDirection.rtl,
+                        strutStyle: const StrutStyle(height: 1.0, forceStrutHeight: true, leading: 0),
+                        style: GoogleFonts.tajawal(
+                          height: 1.0,
+                          fontWeight: FontWeight.w900,
+                          fontSize: height * 0.42,
+                          foreground: Paint()
+                            ..style = PaintingStyle.stroke
+                            ..strokeWidth = height * 0.085
+                            ..strokeJoin = StrokeJoin.round
+                            ..color = const Color(0xE6240E00),
+                        )),
+                    Text(familyName,
+                        maxLines: 1,
+                        textDirection: TextDirection.rtl,
+                        strutStyle: const StrutStyle(height: 1.0, forceStrutHeight: true, leading: 0),
+                        style: GoogleFonts.tajawal(
+                          height: 1.0,
+                          fontWeight: FontWeight.w900,
+                          fontSize: height * 0.42,
+                          color: const Color(0xFFFFF6D8),
+                        )),
+                  ]),
                 ),
               ),
             ),

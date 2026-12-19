@@ -1544,7 +1544,7 @@ class _RoomScreenState extends State<RoomScreen> {
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         GestureDetector(
           onTap: () => _userSheet(uid),
-          child: SizedBox(width: 48, height: 40, child: Center(child: rowAvatar(prof, name, 34))),
+          child: SizedBox(width: 48, height: 40, child: Center(child: Avatar(name: name, url: prof?['avatar_url'] as String?, size: 34))),
         ),
         const SizedBox(width: 8),
         Expanded(

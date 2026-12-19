@@ -12,6 +12,8 @@ import '../audio.dart';
 import '../theme.dart';
 import '../gifts.dart';
 import 'vip_tools.dart';
+import '../honor.dart';
+import '../widgets/family_badges.dart';
 
 class GuessMatchScreen extends StatefulWidget {
   final String matchId;
@@ -30,6 +32,16 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   final _input = TextEditingController();
   Map<String, dynamic>? _v;
   List<Map<String, dynamic>> _msgs = [];
+  final Map<String, Map<String, dynamic>> _profs = {};
+  Future<void> _loadProfs() async {
+    final ids = _msgs.map((e) => '${e['user_id']}').toSet()..removeWhere((i) => _profs.containsKey(i));
+    if (ids.isEmpty) return;
+    try {
+      final rows = await supa.from('profiles').select(kVipCols).inFilter('id', ids.toList());
+      for (final r in rows) { _profs[r['id'] as String] = r; }
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
   bool _micOn = false;
   bool _speakerOn = true;
   bool _connected = false;
@@ -151,6 +163,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
         _v = Map<String, dynamic>.from(r.first as Map);
         _msgs = List<Map<String, dynamic>>.from(m);
         if (first) _startMsg = _pickStarter(_v!);
+        _loadProfs();
         if (first) _loadVipAndEnter('${_v!['opponent_id'] ?? ''}');
       });
       if (first && _startMsg != null) {
@@ -617,7 +630,11 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                       final mine = m['user_id'] == myId;
                       return Align(
                         alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-                        child: Container(
+                        child: Column(
+                          crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                          children: [
+                        _badgesRow(_profs['${m['user_id']}']),
+                        Container(
                           margin: const EdgeInsets.symmetric(vertical: 3),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
@@ -630,6 +647,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                               ? ChatImage(m['image_url'] as String)
                               : Text(m['body'] as String, style: TextStyle(color: mine ? Colors.white : C.ink)),
                         ),
+                          ]),
                       );
                     },
                   ),
@@ -666,6 +684,21 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
           Positioned.fill(child: GiftOverlay(key: _giftKey)),
         ]),
       ),
+    );
+  }
+
+  Widget _badgesRow(Map<String, dynamic>? p) {
+    if (p == null) return const SizedBox.shrink();
+    final h = honorOf((p['honor_pts'] as num?)?.toInt() ?? 0).idx;
+    final vip = vipLevelOfRow(p);
+    if (h < 0 && vip <= 0 && p['fam_rank'] == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+        if (h >= 0) HonorBadge(idx: h, size: 20),
+        if (vip > 0) VipBadge(level: vip, height: 20, wings: false),
+        if (p['fam_rank'] != null) FamilyStripFromRow(row: p, height: 22),
+      ]),
     );
   }
 
