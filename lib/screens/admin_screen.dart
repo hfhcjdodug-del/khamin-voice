@@ -2020,7 +2020,11 @@ class _GiftsAdminTabState extends State<_GiftsAdminTab> {
         bucket: 'game-media', folder: 'gifts', bytes: bytes, ext: 'svga', contentType: 'application/octet-stream');
   }
 
-  Future<void> _add() => _do(() async {
+  void _locked() => toast(context, 'الهدايا تُدار من الخادم فقط، ولا يمكن تعديلها من لوحة التحكم');
+
+  Future<void> _add() async => _locked();
+
+  Future<void> _addOld() => _do(() async {
         final name = await _askText(context, 'اسم الهدية', '');
         if (name == null) return;
         if (!mounted) return;
@@ -2035,10 +2039,12 @@ class _GiftsAdminTabState extends State<_GiftsAdminTab> {
         });
       });
 
-  Future<void> _upd(Map<String, dynamic> g, Map<String, dynamic> v) =>
-      _do(() async => supa.from('gifts').update(v).eq('id', g['id']));
+  Future<void> _upd(Map<String, dynamic> g, Map<String, dynamic> v) async => _locked();
 
   Future<void> _delete(Map<String, dynamic> g) async {
+    _locked();
+    return;
+    // ignore: dead_code
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
@@ -2058,14 +2064,9 @@ class _GiftsAdminTabState extends State<_GiftsAdminTab> {
     if (_loading) return const Center(child: CircularProgressIndicator(color: C.pink));
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy ? null : _add,
-        icon: const Icon(Icons.add),
-        label: const Text('هدية جديدة'),
-      ),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
         const Text(
-            'هذه هدايا المنافسة (تظهر بزر 🎁). ارفع ملف SVGA جديد أو احذف أي هدية لا تناسبك. الياقوت: كل 20 ماسة مستلمة = ياقوتة.',
+            'عرض فقط: الهدايا تُضاف وتُعدَّل من الخادم وليس من لوحة التحكم. الياقوت: كل 20 ماسة مستلمة = ياقوتة.',
             style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
         const SizedBox(height: 8),
         for (final g in _items)
@@ -2106,7 +2107,7 @@ class _GiftsAdminTabState extends State<_GiftsAdminTab> {
                   } else if (a == 'svga') {
                     await _do(() async {
                       final u = await _pickSvga();
-                      if (u != null) await supa.from('gifts').update({'svga_url': u}).eq('id', g['id']);
+                      if (u != null) _locked();
                     });
                   } else if (a == 'active') {
                     await _upd(g, {'active': g['active'] != true});
