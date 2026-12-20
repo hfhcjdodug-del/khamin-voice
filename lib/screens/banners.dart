@@ -9,6 +9,8 @@ import '../media.dart';
 import '../shop_screen.dart';
 import 'family_screen.dart';
 import 'rooms_tab.dart';
+import 'farm_screen.dart';
+import 'guess_lobby_screen.dart';
 
 /// فتح وجهة البانر عند النقر.
 Future<void> openBannerTarget(BuildContext context, Map<String, dynamic> b) async {
@@ -18,8 +20,14 @@ Future<void> openBannerTarget(BuildContext context, Map<String, dynamic> b) asyn
     switch (kind) {
       case 'offer':
         await Navigator.push(context, MaterialPageRoute(builder: (_) => OfferScreen(banner: b)));
-      case 'shop':
+      case 'shop' || 'noads' || 'topup':
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
+      case 'game':
+        if (target == 'farm') {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: const Text('المزرعة')), body: const FarmScreen())));
+        } else if (target == 'guess') {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const GuessLobbyScreen()));
+        }
       case 'family':
         if (target.isNotEmpty) await Navigator.push(context, MaterialPageRoute(builder: (_) => FamilyPage(familyId: target)));
       case 'room':
@@ -36,7 +44,8 @@ Future<void> openBannerTarget(BuildContext context, Map<String, dynamic> b) asyn
 
 /// بانر العروض في الرئيسية (يتحرك تلقائياً، ويختفي إن لم توجد عروض).
 class BannerCarousel extends StatefulWidget {
-  const BannerCarousel({super.key});
+  final String placement; // home | games
+  const BannerCarousel({super.key, this.placement = 'home'});
   @override
   State<BannerCarousel> createState() => _BannerCarouselState();
 }
@@ -66,7 +75,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
 
   Future<void> _load() async {
     try {
-      final r = await supa.from('app_banners').select().eq('active', true).order('sort_idx').order('created_at', ascending: false);
+      final r = await supa.from('app_banners').select().eq('active', true).inFilter('placement', [widget.placement, 'both']).order('sort_idx').order('created_at', ascending: false);
       final now = DateTime.now();
       final list = (r as List).map((e) => Map<String, dynamic>.from(e as Map)).where((b) {
         final s = b['starts_at'] == null ? null : DateTime.tryParse('${b['starts_at']}')?.toLocal();
@@ -298,7 +307,16 @@ class _BannersAdminTabState extends State<BannersAdminTab> {
   }
 }
 
-String _kindName(String k) => switch (k) { 'offer' => 'صفحة عرض', 'room' => 'غرفة', 'family' => 'عائلة', 'shop' => 'المتجر', _ => 'رابط' };
+String _kindName(String k) => switch (k) {
+      'offer' => 'صفحة عرض',
+      'room' => 'غرفة',
+      'family' => 'عائلة',
+      'shop' => 'المتجر',
+      'noads' => 'إزالة الإعلانات',
+      'topup' => 'الشحن',
+      'game' => 'لعبة',
+      _ => 'رابط'
+    };
 
 class _BannerForm extends StatefulWidget {
   final Map<String, dynamic>? banner;
@@ -313,6 +331,7 @@ class _BannerFormState extends State<_BannerForm> {
   late final _oTitle = TextEditingController(text: widget.banner?['offer_title'] as String? ?? '');
   late final _oBody = TextEditingController(text: widget.banner?['offer_body'] as String? ?? '');
   late final _sort = TextEditingController(text: '${widget.banner?['sort_idx'] ?? 0}');
+  late String _place = widget.banner?['placement'] as String? ?? 'home';
   late String _kind = widget.banner?['kind'] as String? ?? 'offer';
   late String? _img = widget.banner?['image_url'] as String?;
   late bool _active = widget.banner?['active'] as bool? ?? true;
@@ -357,6 +376,7 @@ class _BannerFormState extends State<_BannerForm> {
       'title': _title.text.trim(),
       'image_url': _img,
       'kind': _kind,
+      'placement': _place,
       'target': _target.text.trim().isEmpty ? null : _target.text.trim(),
       'offer_title': _oTitle.text.trim().isEmpty ? null : _oTitle.text.trim(),
       'offer_body': _oBody.text.trim().isEmpty ? null : _oBody.text.trim(),
@@ -384,7 +404,7 @@ class _BannerFormState extends State<_BannerForm> {
 
   @override
   Widget build(BuildContext context) {
-    final needsTarget = _kind == 'room' || _kind == 'family' || _kind == 'url';
+    final needsTarget = _kind == 'room' || _kind == 'family' || _kind == 'url' || _kind == 'game';
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -405,17 +425,24 @@ class _BannerFormState extends State<_BannerForm> {
             ),
           ),
           const SizedBox(height: 10),
-          TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان داخلي')),
+          const SizedBox(height: 4),
+          TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان داخلي', floatingLabelBehavior: FloatingLabelBehavior.always)),
+          const SizedBox(height: 14),
+          const Text('مكان الظهور', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          Wrap(spacing: 6, children: [
+            for (final e in const [('home', 'الرئيسية'), ('games', 'الألعاب'), ('both', 'الاثنان')])
+              ChoiceChip(label: Text(e.$2), selected: _place == e.$1, onSelected: (_) => setState(() => _place = e.$1)),
+          ]),
           const SizedBox(height: 10),
           const Text('عند النقر يذهب إلى', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           Wrap(spacing: 6, children: [
-            for (final k in ['offer', 'room', 'family', 'shop', 'url'])
+            for (final k in ['offer', 'room', 'family', 'shop', 'noads', 'topup', 'game', 'url'])
               ChoiceChip(label: Text(_kindName(k)), selected: _kind == k, onSelected: (_) => setState(() => _kind = k)),
           ]),
           if (needsTarget)
             TextField(
               controller: _target,
-              decoration: InputDecoration(labelText: _kind == 'room' ? 'معرّف الغرفة (id)' : _kind == 'family' ? 'معرّف العائلة (id)' : 'الرابط (https://…)'),
+              decoration: InputDecoration(labelText: _kind == 'game' ? 'اسم اللعبة: guess أو farm' : _kind == 'room' ? 'معرّف الغرفة (id)' : _kind == 'family' ? 'معرّف العائلة (id)' : 'الرابط (https://…)'),
             ),
           if (_kind == 'offer') ...[
             TextField(controller: _oTitle, decoration: const InputDecoration(labelText: 'عنوان صفحة العرض')),
@@ -427,8 +454,9 @@ class _BannerFormState extends State<_BannerForm> {
             const SizedBox(width: 8),
             Expanded(child: OutlinedButton(onPressed: () async { final d = await _date(_end); if (d != null) setState(() => _end = d); }, child: Text('ينتهي: ${_d(_end)}'))),
           ]),
+          const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: TextField(controller: _sort, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الترتيب (الأصغر أولاً)'))),
+            Expanded(child: TextField(controller: _sort, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الترتيب', helperText: 'الأصغر يظهر أولاً', floatingLabelBehavior: FloatingLabelBehavior.always))),
             const SizedBox(width: 12),
             const Text('فعّال'),
             Switch(value: _active, onChanged: (v) => setState(() => _active = v)),

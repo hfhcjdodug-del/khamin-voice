@@ -246,130 +246,286 @@ extension _ProfileUi on _ProfileScreenState {
         ),
       );
 
+  Widget _glass({required Widget child, EdgeInsets padding = const EdgeInsets.all(12), double r = 24, Color? color, List<BoxShadow>? shadow}) => Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color ?? Colors.white.withValues(alpha: 0.82),
+          borderRadius: BorderRadius.circular(r),
+          border: Border.all(color: Colors.white, width: 1.2),
+          boxShadow: shadow ?? const [BoxShadow(color: Color(0x2E4632AA), blurRadius: 26, offset: Offset(0, 10), spreadRadius: -10)],
+        ),
+        child: child,
+      );
+
+  Widget _meStat2(String l, Object v, VoidCallback? f) => Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: f,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('$v', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF1F2550))),
+            const SizedBox(height: 2),
+            Text(l, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF6E78A6))),
+          ]),
+        ),
+      );
+
+  Widget _chip2(String t, List<Color> g, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(gradient: LinearGradient(colors: g), borderRadius: BorderRadius.circular(11)),
+        child: Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)),
+      );
+
   Widget _meView(Map<String, dynamic> p) {
     final top = MediaQuery.paddingOf(context).top;
     final av = (p['avatar_url'] ?? '') as String;
     final name = p['name'] as String;
     final lvl = activeVipLevel(p, _vipLevel);
+    final w = _wallet;
+    final rubies = (w?.rubyPts ?? 0) ~/ rubyPtsPer;
+    final h = honorOf(_honor);
+    Widget money(Widget icon, String label, String val, Color vc, Color lc) => Expanded(
+          child: Row(children: [
+            icon,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: lc)),
+                FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(val, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: vc))),
+              ]),
+            ),
+          ]),
+        );
     return Container(
-      color: const Color(0xFFF6F7FB),
-      child: Column(children: [
-        SizedBox(
-          height: top + 200,
-          child: Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/theme/me_cover.jpg', fit: BoxFit.cover),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x99000000), Color(0x40000000), Color(0x33000000), Color(0xCC000000)],
-                  stops: [0, 0.35, 0.55, 1],
-                ),
+      color: const Color(0xFFF2F0FF),
+      child: Stack(children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top + 330,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB8A2FF), Color(0xFFDCD0FF), Color(0xFFF2F0FF)], stops: [0, .6, 1]),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -60,
+          right: -60,
+          child: Container(
+            width: 260,
+            height: 260,
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x80FFB4D6), Color(0x00FFB4D6)])),
+          ),
+        ),
+        Positioned(
+          top: top + 60,
+          left: -90,
+          child: Container(
+            width: 260,
+            height: 260,
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x668FB0FF), Color(0x008FB0FF)])),
+          ),
+        ),
+        Column(children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, top + 10, 16, 0),
+            child: Row(children: [
+              GestureDetector(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: widget.userId))),
+                child: _glass(
+                    padding: const EdgeInsets.all(8),
+                    r: 14,
+                    child: const Icon(Icons.person_search_rounded, color: Color(0xFF3B2BA0), size: 20)),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: _edit,
+                child: _glass(padding: const EdgeInsets.all(8), r: 14, child: const Icon(Icons.edit_rounded, color: Color(0xFF3B2BA0), size: 20)),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 2),
+          Container(
+            width: 104,
+            height: 104,
+            padding: const EdgeInsets.all(4),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: SweepGradient(colors: [Color(0xFF7B4DFF), Color(0xFFFF5FA2), Color(0xFFFFD66B), Color(0xFF5BC0FF), Color(0xFF7B4DFF)]),
+              boxShadow: [BoxShadow(color: Color(0x997B4DFF), blurRadius: 28, offset: Offset(0, 12), spreadRadius: -8)],
+            ),
+            child: Container(
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+              padding: const EdgeInsets.all(3),
+              child: ClipOval(
+                child: av.isEmpty ? _avatarFallback(name) : NetImage(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
               ),
             ),
-            Positioned(left: 16, top: top + 12, child: _topBtn(Icons.edit_rounded, _edit)),
-            Positioned(
-              left: 6,
-              top: top + 100,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.push(
-                    context, MaterialPageRoute(builder: (_) => ProfileScreen(userId: widget.userId))),
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(color: Color(0x66000000), shape: BoxShape.circle),
-                  child: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 26),
-                ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 40),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Flexible(
+                child: Text(name,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1F1650), fontSize: 23, fontWeight: FontWeight.w900)),
               ),
+              if (p['verified'] == true) ...[
+                const SizedBox(width: 4),
+                const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 20),
+              ],
+            ]),
+          ),
+          const SizedBox(height: 6),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            GestureDetector(
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: '${p['num']}'));
+                toast(context, 'تم نسخ الرقم');
+              },
+              child: _chip2('ID ${p['num']}', [Colors.white.withValues(alpha: 0.75), Colors.white.withValues(alpha: 0.75)], const Color(0xFF4A3BB5)),
             ),
-            Positioned(
-              left: 56,
-              right: 92,
-              top: top + 54,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Row(mainAxisAlignment: MainAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Flexible(
-                    child: Text(name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            shadows: [Shadow(blurRadius: 4, color: Colors.black), Shadow(blurRadius: 10, color: Colors.black87)])),
+            if (lvl > 0) ...[const SizedBox(width: 6), _chip2('VIP $lvl', const [Color(0xFFFFE27A), Color(0xFFFFB11F)], const Color(0xFF5A3300))],
+            if (h.ranked) ...[const SizedBox(width: 6), _chip2(h.name, [h.color, h.color.withValues(alpha: 0.8)], Colors.white)],
+          ]),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
+              children: [
+                _glass(
+                  padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
+                  child: Row(children: [
+                    _meStat2('الأصدقاء', _myFriends.length, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsTab(active: true)))),
+                    _meStat2('الزوار', p['visits'] ?? 0, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitorsScreen()))),
+                    _meStat2('يتابع', p['following'] ?? 0, () => _openFollows(false)),
+                    _meStat2('المتابعون', p['followers'] ?? 0, () => _openFollows(true)),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(26),
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B1FA8), Color(0xFF7B4DFF), Color(0xFFC06BFF)]),
+                    boxShadow: const [BoxShadow(color: Color(0xB34B22C9), blurRadius: 34, offset: Offset(0, 18), spreadRadius: -12)],
                   ),
-                  if (p['verified'] == true) ...[
-                    const SizedBox(width: 4),
-                    const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 18),
-                  ],
-                ]),
-                const SizedBox(height: 4),
+                  child: Column(children: [
+                    Row(children: [
+                      money(const GemArt(size: 44), 'الحساب', fmtNum(w?.gems ?? 0), Colors.white, const Color(0xFFE4D9FF)),
+                      Container(width: 1, height: 38, color: const Color(0x40FFFFFF)),
+                      const SizedBox(width: 12),
+                      money(const RubyArt(size: 44), 'الياقوت', '$rubies', Colors.white, const Color(0xFFFFD3DE)),
+                    ]),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: _chargeSheet,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFFFB11F)]),
+                              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 6))],
+                            ),
+                            child: const Text('شحن الماسات +', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF5A3300))),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => showModalBottomSheet(
+                            context: context,
+                            backgroundColor: Colors.white,
+                            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+                            builder: (_) => SafeArea(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: ValueListenableBuilder<int>(
+                                  valueListenable: _walletTick,
+                                  builder: (_, __, ___) => Column(mainAxisSize: MainAxisSize.min, children: [
+                                    const Text('تحويل الياقوت إلى جواهر', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _ink)),
+                                    const SizedBox(height: 12),
+                                    _walletCard(),
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: const Color(0x26FFFFFF),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0x40FFFFFF)),
+                            ),
+                            child: const Text('تحويل الياقوت', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.white)),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ]),
+                ),
+                const SizedBox(height: 12),
                 GestureDetector(
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: '${p['num']}'));
-                    toast(context, 'تم نسخ الرقم');
-                  },
-                  child: Text('ID: ${p['num']}',
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700, shadows: [Shadow(blurRadius: 4, color: Colors.black), Shadow(blurRadius: 8, color: Colors.black87)])),
-                ),
-              ]),
-            ),
-            Positioned(
-              right: 4,
-              top: top + 40,
-              child: SizedBox(
-                width: 100,
-                height: 100,
-                child: Center(
-                  child: Container(
-                    width: kStdAvatar + 6,
-                    height: kStdAvatar + 6,
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                    child: ClipOval(
-                      child: av.isEmpty
-                          ? _avatarFallback(name)
-                          : NetImage(av, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _avatarFallback(name)),
-                    ),
+                  onTap: () => showHonorSheet(context, _honor),
+                  child: _glass(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    r: 22,
+                    child: Row(children: [
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Stack(alignment: Alignment.center, children: [
+                          SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: CircularProgressIndicator(
+                                  value: h.progress, strokeWidth: 5, backgroundColor: const Color(0xFFE6E3FA), valueColor: AlwaysStoppedAnimation(h.ranked ? h.color : const Color(0xFF7B4DFF)))),
+                          Text('${(h.progress * 100).round()}%', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF4A3BB5))),
+                        ]),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('مستوى الشرف', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF1F2550))),
+                          const SizedBox(height: 2),
+                          Text(h.isTop ? 'وصلت إلى القمة' : 'باقي ${fmtNum(h.remaining)} نقطة لـ ${h.nextName}',
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF6E78A6))),
+                        ]),
+                      ),
+                      GestureDetector(
+                        onTap: () => _share(p),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            gradient: const LinearGradient(colors: [Color(0xFF7B4DFF), Color(0xFFFF5FA2)]),
+                            boxShadow: const [BoxShadow(color: Color(0x807B4DFF), blurRadius: 12, offset: Offset(0, 6), spreadRadius: -2)],
+                          ),
+                          child: const Text('دعوة صديق', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+                        ),
+                      ),
+                    ]),
                   ),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 16, 6, 10),
+                  child: Row(children: [
+                    Container(width: 4, height: 14, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF7B4DFF), Color(0xFFFF5FA2)]))),
+                    const SizedBox(width: 6),
+                    const Text('خدماتي', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF1F2550))),
+                  ]),
+                ),
+                _glass(padding: const EdgeInsets.fromLTRB(4, 14, 4, 8), r: 26, child: _featureGrid(p)),
+              ],
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 12,
-              child: Row(children: [
-                _meStat('الأصدقاء', _myFriends.length, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsTab(active: true)))),
-                _meStat('الزوار', p['visits'] ?? 0,
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VisitorsScreen()))),
-                _meStat('يتابع', p['following'] ?? 0, () => _openFollows(false)),
-                _meStat('المتابعون', p['followers'] ?? 0, () => _openFollows(true)),
-              ]),
-            ),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 120),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _summaryCards(p),
-            const SizedBox(height: 10),
-            _inviteCard(),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 1))],
-              ),
-              child: _featureGrid(p),
-            ),
-          ]),
-        ),
+          ),
+        ]),
       ]),
     );
   }

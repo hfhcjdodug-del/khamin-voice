@@ -30,6 +30,7 @@ import 'vip_tools.dart';
 import '../widgets/family_badges.dart';
 import 'store_screen.dart';
 import '../honor.dart';
+import '../widgets/gem_art.dart';
 import 'forum_tab.dart' show showForumCompose;
 import 'friends_tab.dart';
 import 'rooms_tab.dart' show openRoom;
@@ -1132,65 +1133,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ]),
       );
 
-  static const _tileGrads = <List<Color>>[
-    [Color(0xFF9CA3AF), Color(0xFF4B5563)],
-    [Color(0xFFFBBF24), Color(0xFFF59E0B)],
-    [Color(0xFFFBBF24), Color(0xFFF97316)],
-    [Color(0xFFF472B6), Color(0xFFE11D48)],
-    [Color(0xFFA78BFA), Color(0xFF7C3AED)],
-    [Color(0xFFFB923C), Color(0xFFEA580C)],
-    [Color(0xFF60A5FA), Color(0xFF2563EB)],
-    [Color(0xFFC084FC), Color(0xFF9333EA)],
-    [Color(0xFF34D399), Color(0xFF0D9488)],
-  ];
+  static const _tileMap = <String, List<Color>>{
+    'VIP': [Color(0xFFFFE07A), Color(0xFFF59E0B)],
+    'الإطارات': [Color(0xFF58E6B8), Color(0xFF0E9F76)],
+    'التصنيف': [Color(0xFFA78BFF), Color(0xFF5B30D6)],
+    'متجر': [Color(0xFFFFAA66), Color(0xFFEE5A12)],
+    'متجر الشحن': [Color(0xFFFF92BE), Color(0xFFDE2F85)],
+    'كابلز': [Color(0xFFFF8AA3), Color(0xFFD91E55)],
+    'مركز الشارات': [Color(0xFFFFB866), Color(0xFFE8590C)],
+    'مستوى الشرف': [Color(0xFF7E8CFF), Color(0xFF3340C4)],
+    'ID مميز': [Color(0xFF62C8FF), Color(0xFF1673DC)],
+    'ملفي المميز': [Color(0xFFFFDB70), Color(0xFFF0A020)],
+    'فك الحظر': [Color(0xFFA9B2D4), Color(0xFF5A6590)],
+    'مظهري': [Color(0xFFD08FFF), Color(0xFF8A33D6)],
+    'الغرفة المتقدمة': [Color(0xFFB58CFF), Color(0xFF6D35D0)],
+    'مكافأة الدعوة': [Color(0xFFFF9ACB), Color(0xFFE0409A)],
+    'العائلة': [Color(0xFF4FE0C0), Color(0xFF0E9A86)],
+  };
 
   Widget _gridTile(String label, IconData icon, Color bg, VoidCallback onTap, {String? asset, bool soon = false}) {
-    final g = _tileGrads[(label.hashCode & 0x7fffffff) % _tileGrads.length];
+    final g = _tileMap[label] ?? const [Color(0xFF9AA3C7), Color(0xFF5E678F)];
     return GestureDetector(
       key: soon ? const ValueKey('soon') : null,
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (asset != null)
-          SizedBox(
-            width: 50,
-            height: 50,
-            child: Stack(clipBehavior: Clip.none, children: [
-              Positioned.fill(child: Opacity(opacity: soon ? 0.55 : 1, child: Padding(padding: const EdgeInsets.all(2), child: Image.asset(asset, fit: BoxFit.contain)))),
-              if (soon)
-                Positioned(
-                  bottom: -2,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(color: const Color(0xFF6B7280), borderRadius: BorderRadius.circular(8)),
-                      child: const Text('قريباً', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w800)),
-                    ),
+      child: Opacity(
+        opacity: soon ? 0.5 : 1,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: g, begin: Alignment.topLeft, end: Alignment.bottomRight),
+              borderRadius: BorderRadius.circular(17),
+              boxShadow: [BoxShadow(color: g.last.withValues(alpha: 0.55), blurRadius: 14, offset: const Offset(0, 8), spreadRadius: -4)],
+            ),
+            child: Stack(alignment: Alignment.center, children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 22,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white.withValues(alpha: 0.38), Colors.white.withValues(alpha: 0)]),
                   ),
                 ),
+              ),
+              Icon(icon, size: 24, color: Colors.white, shadows: const [Shadow(color: Color(0x40000000), blurRadius: 2, offset: Offset(0, 1))]),
             ]),
-          )
-        else
-        Container(
-          width: 50,
-          height: 50,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: g, begin: Alignment.topLeft, end: Alignment.bottomRight),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white, width: 2),
-            boxShadow: [BoxShadow(color: g.last.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
           ),
-          child: Icon(icon, size: 27, color: Colors.white),
-        ),
-        const SizedBox(height: 5),
-        Text(label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _ink)),
-      ]),
+          const SizedBox(height: 6),
+          Text(label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF33406E))),
+        ]),
+      ),
     );
   }
 

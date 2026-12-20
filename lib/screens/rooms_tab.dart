@@ -434,7 +434,7 @@ class _RoomsTabState extends State<RoomsTab> {
   Widget _topBtn(IconData i, String tip, VoidCallback f, {bool on = false}) => IconButton(
         tooltip: tip,
         onPressed: f,
-        icon: Icon(i, color: on ? const Color(0xFFFDE68A) : Colors.white, size: 26),
+        icon: Icon(i, color: on ? const Color(0xFFFDE68A) : const Color(0xFF4A3BB5), size: 25),
       );
 
   Widget _catBar() => SizedBox(
@@ -501,54 +501,34 @@ class _RoomsTabState extends State<RoomsTab> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(children: [
-        SizedBox(
-          height: top + 118,
-          child: Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/theme/banner_winter_rooms.jpg', fit: BoxFit.cover),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x99000000), Color(0x33000000), Color(0x99000000)]),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(8, top + 4, 8, 28),
+        Container(
+          padding: EdgeInsets.fromLTRB(14, top + 6, 6, 2),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEDE7FF), Colors.white]),
+          ),
+          child: Row(children: [
+            const Text('غرفة', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: _rInk)),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(color: const Color(0xFFE8FBEF), borderRadius: BorderRadius.circular(12)),
               child: Row(children: [
-                const SizedBox(width: 10),
-                const Text('غرفة',
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(blurRadius: 6, color: Colors.black87)])),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(12)),
-                  child: Row(children: [
-                    const Icon(Icons.circle, size: 7, color: Color(0xFF4ADE80)),
-                    const SizedBox(width: 4),
-                    Text('${_rooms.length} مباشرة', style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-                const Spacer(),
-                _topBtn(Icons.library_music_rounded, 'الأغاني',
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SongsScreen()))),
-                _topBtn(Icons.history_rounded, 'الرومات السابقة', () async {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => const RecentRoomsScreen()));
-                  if (mounted) _load(silent: true);
-                }),
-                _topBtn(Icons.search_rounded, 'بحث', () async {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
-                  if (mounted) _load(silent: true);
-                }),
+                const Icon(Icons.circle, size: 7, color: Color(0xFF22C55E)),
+                const SizedBox(width: 4),
+                Text('${_rooms.length} مباشرة', style: const TextStyle(fontSize: 11, color: Color(0xFF15803D), fontWeight: FontWeight.w800)),
               ]),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: -1,
-              child: Container(
-                height: 24,
-                decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-              ),
-            ),
+            const Spacer(),
+            _topBtn(Icons.library_music_rounded, 'الأغاني',
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SongsScreen()))),
+            _topBtn(Icons.history_rounded, 'الرومات السابقة', () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const RecentRoomsScreen()));
+              if (mounted) _load(silent: true);
+            }),
+            _topBtn(Icons.search_rounded, 'بحث', () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
+              if (mounted) _load(silent: true);
+            }),
           ]),
         ),
         _catBar(),
@@ -652,7 +632,6 @@ class _RoomsTabState extends State<RoomsTab> {
       final rows = <Widget>[];
       rows.add(const BannerCarousel());
       rows.add(_quickCards());
-      if (_wealth.isNotEmpty) rows.add(_wealthBar());
       if (all.isNotEmpty) {
         if (all.length >= 3) {
           rows.add(SizedBox(

@@ -13,6 +13,7 @@ import '../play_gate.dart';
 import 'farm_screen.dart';
 import 'guess_lobby_screen.dart';
 import 'tutorial_screen.dart';
+import 'banners.dart';
 import 'guess_match_screen.dart';
 
 class _GameDef {
@@ -180,50 +181,20 @@ class _GamesTabState extends State<GamesTab> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
         children: [
-          // رأس التصميم: بنر الفرسان مع العنوان والأزرار فوقه
-          SizedBox(
-            height: 190,
-            child: Stack(children: [
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(28),
-                    bottomRight: Radius.circular(28),
-                  ),
-                  child: Image.asset('assets/theme/banner_winter_profile.jpg', fit: BoxFit.cover),
-                ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(8, MediaQuery.of(context).padding.top + 6, 14, 0),
+            child: Row(children: [
+              IconButton(
+                tooltip: 'طريقة اللعب',
+                icon: const Icon(Icons.help_outline_rounded, color: Color(0xFF4A3BB5)),
+                onPressed: () => openTutorial(context),
               ),
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 8,
-                left: 12,
-                right: 12,
-                child: Row(children: [
-                  IconButton(
-                    tooltip: 'طريقة اللعب',
-                    icon: const Icon(Icons.help_outline_rounded, color: Colors.white),
-                    onPressed: () => openTutorial(context),
-                  ),
-                  const Spacer(),
-                  _RoundsChip(active: widget.active),
-                ]),
-              ),
-              const Positioned(
-                left: 0,
-                right: 0,
-                bottom: 18,
-                child: Text(
-                  'خمّن الشخصية',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    shadows: [Shadow(color: Color(0xCC4A150D), blurRadius: 8)],
-                  ),
-                ),
-              ),
+              const Text('الألعاب', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+              const Spacer(),
+              _RoundsChip(active: widget.active),
             ]),
           ),
+          const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: BannerCarousel(placement: 'games')),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
