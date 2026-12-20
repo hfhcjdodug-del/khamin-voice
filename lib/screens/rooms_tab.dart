@@ -262,6 +262,8 @@ class _RoomsTabState extends State<RoomsTab> {
   }
 
   Future<void> _loadWealth() async {
+    return; // شريط الثروة محذوف من الرئيسية
+    // ignore: dead_code
     try {
       var r = List<Map<String, dynamic>>.from(await supa.rpc('wealth_top', params: {'p_period': 'day'}) as List);
       var per = 'day';
@@ -978,7 +980,7 @@ class _RecentRoomsScreenState extends State<RecentRoomsScreen> {
           : _rows.isEmpty
               ? const Center(
                   child: Text('لم تدخل أي روم بعد',
-                      style: TextStyle(color: Colors.white60, fontSize: 16)))
+                      style: TextStyle(color: C.inkSoft, fontSize: 16)))
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   itemCount: _rows.length,
@@ -1008,20 +1010,20 @@ class _RecentRoomsScreenState extends State<RecentRoomsScreen> {
                                 ),
                               ]),
                               Text('المضيف: ${r['host_name']}',
-                                  style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                                  style: const TextStyle(color: C.inkSoft, fontSize: 12)),
                             ]),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: live ? const Color(0x3334D399) : Colors.white12,
+                              color: live ? const Color(0x3334D399) : const Color(0x14000000),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(live ? 'مباشر الآن' : 'غير مفتوح',
                                 style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
-                                    color: live ? C.green : Colors.white54)),
+                                    color: live ? C.green : C.inkSoft)),
                           ),
                         ]),
                       ),

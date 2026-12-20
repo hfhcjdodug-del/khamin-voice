@@ -105,7 +105,7 @@ class _StarScreenState extends State<StarScreen> {
     final d = _d!;
     final top = _l('top');
     if (_tab == 1) {
-      final pr = _l('prizes').where((e) => (e['label'] as String).isNotEmpty || (e['gems'] as num) > 0).toList();
+      final pr = _l('prizes').where((e) => '${e['label'] ?? ''}'.isNotEmpty || ((e['gems'] as num?) ?? 0) > 0).toList();
       return Column(children: [
         const Align(alignment: AlignmentDirectional.centerStart, child: Text('جوائز هذا الأسبوع', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900))),
         const SizedBox(height: 10),
@@ -165,7 +165,7 @@ class _StarScreenState extends State<StarScreen> {
     final d = _d;
     Duration left = Duration.zero;
     if (d != null) {
-      left = DateTime.parse('${d['ends_at']}').difference(DateTime.now());
+      left = (DateTime.tryParse('${d['ends_at']}') ?? DateTime.now()).difference(DateTime.now());
       if (left.isNegative) left = Duration.zero;
     }
     final gifts = d == null ? <Map<String, dynamic>>[] : _l('gifts');

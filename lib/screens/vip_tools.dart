@@ -153,7 +153,7 @@ class FramedAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final custom = frameUrl != null && frameUrl!.isNotEmpty;
+    final custom = selFrame != 'none' && frameUrl != null && frameUrl!.isNotEmpty;
     final lvl = vipLevel.clamp(0, 6);
     final official = !custom && selFrame != null && kStoreFrameHole.containsKey(selFrame);
     final wantsHonor = !custom && !official && selFrame != 'none' && selFrame != null && selFrame!.startsWith('hon');

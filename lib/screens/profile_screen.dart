@@ -1471,7 +1471,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       await _loadExtra();
                     },
                     child: (widget.embedded && _isMe)
-                        ? ListView(padding: EdgeInsets.zero, children: [_meView(p)])
+                        ? LayoutBuilder(builder: (_, c) => SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(), child: SizedBox(height: c.maxHeight, child: _meView(p))))
                         : ListView(
                       padding: EdgeInsets.zero,
                       children: [

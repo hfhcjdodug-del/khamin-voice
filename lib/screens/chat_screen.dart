@@ -110,7 +110,7 @@ class _ChatScreenState extends State<ChatScreen> {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Avatar(name: widget.peerName, url: widget.peerAvatar, size: 30),
             const SizedBox(width: 8),
-            Text(widget.peerName, style: const TextStyle(fontWeight: FontWeight.w800)),
+            Flexible(child: Text(widget.peerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
           ]),
         ),
         actions: [
