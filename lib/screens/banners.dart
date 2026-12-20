@@ -10,6 +10,7 @@ import '../shop_screen.dart';
 import 'family_screen.dart';
 import 'rooms_tab.dart';
 import 'farm_screen.dart';
+import 'star_screen.dart';
 import 'guess_lobby_screen.dart';
 
 /// فتح وجهة البانر عند النقر.
@@ -22,6 +23,8 @@ Future<void> openBannerTarget(BuildContext context, Map<String, dynamic> b) asyn
         await Navigator.push(context, MaterialPageRoute(builder: (_) => OfferScreen(banner: b)));
       case 'shop' || 'noads' || 'topup':
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
+      case 'event':
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => const StarScreen()));
       case 'game':
         if (target == 'farm') {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: const Text('المزرعة')), body: const FarmScreen())));
@@ -315,6 +318,7 @@ String _kindName(String k) => switch (k) {
       'noads' => 'إزالة الإعلانات',
       'topup' => 'الشحن',
       'game' => 'لعبة',
+      'event' => 'فعالية نجمة الأسبوع',
       _ => 'رابط'
     };
 
@@ -436,7 +440,7 @@ class _BannerFormState extends State<_BannerForm> {
           const SizedBox(height: 10),
           const Text('عند النقر يذهب إلى', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           Wrap(spacing: 6, children: [
-            for (final k in ['offer', 'room', 'family', 'shop', 'noads', 'topup', 'game', 'url'])
+            for (final k in ['offer', 'room', 'family', 'shop', 'noads', 'topup', 'game', 'event', 'url'])
               ChoiceChip(label: Text(_kindName(k)), selected: _kind == k, onSelected: (_) => setState(() => _kind = k)),
           ]),
           if (needsTarget)
