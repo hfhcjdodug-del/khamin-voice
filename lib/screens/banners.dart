@@ -13,6 +13,8 @@ import 'farm_screen.dart';
 import 'star_screen.dart';
 import 'daily_reward.dart';
 import 'guess_lobby_screen.dart';
+import 'games_tab.dart';
+import 'lucky.dart';
 
 /// فتح وجهة البانر عند النقر.
 Future<void> openBannerTarget(BuildContext context, Map<String, dynamic> b) async {
@@ -28,6 +30,16 @@ Future<void> openBannerTarget(BuildContext context, Map<String, dynamic> b) asyn
         await showDailyReward(context, manual: true);
       case 'event':
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const StarScreen()));
+      case 'lucky':
+        await showLuckyWheel(context);
+      case 'games':
+        await Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => Scaffold(
+                      appBar: AppBar(title: const Text('الألعاب', style: TextStyle(fontWeight: FontWeight.w800))),
+                      body: const GamesTab(active: true),
+                    )));
       case 'game':
         if (target == 'farm') {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: const Text('المزرعة')), body: const FarmScreen())));
@@ -323,6 +335,8 @@ String _kindName(String k) => switch (k) {
       'game' => 'لعبة',
       'event' => 'فعالية نجمة الأسبوع',
       'daily' => 'الهدايا اليومية',
+      'games' => 'صفحة الألعاب',
+      'lucky' => 'روليت الحظ',
       _ => 'رابط'
     };
 
@@ -438,13 +452,13 @@ class _BannerFormState extends State<_BannerForm> {
           const SizedBox(height: 14),
           const Text('مكان الظهور', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           Wrap(spacing: 6, children: [
-            for (final e in const [('home', 'الرئيسية'), ('games', 'الألعاب'), ('both', 'الاثنان'), ('room', 'الغرفة (دائري صغير)')])
+            for (final e in const [('home', 'الرئيسية'), ('games', 'الألعاب'), ('both', 'الاثنان')])
               ChoiceChip(label: Text(e.$2), selected: _place == e.$1, onSelected: (_) => setState(() => _place = e.$1)),
           ]),
           const SizedBox(height: 10),
           const Text('عند النقر يذهب إلى', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           Wrap(spacing: 6, children: [
-            for (final k in ['offer', 'room', 'family', 'shop', 'noads', 'topup', 'game', 'event', 'daily', 'url'])
+            for (final k in ['offer', 'room', 'family', 'shop', 'noads', 'topup', 'game', 'event', 'daily', 'games', 'lucky', 'url'])
               ChoiceChip(label: Text(_kindName(k)), selected: _kind == k, onSelected: (_) => setState(() => _kind = k)),
           ]),
           if (needsTarget)

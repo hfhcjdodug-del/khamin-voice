@@ -33,6 +33,7 @@ import '../vip.dart';
 import '../widgets/gem_icon.dart';
 import '../widgets/coin_icon.dart';
 import 'daily_reward.dart';
+import 'lucky.dart';
 
 part 'room_ui.dart';
 
@@ -1624,7 +1625,7 @@ class _RoomScreenState extends State<RoomScreen> {
               bottom: false,
               child: Column(children: [
                 _topBar(),
-                if (_connecting) const LinearProgressIndicator(minHeight: 2, color: C.pink),
+                const SizedBox(height: 14),
                 if (_error != null)
                   Container(
                     width: double.infinity,
