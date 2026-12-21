@@ -21,7 +21,8 @@ class _Act {
   final Color? color;
   final Color? tint;
   final String? badge;
-  const _Act(this.icon, this.label, this.onTap, {this.color, this.tint, this.badge});
+  final String? art;
+  const _Act(this.icon, this.label, this.onTap, {this.color, this.tint, this.badge, this.art});
 }
 
 /// خط مائل فوق الأيقونة (كرسي مشطوب).
@@ -504,25 +505,24 @@ extension _RoomUi on _RoomScreenState {
           GestureDetector(
             onTap: () => _giftSheet(),
             child: Container(
-              width: 52,
-              height: 52,
-              margin: const EdgeInsets.symmetric(horizontal: 6),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(colors: [Color(0xFFFFB3D1), Color(0xFFC9A0FF)]),
-                boxShadow: [BoxShadow(color: const Color(0xFFEC4899).withValues(alpha: 0.5), blurRadius: 14)],
-              ),
-              child: const Icon(Icons.card_giftcard_rounded, color: Color(0xFFD6246E), size: 28),
+              width: 56,
+              height: 56,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              child: Image.asset('assets/room_ui/gift.webp', fit: BoxFit.contain),
+            ),
+          ),
+          GestureDetector(
+            onTap: _openFarm,
+            child: Container(
+              width: 46,
+              height: 46,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              child: Image.asset('assets/room_ui/farm.webp', fit: BoxFit.contain),
             ),
           ),
           GestureDetector(
             onTap: _menuSheet,
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.14)),
-              child: const Icon(Icons.apps_rounded, size: 30, color: Color(0xFF7EC8FF)),
-            ),
+            child: SizedBox(width: 46, height: 46, child: Image.asset('assets/room_ui/menu.webp', fit: BoxFit.contain)),
           ),
         ]),
       ),
@@ -614,12 +614,16 @@ extension _RoomUi on _RoomScreenState {
             },
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Stack(clipBehavior: Clip.none, children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(color: a.tint ?? const Color(0xFFF4F6FB), borderRadius: BorderRadius.circular(14)),
-                  child: Icon(a.icon, size: 26, color: a.color ?? _kInk),
-                ),
+                if (a.art != null)
+                  SizedBox(width: 58, height: 58, child: Image.asset('assets/room_ui/${a.art}.webp', fit: BoxFit.contain))
+                else
+                  Container(
+                    width: 46,
+                    height: 46,
+                    margin: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(color: a.tint ?? const Color(0xFFF4F6FB), borderRadius: BorderRadius.circular(14)),
+                    child: Icon(a.icon, size: 26, color: a.color ?? _kInk),
+                  ),
                 if (a.badge != null)
                   Positioned(
                     top: -6,
@@ -663,40 +667,29 @@ extension _RoomUi on _RoomScreenState {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _sheetTitle('ترفيه الغرفة'),
             _actGrid([
-              _Act(Icons.agriculture_rounded, 'المزرعة', _openFarm, color: const Color(0xFF16A34A), tint: const Color(0xFFDCFCE7)),
-              _Act(Icons.casino_rounded, 'ألعاب جماعية (قريباً)', () => toast(context, 'قريباً'), color: const Color(0xFF2563EB), tint: const Color(0xFFE0F2FE)),
+              _Act(Icons.agriculture_rounded, 'المزرعة', _openFarm, art: 'farm_m', color: const Color(0xFF16A34A), tint: const Color(0xFFDCFCE7)),
+              _Act(Icons.casino_rounded, 'ألعاب جماعية (قريباً)', () => toast(context, 'قريباً'), art: 'games', color: const Color(0xFF2563EB), tint: const Color(0xFFE0F2FE)),
             ], c),
             _sheetTitle('المزيد'),
             _actGrid([
-              _Act(Icons.workspace_premium_rounded, 'VIP', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen())), color: const Color(0xFFD97706), tint: const Color(0xFFFEF3C7)),
-              _Act(Icons.storefront_rounded, 'المتجر', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen())), color: const Color(0xFFDB2777), tint: const Color(0xFFFCE7F3)),
-              _Act(Icons.checkroom_rounded, 'مظهري', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LookScreen())), color: const Color(0xFF7C3AED), tint: const Color(0xFFEDE9FE)),
-              _Act(Icons.diamond_outlined, 'شحن الجواهر', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChargeStoreScreen())), color: const Color(0xFF0891B2), tint: const Color(0xFFE0F2FE)),
-              _Act(Icons.monetization_on_rounded, 'عملات مجانية', _claimGold, color: const Color(0xFFCA8A04), tint: const Color(0xFFFEF9C3)),
+              _Act(Icons.workspace_premium_rounded, 'VIP', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen())), art: 'vip', color: const Color(0xFFD97706), tint: const Color(0xFFFEF3C7)),
+              _Act(Icons.storefront_rounded, 'المتجر', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen())), art: 'store', color: const Color(0xFFDB2777), tint: const Color(0xFFFCE7F3)),
+              _Act(Icons.checkroom_rounded, 'مظهري', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LookScreen())), art: 'look', color: const Color(0xFF7C3AED), tint: const Color(0xFFEDE9FE)),
+              _Act(Icons.diamond_outlined, 'شحن الجواهر', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChargeStoreScreen())), art: 'charge', color: const Color(0xFF0891B2), tint: const Color(0xFFE0F2FE)),
+              _Act(Icons.monetization_on_rounded, 'عملات مجانية', () => showDailyReward(context, manual: true), art: 'coins', color: const Color(0xFFCA8A04), tint: const Color(0xFFFEF9C3)),
             ], c),
             _sheetTitle('أدوات الغرفة'),
             _actGrid([
-              if (_iAmOwner) _Act(Icons.wallpaper_rounded, 'خلفية', _bgSheet),
-              if (_canDj) _Act(Icons.music_note_rounded, 'الموسيقى', _musicSheet, tint: const Color(0xFFFCE7F3), color: const Color(0xFFDB2777)),
-              _Act(Icons.image_outlined, 'صورة (VIP 3)', _sendImage, tint: const Color(0xFFDCFCE7), color: const Color(0xFF16A34A)),
-              if (_iAmOwner) _Act(Icons.mic_external_on_rounded, 'شكل المايك', _settingsSheet),
+              if (_iAmOwner) _Act(Icons.wallpaper_rounded, 'خلفية', _bgSheet, art: 'bg'),
+              if (_canDj) _Act(Icons.music_note_rounded, 'الموسيقى', _musicSheet, art: 'music', tint: const Color(0xFFFCE7F3), color: const Color(0xFFDB2777)),
+              _Act(Icons.image_outlined, 'صورة (VIP 3)', _sendImage, art: 'photo', tint: const Color(0xFFDCFCE7), color: const Color(0xFF16A34A)),
+              if (_iAmOwner) _Act(Icons.mic_external_on_rounded, 'شكل المايك', _settingsSheet, art: 'mic'),
               if (admin) _Act(Icons.settings_outlined, 'إعدادات الغرفة', _adminSheet),
             ], c),
           ]),
         ),
       ),
     );
-  }
-
-  Future<void> _claimGold() async {
-    try {
-      final g = await supa.rpc('claim_gold');
-      if (mounted) toast(context, 'حصلت على 100 عملة ذهبية 🪙 رصيدك $g');
-    } catch (e) {
-      if (mounted) {
-        toast(context, e.toString().contains('already claimed') ? 'استلمت عملات اليوم، عُد بعد 24 ساعة' : friendlyError(e));
-      }
-    }
   }
 
   // ---------------------------------------------------------------- قائمة المقعد
