@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'vip_support.dart';
 import 'banners.dart';
 import 'star_screen.dart';
+import 'daily_reward.dart';
 import 'family_admin.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -75,7 +76,7 @@ class AdminScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 18,
+      length: 19,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -101,6 +102,7 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'العائلات'),
               Tab(text: 'البانرات'),
               Tab(text: 'نجمة الأسبوع'),
+              Tab(text: 'الهدايا اليومية'),
             ],
           ),
         ),
@@ -123,6 +125,7 @@ class AdminScreen extends StatelessWidget {
           FamilyAdminTab(),
           BannersAdminTab(),
           StarAdminTab(),
+          DailyAdminTab(),
         ]),
       ),
     );
@@ -928,6 +931,22 @@ class _UsersAdminTabState extends State<_UsersAdminTab> {
     }
   }
 
+  final _coin = TextEditingController();
+  Future<void> _grantCoins() async {
+    final a = int.tryParse(_coin.text.trim());
+    if (_u == null || a == null || a == 0) {
+      toast(context, 'اكتب عدد العملات (سالب للخصم)');
+      return;
+    }
+    try {
+      await supa.rpc('admin_grant_coins', params: {'p_user': _u!['id'], 'p_amount': a});
+      if (mounted) toast(context, 'تم تعديل العملات بمقدار $a');
+      _coin.clear();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
   Future<void> _grantGems() async {
     final a = int.tryParse(_gem.text.trim());
     if (_u == null || a == null || a == 0) {
@@ -981,6 +1000,14 @@ class _UsersAdminTabState extends State<_UsersAdminTab> {
         ]),
         const SizedBox(height: 12),
         GradButton(label: 'تطبيق الجواهر', icon: Icons.diamond_rounded, onPressed: _grantGems),
+        const SizedBox(height: 18),
+        TextField(
+          controller: _coin,
+          keyboardType: const TextInputType.numberWithOptions(signed: true),
+          decoration: const InputDecoration(labelText: 'إضافة عملات ذهبية 🪙 (سالب للخصم)'),
+        ),
+        const SizedBox(height: 8),
+        GradButton(label: 'تطبيق العملات', icon: Icons.monetization_on_rounded, onPressed: _grantCoins),
       ],
     ]);
   }

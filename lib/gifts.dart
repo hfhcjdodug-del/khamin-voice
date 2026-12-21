@@ -7,6 +7,7 @@ import 'main.dart';
 import 'svga.dart';
 import 'theme.dart';
 import 'widgets/gem_icon.dart';
+import 'widgets/coin_icon.dart';
 
 /// يعرض حركة الهدية (SVGA) وعند الفشل صورة/إيموجي بسيط.
 class GiftAnim extends StatefulWidget {
@@ -128,11 +129,14 @@ class GiftOverlayState extends State<GiftOverlay> {
 Future<void> showGiftSheet(BuildContext context, String matchId) async {
   List<Map<String, dynamic>> gifts = [];
   int gems = 0;
+  int gold = 0;
   try {
     final r = await supa.from('gifts').select().eq('active', true).order('sort').order('price');
     gifts = List<Map<String, dynamic>>.from(r);
     final w = await supa.rpc('my_wallet') as List;
     if (w.isNotEmpty) gems = (w.first['gems'] as num?)?.toInt() ?? 0;
+    final gw = await supa.from('wallets').select('gold').eq('user_id', supa.auth.currentUser!.id).maybeSingle();
+    gold = (gw?['gold'] as num?)?.toInt() ?? 0;
   } catch (_) {}
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
@@ -164,7 +168,8 @@ Future<void> showGiftSheet(BuildContext context, String matchId) async {
                   itemBuilder: (_, i) {
                     final g = gifts[i];
                     final price = (g['price'] as num).toInt();
-                    final enough = gems >= price;
+                    final isCoin = g['currency'] == 'coins';
+                    final enough = (isCoin ? gold : gems) >= price;
                     final img = g['image_url'] as String?;
                     return InkWell(
                       borderRadius: BorderRadius.circular(14),
@@ -195,7 +200,7 @@ Future<void> showGiftSheet(BuildContext context, String matchId) async {
                           ),
                           Text(g['name'] as String,
                               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
-                          GemAmount(price, size: 12),
+                          isCoin ? CoinAmount(price, size: 12) : GemAmount(price, size: 12),
                         ]),
                       ),
                     );

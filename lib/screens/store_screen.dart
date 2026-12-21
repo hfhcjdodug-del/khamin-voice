@@ -59,7 +59,7 @@ class _StoreScreenState extends State<StoreScreen> {
   Future<void> _load() async {
     try {
       final r = await supa.from('store_items').select().eq('active', true).order('sort');
-      final o = await supa.from('user_items').select('code').eq('user_id', myId);
+      final o = await supa.from('user_items').select('code').eq('user_id', myId).or('expires_at.is.null,expires_at.gt.${DateTime.now().toUtc().toIso8601String()}');
       _items = List<Map<String, dynamic>>.from(r);
       _owned = List<Map<String, dynamic>>.from(o).map((e) => '${e['code']}').toSet();
       _me = await vipInfo(myId);
@@ -276,7 +276,7 @@ class _LookScreenState extends State<LookScreen> {
   Future<void> _load() async {
     try {
       _me = await vipInfo(myId);
-      final o = await supa.from('user_items').select('code, store_items(code, kind, tier, name)').eq('user_id', myId);
+      final o = await supa.from('user_items').select('code, store_items(code, kind, tier, name)').eq('user_id', myId).or('expires_at.is.null,expires_at.gt.${DateTime.now().toUtc().toIso8601String()}');
       _owned = List<Map<String, dynamic>>.from(o)
           .map((e) => Map<String, dynamic>.from(e['store_items'] as Map))
           .toList();

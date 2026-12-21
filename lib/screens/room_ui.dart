@@ -1205,21 +1205,6 @@ extension _RoomUi on _RoomScreenState {
                     ),
                   ),
               ]),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.center,
-                child: TextButton.icon(
-                  onPressed: () async {
-                    await _claimGold();
-                    try {
-                      final w = await supa.from('wallets').select('gold').eq('user_id', myId).maybeSingle();
-                      setS(() => gold = (w?['gold'] as num?)?.toInt() ?? gold);
-                    } catch (_) {}
-                  },
-                  icon: const Icon(Icons.monetization_on_rounded, color: Color(0xFFCA8A04)),
-                  label: const Text('عملات مجانية كل يوم'),
-                ),
-              ),
             ]),
           ),
         );

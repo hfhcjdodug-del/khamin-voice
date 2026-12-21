@@ -11,6 +11,7 @@ import 'family_screen.dart';
 import 'rooms_tab.dart';
 import 'farm_screen.dart';
 import 'star_screen.dart';
+import 'daily_reward.dart';
 import 'guess_lobby_screen.dart';
 
 /// فتح وجهة البانر عند النقر.
@@ -23,6 +24,8 @@ Future<void> openBannerTarget(BuildContext context, Map<String, dynamic> b) asyn
         await Navigator.push(context, MaterialPageRoute(builder: (_) => OfferScreen(banner: b)));
       case 'shop' || 'noads' || 'topup':
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
+      case 'daily':
+        await showDailyReward(context, manual: true);
       case 'event':
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const StarScreen()));
       case 'game':
@@ -319,6 +322,7 @@ String _kindName(String k) => switch (k) {
       'topup' => 'الشحن',
       'game' => 'لعبة',
       'event' => 'فعالية نجمة الأسبوع',
+      'daily' => 'الهدايا اليومية',
       _ => 'رابط'
     };
 
@@ -434,13 +438,13 @@ class _BannerFormState extends State<_BannerForm> {
           const SizedBox(height: 14),
           const Text('مكان الظهور', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           Wrap(spacing: 6, children: [
-            for (final e in const [('home', 'الرئيسية'), ('games', 'الألعاب'), ('both', 'الاثنان')])
+            for (final e in const [('home', 'الرئيسية'), ('games', 'الألعاب'), ('both', 'الاثنان'), ('room', 'الغرفة (دائري صغير)')])
               ChoiceChip(label: Text(e.$2), selected: _place == e.$1, onSelected: (_) => setState(() => _place = e.$1)),
           ]),
           const SizedBox(height: 10),
           const Text('عند النقر يذهب إلى', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           Wrap(spacing: 6, children: [
-            for (final k in ['offer', 'room', 'family', 'shop', 'noads', 'topup', 'game', 'event', 'url'])
+            for (final k in ['offer', 'room', 'family', 'shop', 'noads', 'topup', 'game', 'event', 'daily', 'url'])
               ChoiceChip(label: Text(_kindName(k)), selected: _kind == k, onSelected: (_) => setState(() => _kind = k)),
           ]),
           if (needsTarget)

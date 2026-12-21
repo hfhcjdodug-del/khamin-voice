@@ -31,6 +31,8 @@ import 'store_screen.dart';
 import 'vip_tools.dart';
 import '../vip.dart';
 import '../widgets/gem_icon.dart';
+import '../widgets/coin_icon.dart';
+import 'daily_reward.dart';
 
 part 'room_ui.dart';
 
@@ -781,10 +783,13 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _giftSheet({String? to}) async {
     List<Map<String, dynamic>> gifts = [];
     var gems = 0;
+    var gold = 0;
     try {
       gifts = List<Map<String, dynamic>>.from(
           await supa.from('gifts').select().eq('active', true).order('sort'));
-      gems = (await fetchWallet()).gems;
+      final w0 = await fetchWallet();
+      gems = w0.gems;
+      gold = w0.gold;
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
       return;
@@ -814,6 +819,10 @@ class _RoomScreenState extends State<RoomScreen> {
               Row(children: [
                 const Text('إهداء هدية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                 const Spacer(),
+                const CoinIcon(size: 18),
+                const SizedBox(width: 4),
+                Text('$gold', style: const TextStyle(fontWeight: FontWeight.w900)),
+                const SizedBox(width: 12),
                 const GemIcon(size: 18),
                 const SizedBox(width: 4),
                 Text('$gems', style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -823,7 +832,10 @@ class _RoomScreenState extends State<RoomScreen> {
                     await Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
                     try {
                       final w = await fetchWallet();
-                      setS(() => gems = w.gems);
+                      setS(() {
+                        gems = w.gems;
+                        gold = w.gold;
+                      });
                     } catch (_) {}
                   },
                   child: const Icon(Icons.add_circle_rounded, color: C.pink),
@@ -881,11 +893,12 @@ class _RoomScreenState extends State<RoomScreen> {
                         onTap: () async {
                           // إرسال سريع بلا انتظار: نخصم محلياً فوراً ونؤكد الرصيد من الخادم بالخلفية
                           final cost = ((g['price'] as num?) ?? 0).toInt() * qty;
-                          if (gems < cost) {
-                            toast(context, 'رصيدك من الجواهر لا يكفي، اضغط + للشحن');
+                          final isCoin = g['currency'] == 'coins';
+                          if ((isCoin ? gold : gems) < cost) {
+                            toast(context, isCoin ? 'رصيدك من العملات لا يكفي، استلم هديتك اليومية' : 'رصيدك من الجواهر لا يكفي، اضغط + للشحن');
                             return;
                           }
-                          setS(() => gems -= cost);
+                          setS(() => isCoin ? gold -= cost : gems -= cost);
                           try {
                             await supa.rpc('send_gift', params: {
                               'p_room': widget.roomId,
@@ -896,20 +909,28 @@ class _RoomScreenState extends State<RoomScreen> {
                             _refreshMessages();
                             fetchWallet().then((w) {
                               try {
-                                setS(() => gems = w.gems);
+                                setS(() {
+                                  gems = w.gems;
+                                  gold = w.gold;
+                                });
                               } catch (_) {}
                             }).catchError((_) {});
                           } catch (e) {
                             fetchWallet().then((w) {
                               try {
-                                setS(() => gems = w.gems);
+                                setS(() {
+                                  gems = w.gems;
+                                  gold = w.gold;
+                                });
                               } catch (_) {}
                             }).catchError((_) {});
                             final msg = e.toString();
                             if (mounted) {
                               toast(
                                   context,
-                                  msg.contains('not enough gems')
+                                  msg.contains('not enough gold')
+                                      ? 'رصيدك من العملات لا يكفي'
+                                      : msg.contains('not enough gems')
                                       ? 'رصيدك من الجواهر لا يكفي، اضغط + للشحن'
                                       : msg.contains('target not in room')
                                           ? 'هذا الشخص غادر الغرفة'
@@ -941,7 +962,7 @@ class _RoomScreenState extends State<RoomScreen> {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                  const GemIcon(size: 12),
+                                  g['currency'] == 'coins' ? const CoinIcon(size: 12) : const GemIcon(size: 12),
                                   Text(' ${g['price']}', style: const TextStyle(fontSize: 12, height: 1.1)),
                                 ]),
                               ),
@@ -1631,6 +1652,7 @@ class _RoomScreenState extends State<RoomScreen> {
             ),
             _giftOverlay(),
             _bcastBanner(),
+            Positioned(left: 8, bottom: MediaQuery.paddingOf(context).bottom + 72, child: const RoomMiniBanner()),
           ]),
         ),
       ),

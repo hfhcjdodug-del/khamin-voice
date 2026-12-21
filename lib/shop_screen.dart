@@ -7,11 +7,17 @@ import 'theme.dart';
 import 'widgets/gem_icon.dart';
 
 /// رصيد المستخدم: الجواهر وحالة «بدون إعلانات».
-Future<({int gems, bool adsFree, int rubyPts})> fetchWallet() async {
+Future<({int gems, bool adsFree, int rubyPts, int gold})> fetchWallet() async {
   final r = await supa.rpc('my_wallet') as List;
-  if (r.isEmpty) return (gems: 0, adsFree: false, rubyPts: 0);
+  var gold = 0;
+  try {
+    final g = await supa.from('wallets').select('gold').eq('user_id', supa.auth.currentUser!.id).maybeSingle();
+    gold = (g?['gold'] as num?)?.toInt() ?? 0;
+  } catch (_) {}
+  if (r.isEmpty) return (gems: 0, adsFree: false, rubyPts: 0, gold: gold);
   final m = r.first as Map;
   return (
+    gold: gold,
     gems: (m['gems'] as num?)?.toInt() ?? 0,
     adsFree: m['ads_free'] == true,
     rubyPts: (m['ruby_pts'] as num?)?.toInt() ?? 0,

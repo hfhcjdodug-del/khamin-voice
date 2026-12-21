@@ -7,6 +7,7 @@ import '../active_room.dart';
 import '../play_gate.dart';
 import '../push.dart';
 import 'tutorial_screen.dart';
+import 'daily_reward.dart';
 import '../theme.dart';
 import 'guess_match_screen.dart';
 import 'forum_tab.dart';
@@ -41,6 +42,9 @@ class _ShellScreenState extends State<ShellScreen> {
     HonorTicker.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeShowTutorial(context);
+      Future.delayed(const Duration(seconds: 3), () {
+        if (mounted) maybeShowDailyReward(context);
+      });
     });
   }
 

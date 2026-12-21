@@ -31,6 +31,7 @@ import '../widgets/family_badges.dart';
 import 'store_screen.dart';
 import '../honor.dart';
 import '../widgets/gem_art.dart';
+import '../widgets/coin_icon.dart';
 import 'forum_tab.dart' show showForumCompose;
 import 'friends_tab.dart';
 import 'rooms_tab.dart' show openRoom;
@@ -60,7 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic>? _p;
   bool _loading = true;
   bool _viewerAdmin = false;
-  ({int gems, bool adsFree, int rubyPts})? _wallet;
+  ({int gems, bool adsFree, int rubyPts, int gold})? _wallet;
   bool _converting = false;
   List<Map<String, dynamic>> _gifts = [];
   int _vipLevel = 0;

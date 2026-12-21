@@ -417,7 +417,19 @@ extension _ProfileUi on _ProfileScreenState {
                       const SizedBox(width: 12),
                       money(const RubyArt(size: 44), 'الياقوت', '$rubies', Colors.white, const Color(0xFFFFD3DE)),
                     ]),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(14)),
+                      child: Row(children: [
+                        const CoinIcon(size: 24),
+                        const SizedBox(width: 8),
+                        const Text('العملات الذهبية', style: TextStyle(color: Color(0xFFFFE9A8), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                        const Spacer(),
+                        Text(fmtNum(w?.gold ?? 0), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+                      ]),
+                    ),
+                    const SizedBox(height: 10),
                     Row(children: [
                       Expanded(
                         child: GestureDetector(
