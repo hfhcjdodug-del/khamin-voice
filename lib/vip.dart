@@ -532,7 +532,15 @@ class _VipScreenState extends State<VipScreen> {
         ),
       );
 
-  Widget _accountCard() {
+  // ---------- الواجهة الداكنة الذهبية ----------
+  static const _bg = Color(0xFF14100C);
+  static const _card = Color(0xFF231B13);
+  static const _gold = Color(0xFFEAC56E);
+  static const _goldD = Color(0xFFB8862B);
+  static const _line = Color(0xFF5A4425);
+  int _tabI = 0;
+
+  Widget _accountDark() {
     final me = _me;
     final act = _int(_st['level']);
     final total = _int(_st['month_recharge']);
@@ -544,74 +552,58 @@ class _VipScreenState extends State<VipScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFFBEA), Color(0xFFFFEFC4)]),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF1D58A)),
-        boxShadow: const [BoxShadow(color: Color(0x14B07A3F), blurRadius: 12, offset: Offset(0, 4))],
+        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3A2C1B), Color(0xFF1F1812)]),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _line),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Column(children: [
         Row(children: [
           Container(
-            width: 56,
-            height: 56,
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+            width: 58,
+            height: 58,
             padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [_gold, _goldD])),
             child: ClipOval(
               child: (me?['avatar_url'] as String?)?.isNotEmpty == true
-                  ? NetImage(me!['avatar_url'] as String, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, color: C.inkSoft))
-                  : const Icon(Icons.person_rounded, color: C.inkSoft),
+                  ? NetImage(me!['avatar_url'] as String, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, color: C.inkSoft))
+                  : Container(color: Colors.white, child: const Icon(Icons.person_rounded, color: C.inkSoft)),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${me?['name'] ?? ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: C.ink)),
-              const SizedBox(height: 2),
-              Text(
-                  act > 0
-                      ? 'مستواك الحالي: VIP $act' '${vend != null ? ' · ينتهي ${fmtDate(vend)}' : ''}'
-                      : 'لا يوجد VIP فعّال',
-                  style: const TextStyle(color: C.inkMid, fontSize: 12)),
+              Text('${me?['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: _gold)),
+              const SizedBox(height: 3),
+              Text(act > 0 ? 'مستوى VIP لهذا الشهر: VIP $act${vend != null ? ' · ينتهي ${fmtDate(vend)}' : ''}' : 'مستوى VIP لهذا الشهر: غير مفعّل',
+                  style: const TextStyle(color: Color(0xFFD9C9A8), fontSize: 12)),
             ]),
           ),
-          if (act > 0) VipBadge(level: act, height: 52, animate: true),
+          if (act > 0) VipBadge(level: act, height: 50, animate: true),
         ]),
         const SizedBox(height: 14),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('الشحن هذا الشهر',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: C.ink)),
-          GemAmount(_n(total), size: 16, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
-        ]),
+        Align(alignment: Alignment.centerRight, child: Text(nx == null ? 'مستوى VIP للشهر القادم: الأعلى 🎉' : 'مستوى VIP للشهر القادم: VIP $nx عند بلوغ الشحن', style: const TextStyle(color: Color(0xFFD9C9A8), fontSize: 12))),
         const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: bar,
-            minHeight: 10,
-            backgroundColor: const Color(0xFFF3E6BC),
-            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF5B82E)),
-          ),
+          child: LinearProgressIndicator(value: bar, minHeight: 7, backgroundColor: const Color(0xFF4A3C2A), valueColor: const AlwaysStoppedAnimation<Color>(_gold)),
         ),
         const SizedBox(height: 8),
-        Text(
-          nx == null
-              ? 'وصلت إلى أعلى مستوى هذا الشهر 🎉'
-              : 'تحتاج شحن ${_n(remaining)} جوهرة للوصول إلى VIP $nx',
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF8A5A1F)),
-        ),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text('VIP $act', style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 12.5)),
+          Row(children: [
+            Text(nx == null ? 'الشحن: ${_n(total)}' : 'تحتاج شحن ${_n(remaining)}', style: const TextStyle(color: Color(0xFFD9C9A8), fontSize: 12)),
+            const SizedBox(width: 4),
+            const GemIcon(size: 14),
+          ]),
+          Text(nx == null ? 'VIP $act' : 'VIP $nx', style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 12.5)),
+        ]),
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-                backgroundColor: C.pink, padding: const EdgeInsets.symmetric(vertical: 11)),
+            style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: const Color(0xFF3A2400), padding: const EdgeInsets.symmetric(vertical: 11)),
             icon: const Icon(Icons.add_circle_rounded, size: 20),
-            label: const Text('شحن الجواهر', style: TextStyle(fontWeight: FontWeight.w800)),
+            label: const Text('شحن الجواهر', style: TextStyle(fontWeight: FontWeight.w900)),
             onPressed: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
               _load();
@@ -622,41 +614,167 @@ class _VipScreenState extends State<VipScreen> {
     );
   }
 
-  Widget _selector() {
-    final act = _int(_st['level']);
-    return SizedBox(
-      height: 92,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: 6,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final lv = i + 1;
-          final on = _sel == lv;
-          final t = kVipTiers[i];
-          return GestureDetector(
-            onTap: () => setState(() => _sel = lv),
-            child: Container(
-              width: 64,
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration: BoxDecoration(
-                color: on ? t.badgeBg : const Color(0xFFF7F7FA),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: on ? t.primary : C.line, width: on ? 2 : 1),
+  Widget _tabsBar() {
+    const names = ['الامتيازات', 'متجر VIP', 'VIP PLUS'];
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: const Color(0xFF1E1812), borderRadius: BorderRadius.circular(22), border: Border.all(color: _goldD, width: 1.4)),
+      child: Row(children: [
+        for (var i = 0; i < 3; i++)
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _tabI = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: _tabI == i ? const LinearGradient(colors: [Color(0xFFF6D98A), Color(0xFFD9A441)]) : null,
+                ),
+                child: Text(names[i], style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: _tabI == i ? const Color(0xFF3A2400) : const Color(0xFFD9C9A8))),
               ),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                VipBadge(level: lv, height: 44, wings: false),
-                const SizedBox(height: 4),
-                Text(act == lv ? 'VIP $lv ✓' : 'VIP $lv',
-                    style: TextStyle(
-                        fontSize: 11.5, fontWeight: FontWeight.w800, color: on ? t.badgeText : C.inkMid)),
-              ]),
             ),
-          );
-        },
-      ),
+          ),
+      ]),
     );
   }
+
+  Widget _cell(String t, {bool head = false, int flex = 1, Color? color}) => Expanded(
+        flex: flex,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
+          child: Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: head ? 11.5 : 12, fontWeight: head ? FontWeight.w900 : FontWeight.w700, color: color ?? (head ? _gold : const Color(0xFFEBDDBF)))),
+        ),
+      );
+
+  Widget _policyTable() {
+    final act = _int(_st['level']);
+    return Container(
+      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
+      child: Column(children: [
+        const Padding(padding: EdgeInsets.only(top: 12, bottom: 4), child: Text('سياسة VIP الشهرية', style: TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 15))),
+        Container(color: const Color(0xFF33281A), child: Row(children: [_cell('المستوى', head: true), _cell('شحن الشهر', head: true, flex: 2), _cell('النقاط', head: true)])),
+        for (var lv = 6; lv >= 1; lv--)
+          Container(
+            decoration: BoxDecoration(color: act == lv ? const Color(0x33EAC56E) : null, border: const Border(top: BorderSide(color: Color(0xFF3A2E1E)))),
+            child: Row(children: [
+              _cell('VIP $lv', color: _gold),
+              _cell(_n(_tier(lv).need), flex: 2),
+              _cell(_tier(lv).points == null ? 'مفتوحة' : '${_tier(lv).points}'),
+            ]),
+          ),
+        const Padding(
+          padding: EdgeInsets.all(12),
+          child: Text('يرتفع مستواك تلقائياً عند بلوغ الشحن المطلوب خلال الشهر ويبقى فعّالاً حتى نهاية الشهر التالي.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFBFAE8A), fontSize: 11.5, height: 1.6)),
+        ),
+      ]),
+    );
+  }
+
+  Widget _levelRows() {
+    final act = _int(_st['level']);
+    return Container(
+      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
+      child: Column(children: [
+        const Padding(padding: EdgeInsets.only(top: 12, bottom: 6), child: Text('امتيازات كل مستوى', style: TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 15))),
+        for (var lv = 6; lv >= 1; lv--)
+          InkWell(
+            onTap: () {
+              setState(() => _sel = lv);
+              showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => DraggableScrollableSheet(
+                  expand: false,
+                  initialChildSize: 0.88,
+                  maxChildSize: 0.95,
+                  builder: (_, sc) => Container(
+                    decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+                    child: ListView(controller: sc, padding: const EdgeInsets.all(14), children: [_detail()]),
+                  ),
+                ),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(color: act == lv ? const Color(0x22EAC56E) : null, border: const Border(top: BorderSide(color: Color(0xFF3A2E1E)))),
+              child: Row(children: [
+                SizedBox(width: 56, height: 56, child: Center(child: FramedAvatar(size: 38, vipLevel: lv, child: const CircleAvatar(radius: 19, backgroundColor: Color(0xFF3A2E1E), child: Icon(Icons.person_rounded, color: Color(0xFFBFAE8A), size: 22))))),
+                const SizedBox(width: 6),
+                Image.asset('assets/vip/badge_$lv.png', height: 40),
+                const SizedBox(width: 10),
+                Image.asset('assets/vip/title_$lv.png', height: 34),
+                const Spacer(),
+                Text('VIP $lv', style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 15)),
+                const Icon(Icons.chevron_left_rounded, color: _goldD),
+              ]),
+            ),
+          ),
+        const SizedBox(height: 6),
+      ]),
+    );
+  }
+
+  Widget _storeTab() {
+    final act = _int(_st['level']);
+    Widget card(IconData ic, String t, String sub, VoidCallback on) => GestureDetector(
+          onTap: on,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF3A2C1B), Color(0xFF1F1812)]),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _line),
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFF6D98A), Color(0xFFD9A441)])),
+                child: Icon(ic, color: const Color(0xFF3A2400), size: 28),
+              ),
+              const SizedBox(height: 10),
+              Text(t, textAlign: TextAlign.center, style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 14)),
+              const SizedBox(height: 4),
+              Text(sub, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFBFAE8A), fontSize: 11.5)),
+            ]),
+          ),
+        );
+    void go(Widget w) async {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+      _load();
+    }
+
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.0,
+      children: [
+        card(Icons.filter_frames_rounded, 'الإطارات', 'إطارات VIP وإطاراتك الخاصة', () => go(const FramesScreen())),
+        card(Icons.tag_rounded, 'الأرقام المميزة', 'اختر ID مميز لحسابك', () => go(const VipIdScreen())),
+        card(Icons.gif_box_rounded, 'الصورة والموسيقى', 'صورة متحركة وموسيقى ملفك', () => go(const VipMediaScreen())),
+        card(Icons.lock_open_rounded, 'فك الحظر', act > 0 ? 'افتح حساباً محظوراً بنقاطك' : 'يتطلب VIP فعّال', () => go(const VipUnbanScreen())),
+      ],
+    );
+  }
+
+  Widget _plusTab() => Container(
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
+        child: const Column(children: [
+          Icon(Icons.workspace_premium_rounded, color: _gold, size: 54),
+          SizedBox(height: 10),
+          Text('VIP PLUS', style: TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 20)),
+          SizedBox(height: 6),
+          Text('امتيازات إضافية قادمة قريباً', style: TextStyle(color: Color(0xFFD9C9A8), fontSize: 13)),
+        ]),
+      );
 
   Widget _look(VipTier t) {
     final name = '${_me?['name'] ?? 'اسمك'}';
@@ -777,36 +895,27 @@ class _VipScreenState extends State<VipScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: _bg,
       appBar: AppBar(
-        title: const Text('امتيازات VIP', style: TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: const Color(0xFF1B1510),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text('امتيازات VIP', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
         actions: [IconButton(icon: const Icon(Icons.help_outline_rounded), onPressed: _rules)],
       ),
       body: _me == null
-          ? const Center(child: CircularProgressIndicator(color: C.pink))
+          ? const Center(child: CircularProgressIndicator(color: _gold))
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
-                _accountCard(),
-                if (_int(_st['level']) > 0) ...[
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.lock_open_rounded),
-                    label: const Text('فك الحظر عن مستخدم', style: TextStyle(fontWeight: FontWeight.w800)),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                    onPressed: () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => const VipUnbanScreen())),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                _selector(),
-                const SizedBox(height: 12),
-                _detail(),
-                const SizedBox(height: 12),
-                const Text(
-                  'تتجدد المستويات والنقاط كل شهر. يرتفع مستواك تلقائياً عند بلوغ الشحن المطلوب، ويبقى فعّالاً حتى نهاية الشهر التالي.',
-                  style: TextStyle(color: C.inkSoft, fontSize: 12, height: 1.6),
-                ),
+              child: ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 30), children: [
+                _accountDark(),
+                const SizedBox(height: 14),
+                _tabsBar(),
+                const SizedBox(height: 14),
+                if (_tabI == 0) ...[_policyTable(), const SizedBox(height: 14), _levelRows()],
+                if (_tabI == 1) _storeTab(),
+                if (_tabI == 2) _plusTab(),
               ]),
             ),
     );
