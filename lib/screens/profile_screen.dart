@@ -19,7 +19,6 @@ import 'settings_screen.dart';
 import 'visitors_screen.dart';
 import 'leaderboard_screen.dart';
 import 'badges_screen.dart';
-import 'family_room_sheet.dart';
 import 'family_screen.dart';
 import 'invite_reward_screen.dart';
 import '../widgets/levels_card.dart';
@@ -27,6 +26,7 @@ import 'vip_unban_screen.dart';
 import '../vip.dart';
 import '../audio.dart';
 import 'vip_tools.dart';
+import 'family_affairs.dart';
 import '../widgets/family_badges.dart';
 import 'store_screen.dart';
 import '../honor.dart';
@@ -153,6 +153,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   DateTime? _created;
 
   bool get _isMe => widget.userId == myId;
+  bool _isAgent = false;
+  bool _idOfferChecked = false;
 
   Future<void> _loadWallet() async {
     if (!_isMe) return;
@@ -443,6 +445,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadExtra() async {
+    if (_isMe) {
+      try {
+        final ag = await supa.rpc('is_agent') == true;
+        if (mounted && ag != _isAgent) setState(() => _isAgent = ag);
+      } catch (_) {}
+      if (mounted && !_idOfferChecked) {
+        _idOfferChecked = true;
+        maybeShowVipIdOffer(context);
+      }
+    }
     try {
       final r = await supa.from('profiles').select('created_at').eq('id', widget.userId).single();
       _created = DateTime.tryParse('${r['created_at']}')?.toLocal();
@@ -1208,20 +1220,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (activeVipLevel(p, _vipLevel) > 0)
         _gridTile('فك الحظر', Icons.lock_open_rounded, const Color(0xFFE0F2FE),
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipUnbanScreen()))),
-      if (_isMe) ...[
-        _gridTile('ملفي المميز', Icons.auto_awesome_rounded, const Color(0xFFFEF3C7), () async {
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => const VipMediaScreen()));
-          await _loadExtra();
-        }),
-        _gridTile('ID مميز', Icons.tag_rounded, const Color(0xFFFFEDD5), () async {
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => const VipIdScreen()));
-          await _load();
-        }),
-        _gridTile('الإطارات', Icons.filter_frames_rounded, const Color(0xFFE0F2FE), () async {
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => const FramesScreen()));
-          await _loadExtra();
-        }),
-      ],
       _gridTile('النبيل', Icons.workspace_premium_rounded, const Color(0xFFFFEDD5), later, asset: 'assets/icons/me_noble.png', soon: true),
       _gridTile('التصنيف', Icons.leaderboard_rounded, const Color(0xFFFEF3C7), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen()))),
       _gridTile('مركز الشارات', Icons.military_tech_rounded, const Color(0xFFFFEDD5), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BadgesScreen()))),
@@ -1241,19 +1239,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const CoupleScreen()));
         await _loadExtra();
       }, asset: 'assets/icons/me_couple.png'),
-      _gridTile('الغرفة المتقدمة', Icons.castle_rounded, const Color(0xFFF3E8FF), () async {
-        try {
-          final r = await supa.from('family_members').select('family_id').eq('user_id', myId).maybeSingle();
-          final fid = r?['family_id'] as String?;
-          if (fid == null) {
-            if (mounted) toast(context, 'انضم إلى عائلة أولاً لتفتح غرفتها المتقدمة');
-          } else if (mounted) {
-            showFamilyRoomSheet(context, fid);
-          }
-        } catch (e) {
-          if (mounted) toast(context, friendlyError(e));
-        }
-      }, asset: 'assets/icons/me_adv.png'),
+      if (_isMe && _isAgent)
+        _gridTile('لوحة الوكيل', Icons.bolt_rounded, const Color(0xFFDCFCE7), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgentPanelScreen()))),
       _gridTile('مكافأة الدعوة', Icons.card_giftcard_rounded, const Color(0xFFFCE7F3), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteRewardScreen())), asset: 'assets/icons/me_invite.png'),
       _gridTile('المسلم', Icons.mosque_rounded, const Color(0xFFCCFBF1), later, asset: 'assets/icons/me_muslim.png', soon: true),
       _gridTile('مهمة الصداقة', Icons.people_rounded, const Color(0xFFEDE9FE), later, asset: 'assets/icons/me_friend.png', soon: true),

@@ -938,7 +938,7 @@ class _FramesScreenState extends State<FramesScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator(color: C.pink)));
-    final canSell = _lvl >= 4;
+    const canSell = false; // بيع الإطارات ملغى
     return DefaultTabController(
       length: canSell ? 3 : 2,
       child: Scaffold(

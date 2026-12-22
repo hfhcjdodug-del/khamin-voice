@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'level.dart';
 import 'main.dart';
 import 'screens/vip_tools.dart';
+import 'screens/family_affairs.dart';
 import 'screens/vip_unban_screen.dart';
 import 'shop_screen.dart';
 import 'theme.dart';
@@ -756,9 +757,8 @@ class _VipScreenState extends State<VipScreen> {
       crossAxisSpacing: 10,
       childAspectRatio: 1.0,
       children: [
-        card(Icons.filter_frames_rounded, 'الإطارات', 'إطارات VIP وإطاراتك الخاصة', () => go(const FramesScreen())),
-        card(Icons.tag_rounded, 'الأرقام المميزة', 'اختر ID مميز لحسابك', () => go(const VipIdScreen())),
-        card(Icons.gif_box_rounded, 'الصورة والموسيقى', 'صورة متحركة وموسيقى ملفك', () => go(const VipMediaScreen())),
+        card(Icons.tag_rounded, 'ID مميز', 'بطاقتان، اختر واحدة (VIP 4+)', () => maybeShowVipIdOffer(context, manual: true)),
+        card(Icons.auto_awesome_rounded, 'ملفي المميز', 'صورة متحركة وأغنية لملفك', () => go(const VipMediaScreen())),
         card(Icons.lock_open_rounded, 'فك الحظر', act > 0 ? 'افتح حساباً محظوراً بنقاطك' : 'يتطلب VIP فعّال', () => go(const VipUnbanScreen())),
       ],
     );

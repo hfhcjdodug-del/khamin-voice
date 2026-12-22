@@ -6,6 +6,7 @@ import '../main.dart';
 import '../media.dart';
 import '../theme.dart';
 import 'profile_actions.dart';
+import 'vip_tools.dart' show VipMediaScreen;
 
 const _ink = Color(0xFF1F2937);
 const _sub = Color(0xFF9AA0AE);
@@ -388,6 +389,40 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       TextSpan(text: 'الصورة الحقيقية ', style: TextStyle(color: _orange, fontWeight: FontWeight.w700)),
                       TextSpan(text: 'تجذب المزيد من الأشخاص!'),
                     ])),
+                  ),
+                  const SizedBox(height: 14),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () async {
+                      await Navigator.push(context, MaterialPageRoute(builder: (_) => const VipMediaScreen()));
+                      _changed = true;
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFFFFF7DC), Color(0xFFFFEBF3)]),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFF1D58A)),
+                      ),
+                      child: Row(children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFFFE07A), Color(0xFFF59E0B)])),
+                          child: const Icon(Icons.auto_awesome_rounded, color: Colors.white),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('ملفي المميز', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                            SizedBox(height: 2),
+                            Text('صورة متحركة خلف صورتك الشخصية، وأغنية يسمعها كل من زار ملفك (لأصحاب VIP)',
+                                style: TextStyle(fontSize: 12, color: Color(0xFF6B7280), height: 1.4)),
+                          ]),
+                        ),
+                        const Icon(Icons.chevron_left_rounded),
+                      ]),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   Row(children: [

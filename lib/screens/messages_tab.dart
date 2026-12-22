@@ -8,6 +8,7 @@ import 'chat_screen.dart';
 import 'friends_tab.dart';
 import 'group_chat_screen.dart';
 import 'vip_support.dart';
+import 'family_affairs.dart';
 
 class MessagesTab extends StatefulWidget {
   final bool active;
@@ -22,6 +23,8 @@ class _MessagesTabState extends State<MessagesTab> {
   List<Map<String, dynamic>> _items = [];
   List<Map<String, dynamic>> _groups = [];
   Map<String, dynamic>? _sup; // ملخص محادثة الإدارة (لأصحاب VIP فقط)
+  Map<String, dynamic>? _fsup; // إدارة شؤون العوائل
+  Map<String, dynamic>? _fnews; // أخبار العائلة
   bool _loading = true;
   int _seg = 0;
   Timer? _timer;
@@ -54,6 +57,18 @@ class _MessagesTabState extends State<MessagesTab> {
         _sup = sm is Map ? Map<String, dynamic>.from(sm) : null;
       } catch (_) {
         _sup = null;
+      }
+      try {
+        final fs = await supa.rpc('fam_support_summary');
+        _fsup = fs is Map ? Map<String, dynamic>.from(fs) : null;
+      } catch (_) {
+        _fsup = null;
+      }
+      try {
+        final fn = await supa.rpc('family_news_summary');
+        _fnews = fn is Map ? Map<String, dynamic>.from(fn) : null;
+      } catch (_) {
+        _fnews = null;
       }
       try {
         final g = await supa.rpc('my_groups');
@@ -122,6 +137,38 @@ class _MessagesTabState extends State<MessagesTab> {
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF111827))),
                 Text(last ?? 'مجموعة جديدة',
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B7280))),
+              ]),
+            ),
+            if (un > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(color: C.rose, borderRadius: BorderRadius.circular(12)),
+                child: Text('$un', style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _pinTile(IconData ic, String title, String sub, int un, Future<Object?> Function() go) {
+    return Container(
+      decoration: BoxDecoration(color: const Color(0xFFF1EEFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFD9D2FF))),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () async {
+          await go();
+          _load();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Container(width: 46, height: 46, decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle), child: Icon(ic, color: Colors.white)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF111827))),
+                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B7280))),
               ]),
             ),
             if (un > 0)
@@ -234,7 +281,7 @@ class _MessagesTabState extends State<MessagesTab> {
         onRefresh: _load,
         child: _loading
             ? const Center(child: CircularProgressIndicator(color: C.pink))
-            : (_items.isEmpty && _sup == null && _groups.isEmpty)
+            : (_items.isEmpty && _sup == null && _fsup == null && _fnews == null && _groups.isEmpty)
                 ? ListView(children: const [
                     SizedBox(height: 160),
                     Icon(Icons.chat_bubble_outline_rounded, size: 64, color: Color(0xFFD1D5DB)),
@@ -247,13 +294,28 @@ class _MessagesTabState extends State<MessagesTab> {
                   ])
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: 1 + _groups.length + _items.length + (_sup != null ? 1 : 0),
+                    itemCount: 1 + _groups.length + _items.length + (_sup != null ? 1 : 0) + (_fsup != null ? 1 : 0) + (_fnews != null ? 1 : 0),
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (_, idx) {
                       if (idx == 0) return _newGroupButton();
                       idx -= 1;
                       if (_sup != null) {
                         if (idx == 0) return _supportTile();
+                        idx -= 1;
+                      }
+                      if (_fsup != null) {
+                        if (idx == 0) {
+                          return _pinTile(Icons.family_restroom_rounded, 'إدارة شؤون العوائل', _fsup!['last_body'] as String? ?? '', (_fsup!['unread'] as num?)?.toInt() ?? 0,
+                              () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilySupportChatScreen())));
+                        }
+                        idx -= 1;
+                      }
+                      if (_fnews != null) {
+                        if (idx == 0) {
+                          final k = _fnews!['kind'];
+                          return _pinTile(Icons.shield_rounded, 'العائلة', k == 'frame' ? 'حصلت عائلتك على إطار جديد 🎉' : 'غرفة العائلة مفتوحة، تعالوا!',
+                              (_fnews!['unread'] as num?)?.toInt() ?? 0, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyNewsScreen())));
+                        }
                         idx -= 1;
                       }
                       if (idx < _groups.length) return _groupTile(_groups[idx]);

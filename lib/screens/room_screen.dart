@@ -722,7 +722,7 @@ class _RoomScreenState extends State<RoomScreen> {
       }
       if (_connected && !_iAmMuted) await _setMic(true);
     } catch (e) {
-      if (mounted && !silent) toast(context, friendlyError(e));
+      if (mounted && !silent) toast(context, '$e'.contains('lover only') ? 'هذا المايك لشريك صاحب الغرفة فقط (الكابلز)' : friendlyError(e));
     }
   }
 
@@ -1635,7 +1635,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   ),
                 _nowPlaying(),
                 const SizedBox(height: 4),
-                Center(child: _seat(0)),
+                _hostRow(),
                 const SizedBox(height: 6),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),

@@ -9,6 +9,7 @@ import 'banners.dart';
 import 'star_screen.dart';
 import 'daily_reward.dart';
 import 'lucky.dart';
+import 'family_affairs.dart';
 import 'family_admin.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -77,7 +78,7 @@ class AdminScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 21,
+      length: 23,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -106,6 +107,8 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'الهدايا اليومية'),
               Tab(text: 'بانر الغرفة'),
               Tab(text: 'روليت الحظ'),
+              Tab(text: 'شؤون العوائل'),
+              Tab(text: 'الوكلاء'),
             ],
           ),
         ),
@@ -131,6 +134,8 @@ class AdminScreen extends StatelessWidget {
           DailyAdminTab(),
           RoomMiniAdminTab(),
           LuckyAdminTab(),
+          FamilyAffairsAdminTab(),
+          AgentsAdminTab(),
         ]),
       ),
     );

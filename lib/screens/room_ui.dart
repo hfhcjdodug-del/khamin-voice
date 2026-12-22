@@ -136,6 +136,29 @@ extension _RoomUi on _RoomScreenState {
     );
   }
 
+  Future<void> _blastCrowd() async {
+    Navigator.of(context).maybePop();
+    try {
+      await supa.rpc('family_room_blast');
+      if (mounted) toast(context, 'تم نشر دعوة الغرفة لكل أفراد العائلة 📣');
+    } catch (e) {
+      final s = '$e';
+      if (mounted) toast(context, s.contains('cooldown') ? 'يمكنك النشر مرة كل 30 دقيقة' : s.contains('level 4') ? 'تحتاج مستوى نشاط 4' : friendlyError(e));
+    }
+  }
+
+  /// صف المضيف: في غرف العائلة يظهر بجانبه «مايك العشيق» (مقعد 12)
+  Widget _hostRow() {
+    if (_look['family_id'] == null) return Center(child: _seat(0));
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      _seat(0),
+      const SizedBox(width: 26),
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        _seat(12),
+      ]),
+    ]);
+  }
+
   /// مقعد رقم n. 0 = المضيف.
   Widget _seat(int n) => KeyedSubtree(key: seatKey(n), child: _seatInner(n));
 
@@ -159,6 +182,10 @@ extension _RoomUi on _RoomScreenState {
             }
             return;
           }
+          if (n == 12) {
+            _takeSeat(12);
+            return;
+          }
           if (admin) {
             _seatMenu(n, closed: closed, muted: seatMuted);
             return;
@@ -174,7 +201,9 @@ extension _RoomUi on _RoomScreenState {
             size,
             child: isHostSeat
                 ? Icon(Icons.workspace_premium_rounded, size: 34, color: Colors.white.withValues(alpha: 0.6))
-                : (closed
+                : (n == 12
+                    ? Icon(Icons.favorite_rounded, size: 30, color: const Color(0xFFFF7AA8).withValues(alpha: 0.9))
+                    : closed
                     ? _closedChair()
                     : Icon(Icons.add_rounded, size: 34, color: Colors.white.withValues(alpha: 0.7))),
             badge: (!closed && seatMuted && !isHostSeat) ? _micBadge(off: true) : null,
@@ -187,7 +216,7 @@ extension _RoomUi on _RoomScreenState {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0x80A0B9FF)),
             ),
-            child: Text(isHostSeat ? 'المضيف' : '$n',
+            child: Text(isHostSeat ? 'المضيف' : (n == 12 ? '♥ العشيق' : '$n'),
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
           ),
         ]),
@@ -668,6 +697,8 @@ extension _RoomUi on _RoomScreenState {
             _sheetTitle('ترفيه الغرفة'),
             _actGrid([
               _Act(Icons.agriculture_rounded, 'المزرعة', _openFarm, art: 'farm_m', color: const Color(0xFF16A34A), tint: const Color(0xFFDCFCE7)),
+              if (_look['family_id'] != null && _rank(_myRole) >= 2 && _famActLvl >= 4)
+                _Act(Icons.campaign_rounded, 'نشر الحشد', _blastCrowd, color: const Color(0xFFE2582C), tint: const Color(0xFFFFEDE5)),
               _Act(Icons.casino_rounded, 'ألعاب جماعية (قريباً)', () => toast(context, 'قريباً'), art: 'games', color: const Color(0xFF2563EB), tint: const Color(0xFFE0F2FE)),
             ], c),
             _sheetTitle('المزيد'),
