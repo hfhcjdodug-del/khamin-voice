@@ -150,24 +150,6 @@ class _DailyDialogState extends State<_DailyDialog> with SingleTickerProviderSta
     );
   }
 
-  Widget _frameInTile(double scale) {
-    final d = _days.where((e) => e['day'] == 4).toList();
-    final code = d.isNotEmpty ? d.first['item_code'] as String? : null;
-    if (code == null) return const SizedBox();
-    final size = 0.055 * _kBoardW * scale;
-    // مركز ثقب الإطار في المربع الرابع
-    final cx = 264 * scale, cy = 960 * scale;
-    return Positioned(
-      left: cx - size / 2,
-      top: cy - size / 2,
-      width: size,
-      height: size,
-      child: IgnorePointer(
-        child: FramedAvatar(size: size, selFrame: code, child: Avatar(name: '${_me['name'] ?? ''}', url: _me['avatar'] as String?, size: size)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Dialog(
@@ -196,7 +178,6 @@ class _DailyDialogState extends State<_DailyDialog> with SingleTickerProviderSta
               child: Stack(children: [
                 Positioned.fill(child: Image.asset('assets/hi/daily_board.webp', fit: BoxFit.fill)),
                 for (var i = 0; i < 6; i++) _overlay(i, scale),
-                _frameInTile(scale),
               ]),
             );
           }),
