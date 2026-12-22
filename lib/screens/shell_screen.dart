@@ -305,13 +305,13 @@ class _ShellScreenState extends State<ShellScreen> {
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOut,
             height: 44,
-            padding: EdgeInsets.symmetric(horizontal: on ? 12 : 8),
+            padding: EdgeInsets.symmetric(horizontal: on ? 10 : 6),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               gradient: on ? const LinearGradient(colors: [Color(0xFF5B6BFF), Color(0xFF9A5CFF)]) : null,
               boxShadow: on ? const [BoxShadow(color: Color(0x736E5AFF), blurRadius: 12, offset: Offset(0, 5))] : null,
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
               Badge(
                 isLabelVisible: idx == 2 && _unread > 0,
                 label: Text(_unread > 99 ? '99+' : '$_unread'),
@@ -319,9 +319,9 @@ class _ShellScreenState extends State<ShellScreen> {
               ),
               if (on) ...[
                 const SizedBox(width: 5),
-                Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                Text(label, maxLines: 1, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
               ],
-            ]),
+            ])),
           ),
         ),
       ),

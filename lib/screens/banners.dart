@@ -75,6 +75,7 @@ class BannerCarousel extends StatefulWidget {
 
 class _BannerCarouselState extends State<BannerCarousel> {
   List<Map<String, dynamic>> _items = [];
+  bool _loaded = false;
   final _pc = PageController();
   int _i = 0;
   Timer? _t;
@@ -105,12 +106,34 @@ class _BannerCarouselState extends State<BannerCarousel> {
         final e = b['ends_at'] == null ? null : DateTime.tryParse('${b['ends_at']}')?.toLocal();
         return (s == null || !now.isBefore(s)) && (e == null || !now.isAfter(e));
       }).toList();
-      if (mounted) setState(() => _items = list);
-    } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _items = list;
+          _loaded = true;
+        });
+        // تحميل مسبق لكل الصور كي لا تظهر صفحة فارغة أثناء التبديل
+        for (final b in list) {
+          final u = b['image_url'] as String?;
+          if (u != null && u.isNotEmpty) precacheImage(NetworkImage(u), context).catchError((_) {});
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loaded = true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_loaded) {
+      // مساحة محجوزة بنفس الارتفاع أثناء التحميل كي لا يقفز المحتوى
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: AspectRatio(
+          aspectRatio: 9 / 4,
+          child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFEDEEF7), borderRadius: BorderRadius.circular(20))),
+        ),
+      );
+    }
     if (_items.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -119,6 +142,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: Stack(children: [
+            const Positioned.fill(child: ColoredBox(color: Color(0xFFEDEEF7))),
             PageView.builder(
               controller: _pc,
               itemCount: _items.length,
@@ -128,6 +152,10 @@ class _BannerCarouselState extends State<BannerCarousel> {
                 child: Image.network(_items[k]['image_url'] as String,
                     fit: BoxFit.cover,
                     width: double.infinity,
+                    gaplessPlayback: true,
+                    frameBuilder: (c, child, frame, sync) => sync
+                        ? child
+                        : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 250), child: child),
                     errorBuilder: (_, __, ___) => Container(color: const Color(0xFFE5E7EF))),
               ),
             ),
