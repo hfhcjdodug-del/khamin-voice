@@ -99,7 +99,7 @@ class _InviteRewardScreenState extends State<InviteRewardScreen> {
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(backgroundColor: C.pink),
-                    onPressed: () => Share.share('انضم إلي في «نستأنس» 🎮 وأدخل كود الدعوة ${s['code']} لنحصل كلانا على 100 جوهرة هدية!'),
+                    onPressed: () => Share.share('انضم إلي في «Hi Arabs» 🎮 وأدخل كود الدعوة ${s['code']} لنحصل كلانا على 100 جوهرة هدية!'),
                     icon: const Icon(Icons.share_rounded),
                     label: const Text('شارك كودك', style: TextStyle(fontWeight: FontWeight.w900)),
                   ),

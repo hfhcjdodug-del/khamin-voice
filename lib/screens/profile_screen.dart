@@ -997,7 +997,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (((p['gender'] ?? '') as String).isNotEmpty) ('الجنس', p['gender'] as String),
       if (((p['language'] ?? '') as String).isNotEmpty) ('اللغة', p['language'] as String),
       if (((p['marital'] ?? '') as String).isNotEmpty) ('الحالة', p['marital'] as String),
-      if (_created != null) ('العمر في نستأنس', _since(_created!)),
+      if (_created != null) ('العمر في Hi Arabs', _since(_created!)),
       if (((p['bio'] ?? '') as String).isNotEmpty) ('السيرة الذاتية', p['bio'] as String),
       if (((p['interests'] ?? '') as String).isNotEmpty) ('الاهتمامات', p['interests'] as String),
     ];
@@ -1133,7 +1133,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const Icon(Icons.card_giftcard_rounded, color: C.pink, size: 22),
           const SizedBox(width: 8),
           const Expanded(
-            child: Text('ادعُ أصدقاءك إلى نستأنس', style: TextStyle(fontWeight: FontWeight.w800, color: _ink, fontSize: 13)),
+            child: Text('ادعُ أصدقاءك إلى Hi Arabs', style: TextStyle(fontWeight: FontWeight.w800, color: _ink, fontSize: 13)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -1275,7 +1275,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           builder: (_) => FollowsScreen(userId: widget.userId, followers: followers)));
 
   Future<void> _share(Map<String, dynamic> p) => Share.share(
-      'تعال تابعني على «نستأنس» 🎮\n${p['name']} — @${p['username']} (ID ${p['num']})');
+      'تعال تابعني على «Hi Arabs» 🎮\n${p['name']} — @${p['username']} (ID ${p['num']})');
 
   void _menu() {
     final p = _p!;

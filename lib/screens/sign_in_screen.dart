@@ -70,21 +70,18 @@ class _SignInScreenState extends State<SignInScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Column(children: [
             const Spacer(flex: 2),
+            ClipRRect(borderRadius: BorderRadius.circular(34), child: Image.asset('assets/hi/icon.webp', width: 132, height: 132)),
+            const SizedBox(height: 14),
             ShaderMask(
               shaderCallback: (r) => const LinearGradient(
-                colors: [Color(0xFFFF3B7F), Color(0xFFFF8FB1)],
+                colors: [Color(0xFF7A2BE0), Color(0xFFB66BFF)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ).createShader(r),
-              child: Text('نستأنس',
-                  style: TextStyle(
-                    fontSize: 64,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  )),
+              child: const Text('Hi Arabs', style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900, color: Colors.white)),
             ),
             const SizedBox(height: 10),
-            const Text('خمّن الشخصية وتحدَّ أصدقاءك',
+            const Text('تحدّث، العب، وتعرّف على أصدقاء جدد',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     color: Color(0xFF4B5563),

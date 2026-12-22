@@ -2411,7 +2411,7 @@ class _StoreAdminTabState extends State<_StoreAdminTab> {
         return ListTile(
           tileColor: C.glass,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          title: Text('${it['kind'] == 'frame' ? 'إطار' : 'دخولية'} · ${it['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          title: Text('${it['kind'] == 'frame' ? 'إطار رقم ${it['num'] ?? '-'}' : 'دخولية'} · ${it['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text('${it['code']} · ${it['active'] == true ? 'معروض' : 'مخفي'}'),
           trailing: Text('${it['price']}', style: const TextStyle(fontWeight: FontWeight.w900)),
           onTap: () => _edit(it),

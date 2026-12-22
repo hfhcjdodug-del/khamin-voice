@@ -59,4 +59,5 @@ flutter:
     - assets/icons/
     - assets/rooms/
     - assets/room_ui/
+    - assets/hi/
     - assets/login_bg.mp4

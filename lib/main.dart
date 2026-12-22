@@ -137,7 +137,7 @@ class KhaminApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = ThemeData.light(useMaterial3: true);
     return MaterialApp(
-      title: 'نستأنس',
+      title: 'Hi Arabs',
       navigatorKey: navKey,
       navigatorObservers: [RouteCrumb()],
       scaffoldMessengerKey: messengerKey,

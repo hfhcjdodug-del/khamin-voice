@@ -395,7 +395,7 @@ extension _RoomUi on _RoomScreenState {
 
   void _shareRoom() {
     final title = (_look['title'] ?? widget.title) as String;
-    Clipboard.setData(ClipboardData(text: 'تعال إلى غرفة «$title» في تطبيق نستأنس'));
+    Clipboard.setData(ClipboardData(text: 'تعال إلى غرفة «$title» في تطبيق Hi Arabs'));
     toast(context, 'تم نسخ دعوة الغرفة');
   }
 
@@ -463,7 +463,7 @@ extension _RoomUi on _RoomScreenState {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: const Color(0xFF080A28).withValues(alpha: 0.7), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: 0.14))),
                 child: Text(
-                  bio.isNotEmpty ? bio : 'أهلاً بك في نستأنس. تحدّث بلطف واحترم الجميع، والمحتوى المسيء يؤدي إلى الحظر.',
+                  bio.isNotEmpty ? bio : 'أهلاً بك في Hi Arabs. تحدّث بلطف واحترم الجميع، والمحتوى المسيء يؤدي إلى الحظر.',
                   style: const TextStyle(color: Color(0xFFFFE3A3), fontSize: 14, height: 1.7, fontWeight: FontWeight.w500),
                 ),
               ),

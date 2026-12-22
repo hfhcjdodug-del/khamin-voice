@@ -13,7 +13,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
 
     <application
-        android:label="نستأنس"
+        android:label="Hi Arabs"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:name="${applicationName}"

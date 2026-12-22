@@ -134,7 +134,16 @@ class _StoreScreenState extends State<StoreScreen> {
         boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 8, offset: Offset(0, 3))],
       ),
       child: Column(children: [
-        Align(alignment: AlignmentDirectional.centerEnd, child: _tierChip('${it['tier']}')),
+        Row(children: [
+          if (isFrame && it['num'] != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(color: const Color(0xFFF1F1F5), borderRadius: BorderRadius.circular(8)),
+              child: Text('#${it['num']}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF6B7280))),
+            ),
+          const Spacer(),
+          _tierChip('${it['tier']}'),
+        ]),
         Expanded(child: preview),
         const SizedBox(height: 4),
         Text('${it['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
@@ -276,7 +285,7 @@ class _LookScreenState extends State<LookScreen> {
   Future<void> _load() async {
     try {
       _me = await vipInfo(myId);
-      final o = await supa.from('user_items').select('code, store_items(code, kind, tier, name)').eq('user_id', myId).or('expires_at.is.null,expires_at.gt.${DateTime.now().toUtc().toIso8601String()}');
+      final o = await supa.from('user_items').select('code, store_items(code, kind, tier, name, num)').eq('user_id', myId).or('expires_at.is.null,expires_at.gt.${DateTime.now().toUtc().toIso8601String()}');
       _owned = List<Map<String, dynamic>>.from(o)
           .map((e) => Map<String, dynamic>.from(e['store_items'] as Map))
           .toList();
@@ -433,7 +442,7 @@ class _LookScreenState extends State<LookScreen> {
               _opt(
                   on: cur == f['code'],
                   tap: () => setState(() => _frameSel = '${f['code']}'),
-                  label: '${f['name']}',
+                  label: f['num'] != null ? '#${f['num']} ${f['name']}' : '${f['name']}',
                   child: SizedBox(width: 90, height: 90, child: Center(child: sample('${f['code']}')))),
             for (final f in _players)
               _opt(

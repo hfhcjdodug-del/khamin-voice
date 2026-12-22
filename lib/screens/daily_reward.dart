@@ -6,6 +6,7 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/coin_icon.dart';
 import 'banners.dart';
+import 'vip_tools.dart' show FramedAvatar, vipInfo;
 
 bool _shownThisLaunch = false;
 
@@ -49,9 +50,36 @@ class _DailyDialog extends StatefulWidget {
   State<_DailyDialog> createState() => _DailyDialogState();
 }
 
-class _DailyDialogState extends State<_DailyDialog> {
+// مواضع المربعات الستة داخل صورة اللوحة (1212×1297): يسار، أعلى، يمين، أسفل
+const _kBoardW = 1212.0, _kBoardH = 1297.0;
+const List<List<double>> _kTiles = [
+  [105, 505, 440, 805],
+  [450, 505, 775, 805],
+  [785, 505, 1110, 805],
+  [105, 835, 445, 1215],
+  [455, 835, 780, 1215],
+  [800, 835, 1110, 1215],
+];
+
+class _DailyDialogState extends State<_DailyDialog> with SingleTickerProviderStateMixin {
   late Map<String, dynamic> st = widget.st;
   bool _busy = false;
+  Map<String, dynamic> _me = {};
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true);
+
+  @override
+  void initState() {
+    super.initState();
+    vipInfo(myId).then((m) {
+      if (mounted) setState(() => _me = m);
+    }).catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   List<Map<String, dynamic>> get _days => ((st['days'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
   int get _next => (st['next_day'] as num?)?.toInt() ?? 1;
@@ -73,12 +101,14 @@ class _DailyDialogState extends State<_DailyDialog> {
     try {
       final r = Map<String, dynamic>.from(await supa.rpc('claim_coin_daily') as Map);
       final coins = (r['coins'] as num?)?.toInt() ?? 0;
-      final item = r['item_name'] as String?;
-      final parts = <String>[if (coins > 0) '$coins عملة', if (item != null) '$item لمدة ${r['item_days']} أيام'];
-      if (mounted) {
-        Navigator.pop(context);
-        toast(context, 'حصلت على ${parts.join(' + ')} 🎁');
-      }
+      final code = r['item_code'] as String?;
+      final days = (r['item_days'] as num?)?.toInt() ?? 0;
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      final ctx = nav.context;
+      nav.pop();
+      if (coins > 0 && ctx.mounted) await _showGotCoins(ctx, coins);
+      if (code != null && ctx.mounted) await _showGotFrame(ctx, code, days, _me);
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
@@ -89,96 +119,104 @@ class _DailyDialogState extends State<_DailyDialog> {
     }
   }
 
-  Widget _tile(Map<String, dynamic> d, {bool wide = false}) {
-    final day = (d['day'] as num).toInt();
+  Widget _overlay(int idx, double scale) {
+    final day = idx + 1;
+    final t = _kTiles[idx];
     final done = _claimed ? day <= _next : day < _next;
     final today = !_claimed && day == _next;
-    final item = d['item_name'] as String?;
-    final coins = (d['coins'] as num?)?.toInt() ?? 0;
-    return Container(
-      height: wide ? 84 : 92,
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: today
-            ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFFFB11F)])
-            : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.08)]),
-        border: Border.all(color: today ? Colors.white : const Color(0x33FFFFFF), width: today ? 2 : 1),
+    if (!done && !today) return const SizedBox();
+    return Positioned(
+      left: t[0] * scale,
+      top: t[1] * scale,
+      width: (t[2] - t[0]) * scale,
+      height: (t[3] - t[1]) * scale,
+      child: IgnorePointer(
+        child: today
+            ? AnimatedBuilder(
+                animation: _pulse,
+                builder: (_, __) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18 * scale * 2),
+                    border: Border.all(color: Color.lerp(const Color(0xFFFFE27A), Colors.white, _pulse.value)!, width: 3.5),
+                    boxShadow: [BoxShadow(color: const Color(0xFFFFD36B).withValues(alpha: 0.35 + 0.35 * _pulse.value), blurRadius: 18, spreadRadius: 1)],
+                  ),
+                ),
+              )
+            : DecoratedBox(
+                decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(18 * scale * 2)),
+                child: const Center(child: Icon(Icons.check_circle_rounded, color: Color(0xFF34D399), size: 44)),
+              ),
       ),
-      child: Stack(children: [
-        Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('اليوم $day', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: today ? const Color(0xFF5A3300) : const Color(0xFFD9D3FF))),
-          const SizedBox(height: 4),
-          if (coins > 0) ...[
-            const CoinIcon(size: 26),
-            const SizedBox(height: 3),
-            Text('$coins', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: today ? const Color(0xFF5A3300) : Colors.white)),
-          ],
-          if (item != null) ...[
-            Icon(Icons.card_giftcard_rounded, size: 24, color: today ? const Color(0xFF5A3300) : const Color(0xFFFFD36B)),
-            Text(item, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: today ? const Color(0xFF5A3300) : Colors.white)),
-            Text('${d['item_days']} أيام', style: TextStyle(fontSize: 10.5, color: today ? const Color(0xFF5A3300) : const Color(0xFFD9D3FF))),
-          ],
-        ]),
-        if (done) const Positioned(top: 0, left: 0, child: Icon(Icons.check_circle_rounded, color: Color(0xFF34D399), size: 20)),
-      ]),
+    );
+  }
+
+  Widget _frameInTile(double scale) {
+    final d = _days.where((e) => e['day'] == 4).toList();
+    final code = d.isNotEmpty ? d.first['item_code'] as String? : null;
+    if (code == null) return const SizedBox();
+    final size = 0.055 * _kBoardW * scale;
+    // مركز ثقب الإطار في المربع الرابع
+    final cx = 264 * scale, cy = 960 * scale;
+    return Positioned(
+      left: cx - size / 2,
+      top: cy - size / 2,
+      width: size,
+      height: size,
+      child: IgnorePointer(
+        child: FramedAvatar(size: size, selFrame: code, child: Avatar(name: '${_me['name'] ?? ''}', url: _me['avatar'] as String?, size: size)),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final days = _days;
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5B3FD0), Color(0xFF2B1B7A)]),
-          border: Border.all(color: const Color(0x66FFD36B), width: 1.5),
-          boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 30, offset: Offset(0, 14))],
-        ),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+      child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            GestureDetector(
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: GestureDetector(
               onTap: _skip,
               child: Container(
+                margin: const EdgeInsets.only(bottom: 6),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: const Color(0x55000000), borderRadius: BorderRadius.circular(14)),
                 child: const Text('تخطي', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
               ),
             ),
-            const Spacer(),
-          ]),
-          const Text('هداياك اليومية', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFFFFD36B))),
-          const SizedBox(height: 4),
-          const Text('سجّل دخولك كل يوم لتحصل على مكافأة أكبر', style: TextStyle(color: Color(0xFFD9D3FF), fontSize: 12.5)),
-          const SizedBox(height: 14),
-          if (days.length == 7) ...[
-            for (final r in [days.sublist(0, 3), days.sublist(3, 6)])
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(children: [for (var i = 0; i < r.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: _tile(r[i]))]]),
-              ),
-            _tile(days[6], wide: true),
-          ],
-          const SizedBox(height: 16),
+          ),
+          LayoutBuilder(builder: (_, c) {
+            final w = c.maxWidth;
+            final scale = w / _kBoardW;
+            return SizedBox(
+              width: w,
+              height: _kBoardH * scale,
+              child: Stack(children: [
+                Positioned.fill(child: Image.asset('assets/hi/daily_board.webp', fit: BoxFit.fill)),
+                for (var i = 0; i < 6; i++) _overlay(i, scale),
+                _frameInTile(scale),
+              ]),
+            );
+          }),
+          const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
-            height: 50,
+            height: 52,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(25),
+                borderRadius: BorderRadius.circular(26),
                 gradient: _claimed ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFFFB11F)]),
-                color: _claimed ? const Color(0x26FFFFFF) : null,
+                color: _claimed ? const Color(0x55000000) : null,
+                border: Border.all(color: const Color(0xFFB8862B), width: 1.5),
                 boxShadow: _claimed ? null : const [BoxShadow(color: Color(0x66FFB11F), blurRadius: 16, offset: Offset(0, 8))],
               ),
               child: TextButton(
                 onPressed: _claimed ? () => Navigator.pop(context) : _claim,
                 child: _busy
-                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF5A3300)))
-                    : Text(_claimed ? 'تم الاستلام اليوم، عُد غداً' : 'استلام', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: _claimed ? Colors.white : const Color(0xFF5A3300))),
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF3B0373)))
+                    : Text(_claimed ? 'تم الاستلام اليوم، عُد غداً' : 'استلام', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: _claimed ? Colors.white : const Color(0xFF3B0373))),
               ),
             ),
           ),
@@ -186,6 +224,73 @@ class _DailyDialogState extends State<_DailyDialog> {
       ),
     );
   }
+}
+
+Future<void> _showGotCoins(BuildContext context, int coins) {
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (d) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16),
+      child: LayoutBuilder(builder: (_, c) {
+        final w = c.maxWidth;
+        const iw = 1222.0, ih = 1287.0;
+        final k = w / iw;
+        return SizedBox(
+          width: w,
+          height: ih * k,
+          child: Stack(children: [
+            Positioned.fill(child: Image.asset('assets/hi/got_coins.webp', fit: BoxFit.fill)),
+            Positioned(
+              left: 430 * k,
+              top: 880 * k,
+              width: 530 * k,
+              height: 140 * k,
+              child: Center(child: FittedBox(child: Text('$coins', style: const TextStyle(color: Color(0xFFFFE27A), fontWeight: FontWeight.w900, fontSize: 40)))),
+            ),
+            Positioned(left: 300 * k, top: 1065 * k, width: 615 * k, height: 165 * k, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => Navigator.pop(d))),
+          ]),
+        );
+      }),
+    ),
+  );
+}
+
+Future<void> _showGotFrame(BuildContext context, String code, int days, Map<String, dynamic> me) {
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (d) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16),
+      child: LayoutBuilder(builder: (_, c) {
+        final w = c.maxWidth;
+        const iw = 1225.0, ih = 1284.0;
+        final k = w / iw;
+        final size = 0.108 * iw * k;
+        return SizedBox(
+          width: w,
+          height: ih * k,
+          child: Stack(children: [
+            Positioned.fill(child: Image.asset('assets/hi/got_frame.webp', fit: BoxFit.fill)),
+            Positioned(
+              left: 620 * k - size / 2,
+              top: 725 * k - size / 2,
+              width: size,
+              height: size,
+              child: FramedAvatar(size: size, selFrame: code, child: Avatar(name: '${me['name'] ?? ''}', url: me['avatar'] as String?, size: size)),
+            ),
+            if (days != 3)
+              Positioned(left: 380 * k, top: 962 * k, width: 470 * k, height: 90 * k, child: Center(child: Text('مؤقت لمدة $days أيام', style: const TextStyle(color: Color(0xFFFFE27A), fontWeight: FontWeight.w900, fontSize: 16)))),
+            Positioned(left: 390 * k, top: 1085 * k, width: 445 * k, height: 140 * k, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => Navigator.pop(d))),
+          ]),
+        );
+      }),
+    ),
+  );
 }
 
 /// إعدادات الهدايا اليومية للمدير: عملات كل يوم، وجائزة غرض من المتجر (مؤقت).
@@ -196,8 +301,8 @@ class DailyAdminTab extends StatefulWidget {
 }
 
 class _DailyAdminTabState extends State<DailyAdminTab> {
-  final _coins = List.generate(7, (_) => TextEditingController(text: '0'));
-  final _days = List.generate(7, (_) => TextEditingController(text: '3'));
+  final _coins = List.generate(6, (_) => TextEditingController(text: '0'));
+  final _days = List.generate(6, (_) => TextEditingController(text: '3'));
   final List<String?> _item = List.filled(7, null);
   List<Map<String, dynamic>> _store = [];
   bool _busy = true;
@@ -211,7 +316,7 @@ class _DailyAdminTabState extends State<DailyAdminTab> {
   Future<void> _load() async {
     try {
       final c = await supa.from('coin_daily_cfg').select().order('day');
-      final s = await supa.from('store_items').select('code,name,kind,price').eq('active', true).order('kind').order('price');
+      final s = await supa.from('store_items').select('code,name,kind,price,num').eq('active', true).order('kind').order('price');
       if (!mounted) return;
       setState(() {
         _store = List<Map<String, dynamic>>.from(s);
@@ -234,7 +339,7 @@ class _DailyAdminTabState extends State<DailyAdminTab> {
   Future<void> _save() async {
     setState(() => _busy = true);
     try {
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 6; i++) {
         await supa.from('coin_daily_cfg').update({
           'coins': int.tryParse(_coins[i].text.trim()) ?? 0,
           'item_code': _item[i],
@@ -253,8 +358,8 @@ class _DailyAdminTabState extends State<DailyAdminTab> {
     if (_busy && _store.isEmpty) return const Center(child: CircularProgressIndicator());
     const kinds = {'frame': 'إطار', 'bubble': 'فقاعة', 'entry': 'دخول'};
     return ListView(padding: const EdgeInsets.all(14), children: [
-      const Text('الهدايا اليومية: عملات كل يوم، ويمكن إضافة غرض من المتجر لمدة محددة (مثل إطار 3 أيام). إن كان المستخدم يملكه دائماً يأخذ 500 عملة بدلاً منه.', style: TextStyle(fontSize: 12.5)),
-      for (var i = 0; i < 7; i++)
+      const Text('الهدايا اليومية (6 أيام). تنبيه: المبالغ مطبوعة في صورة اللوحة (100، 200، 300، 400، 500) فاجعل المبالغ هنا مطابقة لها. اليوم 4 هو الإطار: اختر الإطار برقمه. عملات كل يوم، ويمكن إضافة غرض من المتجر لمدة محددة (مثل إطار 3 أيام). إن كان المستخدم يملكه دائماً يأخذ 500 عملة بدلاً منه.', style: TextStyle(fontSize: 12.5)),
+      for (var i = 0; i < 6; i++)
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -270,7 +375,7 @@ class _DailyAdminTabState extends State<DailyAdminTab> {
                   decoration: const InputDecoration(labelText: 'غرض من المتجر', floatingLabelBehavior: FloatingLabelBehavior.always),
                   items: [
                     const DropdownMenuItem<String?>(value: null, child: Text('بدون غرض')),
-                    for (final it in _store) DropdownMenuItem<String?>(value: it['code'] as String, child: Text('${kinds[it['kind']] ?? it['kind']}: ${it['name']}', overflow: TextOverflow.ellipsis)),
+                    for (final it in _store) DropdownMenuItem<String?>(value: it['code'] as String, child: Text('${kinds[it['kind']] ?? it['kind']}${it['num'] != null ? ' رقم ${it['num']}' : ''}: ${it['name']}', overflow: TextOverflow.ellipsis)),
                   ],
                   onChanged: (v) => setState(() => _item[i] = v),
                 ),
