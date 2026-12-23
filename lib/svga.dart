@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:io' show ZLibCodec;
+import 'dart:convert' show ByteConversionSinkBase;
+import 'dart:io' show ZLibDecoder;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -14,7 +15,7 @@ class _R {
   final Uint8List b;
   int i = 0;
   _R(this.b);
-  bool get more => i < b.length;
+  bool get more => i >= 0 && i < b.length;
   int varint() {
     var r = 0, s = 0;
     while (true) {
@@ -33,7 +34,8 @@ class _R {
 
   Uint8List bytes() {
     final l = varint();
-    final v = Uint8List.sublistView(b, i, i + l);
+    final e = (i + l) > b.length ? b.length : i + l;
+    final v = Uint8List.sublistView(b, i, e);
     i += l;
     return v;
   }
@@ -49,6 +51,15 @@ class _R {
       i += 4;
     }
   }
+}
+
+class _ChunkSink extends ByteConversionSinkBase {
+  final BytesBuilder b;
+  _ChunkSink(this.b);
+  @override
+  void add(List<int> chunk) => b.add(chunk);
+  @override
+  void close() {}
 }
 
 class _Frame {
@@ -136,11 +147,22 @@ class SvgaMovie {
     return f;
   }
 
+  /// الملفات المضمّنة مخزّنة خام (بروتوبف)؛ الملفات البعيدة مضغوطة بـ zlib (تبدأ بـ 0x78).
+  static Uint8List _inflate(Uint8List data) {
+    if (data.isEmpty || data[0] != 0x78) return data;
+    final out = BytesBuilder(copy: false);
+    final sink = _ChunkSink(out);
+    final c = ZLibDecoder().startChunkedConversion(sink);
+    c.add(data);
+    c.close();
+    return out.takeBytes();
+  }
+
   static Future<SvgaMovie> decode(Uint8List data) async {
     if (data.length > 1 && data[0] == 0x50 && data[1] == 0x4b) {
       throw 'SVGA 1.x غير مدعوم';
     }
-    final raw = Uint8List.fromList(ZLibCodec().decode(data));
+    final raw = _inflate(data);
     final r = _R(raw);
     final mv = SvgaMovie();
     final imgBytes = <String, Uint8List>{};
@@ -209,7 +231,8 @@ class SvgaMovie {
         mv.images[e.key] = (await codec.getNextFrame()).image;
       } catch (_) {}
     }
-    if (mv.w <= 0 || mv.h <= 0) throw 'ملف SVGA غير صالح';
+    if (mv.w <= 0 || mv.h <= 0) throw 'ملف SVGA غير صالح (${raw.length} بايت، بدايته ${raw.isEmpty ? 0 : raw[0]})';
+    if (mv.sprites.isEmpty) throw 'ملف SVGA بلا طبقات (${raw.length} بايت)';
     return mv;
   }
 
