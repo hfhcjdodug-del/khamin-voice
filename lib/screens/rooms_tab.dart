@@ -108,6 +108,17 @@ Future<void> openRoom(BuildContext context, Map<String, dynamic> r) async {
 
 /// نافذة إنشاء غرفة جديدة ثم الدخول إليها (تُستعمل من زر المايك الأوسط أيضاً).
 Future<void> createRoomFlow(BuildContext context) async {
+  // مالك العائلة أو مشرفها: غرفته هي غرفة العائلة المتقدمة (فيها زر + والمايك والحشد)
+  try {
+    final fr = await supa.rpc('open_family_room');
+    final fm = Map<String, dynamic>.from(fr as Map);
+    if (!context.mounted) return;
+    await openRoom(context, fm);
+    return;
+  } catch (_) {
+    // لا عائلة أو لست مالكاً/مشرفاً: نكمل بالغرفة العادية
+  }
+  if (!context.mounted) return;
   // غرفتي المحفوظة: آخر غرفة أنشأتها (الاسم والموضوع والخلفية) تُفتح مباشرة بلا سؤال.
   Map<String, dynamic>? saved;
   try {
