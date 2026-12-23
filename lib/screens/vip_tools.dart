@@ -325,6 +325,50 @@ const _kEntry = {
   6: (4.1774, 0.1648, 0.5806, 0.1187, 0.4131, 0.666, 0.4315, 0.7258),
 };
 
+/// معاينة الدخولية الحركية: دائرة تحميل ثم الحركة، وعند الفشل يظهر سبب الخطأ (لا فراغ صامت).
+class _FxPreview extends StatefulWidget {
+  final String src;
+  const _FxPreview({required this.src});
+  @override
+  State<_FxPreview> createState() => _FxPreviewState();
+}
+
+class _FxPreviewState extends State<_FxPreview> {
+  String? _err;
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // إن لم تظهر الحركة خلال 6 ثوانٍ نعرض رسالة بدل الفراغ
+    Future<void>.delayed(const Duration(seconds: 6), () {
+      if (mounted && !_shown && _err == null) setState(() => _err = 'تأخر التحميل');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_err != null) {
+      return Center(child: Text('تعذر عرض الحركة\n$_err', textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFFB91C1C))));
+    }
+    return Stack(children: [
+      if (!_shown) const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2))),
+      Positioned.fill(
+        child: SvgaView(
+          src: widget.src,
+          loop: true,
+          onFail: (e) {
+            if (mounted) setState(() => _err = '$e');
+          },
+          onReady: () {
+            if (mounted) setState(() => _shown = true);
+          },
+        ),
+      ),
+    ]);
+  }
+}
+
 /// الشريط نفسه كعنصر ثابت (يُستخدم في الدخولية وفي معاينة شاشة VIP).
 class EntryBanner extends StatelessWidget {
   final int level;
@@ -343,7 +387,7 @@ class EntryBanner extends StatelessWidget {
         width: width,
         height: width / 2.3,
         child: Stack(alignment: Alignment.center, children: [
-          Positioned.fill(child: SvgaView(src: kStoreEntrySvga[storeCode]!, loop: true, onFail: (_) {})),
+          Positioned.fill(child: _FxPreview(src: kStoreEntrySvga[storeCode]!)),
           Align(
             alignment: Alignment.bottomCenter,
             child: Container(

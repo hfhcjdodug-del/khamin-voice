@@ -284,7 +284,8 @@ class SvgaView extends StatefulWidget {
   final bool loop;
   final VoidCallback? onDone;
   final void Function(Object error)? onFail;
-  const SvgaView({super.key, required this.src, this.loop = false, this.onDone, this.onFail});
+  final VoidCallback? onReady;
+  const SvgaView({super.key, required this.src, this.loop = false, this.onDone, this.onFail, this.onReady});
 
   @override
   State<SvgaView> createState() => _SvgaViewState();
@@ -306,6 +307,7 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
       if (!mounted) return;
       _c.duration = mv.duration;
       setState(() => _mv = mv);
+      widget.onReady?.call();
       if (widget.loop) {
         _c.repeat();
       } else {
