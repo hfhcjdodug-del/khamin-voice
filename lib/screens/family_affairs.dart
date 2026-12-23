@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../main.dart';
 import '../media.dart';
@@ -684,15 +685,72 @@ class _AgentsScreenState extends State<AgentsScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
+  Widget _agentCard(Map<String, dynamic> a) {
+    final contact = (a['contact'] as String?)?.trim() ?? '';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line)),
+      child: Column(children: [
+        Row(children: [
+          Avatar(name: '${a['name']}', url: a['avatar_url'] as String?, size: 48),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${a['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+              Text('ID ${a['num']} · وكيل معتمد', style: const TextStyle(color: C.inkSoft, fontSize: 12)),
+            ]),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peerId: a['user_id'] as String, peerName: '${a['name']}', peerAvatar: a['avatar_url'] as String?))),
+            child: const Text('مراسلة'),
+          ),
+        ]),
+        if (contact.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: const Color(0xFFF2FBF8), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              const Icon(Icons.chat_rounded, size: 16, color: Color(0xFF12A57F)),
+              const SizedBox(width: 6),
+              Expanded(child: Text(contact, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
+              GestureDetector(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: contact));
+                  toast(context, 'تم النسخ');
+                },
+                child: const Icon(Icons.copy_rounded, size: 18, color: C.inkSoft),
+              ),
+            ]),
+          ),
+        ],
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    String? lastCountry;
+    final items = <Widget>[];
+    for (final a in _agents) {
+      final c = ((a['country'] as String?) ?? '').trim();
+      if (c != lastCountry) {
+        lastCountry = c;
+        items.add(Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 8),
+          child: Text(c.isEmpty ? 'وكلاء' : 'وكلاء $c', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF12A57F))),
+        ));
+      }
+      items.add(_agentCard(a));
+    }
     return Scaffold(
       backgroundColor: const Color(0xFFF2FBF8),
       appBar: AppBar(title: const Text('وكيل الماسة', style: TextStyle(fontWeight: FontWeight.w900))),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: C.pink))
           : ListView(padding: const EdgeInsets.all(16), children: [
-              const Text('اشحن ماساتك عبر وكيل معتمد: تواصل معه وسيشحن حسابك مباشرة.', style: TextStyle(color: C.inkMid, height: 1.6)),
+              const Text('اشحن ماساتك عبر وكيل معتمد في بلدك: تواصل معه وادفع له بالطريقة المتفق عليها، وسيشحن حسابك مباشرة.', style: TextStyle(color: C.inkMid, height: 1.6)),
               const SizedBox(height: 12),
               if (_isAgent)
                 Padding(
@@ -705,26 +763,7 @@ class _AgentsScreenState extends State<AgentsScreen> {
                   ),
                 ),
               if (_agents.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('لا يوجد وكلاء حالياً', style: TextStyle(color: C.inkSoft)))),
-              for (final a in _agents)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line)),
-                  child: Row(children: [
-                    Avatar(name: '${a['name']}', url: a['avatar_url'] as String?, size: 48),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${a['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                        Text('ID ${a['num']} · وكيل معتمد', style: const TextStyle(color: C.inkSoft, fontSize: 12)),
-                      ]),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(peerId: a['user_id'] as String, peerName: '${a['name']}', peerAvatar: a['avatar_url'] as String?))),
-                      child: const Text('مراسلة'),
-                    ),
-                  ]),
-                ),
+              ...items,
             ]),
     );
   }
@@ -740,6 +779,25 @@ class _AgentPanelScreenState extends State<AgentPanelScreen> {
   final _id = TextEditingController();
   final _amount = TextEditingController();
   bool _busy = false;
+  int _balance = 0, _total = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _info();
+  }
+
+  Future<void> _info() async {
+    try {
+      final m = Map<String, dynamic>.from(await supa.rpc('agent_my_info') as Map);
+      if (mounted) {
+        setState(() {
+          _balance = (m['balance'] as num?)?.toInt() ?? 0;
+          _total = (m['charged_total'] as num?)?.toInt() ?? 0;
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -752,11 +810,12 @@ class _AgentPanelScreenState extends State<AgentPanelScreen> {
     final n = int.tryParse(_id.text.trim());
     final a = int.tryParse(_amount.text.trim());
     if (n == null || a == null || a < 1) return toast(context, 'أدخل ID وعدد ماسات صحيحين');
+    if (a > _balance) return toast(context, 'رصيدك غير كافٍ، رصيدك الحالي $_balance');
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('تأكيد الشحن'),
-        content: Text('شحن $a ماسة إلى الحساب ID $n؟'),
+        content: Text('شحن $a ماسة إلى الحساب ID $n؟ يُخصم من رصيدك.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('شحن')),
@@ -771,9 +830,12 @@ class _AgentPanelScreenState extends State<AgentPanelScreen> {
         toast(context, 'تم شحن $a ماسة إلى $name ✅');
         _amount.clear();
       }
+      await _info();
     } catch (e) {
       final s = e.toString();
-      if (mounted) toast(context, s.contains('user not found') ? 'لا يوجد حساب بهذا الـ ID' : s.contains('not agent') ? 'لست وكيلاً' : friendlyError(e));
+      if (mounted) {
+        toast(context, s.contains('user not found') ? 'لا يوجد حساب بهذا الـ ID' : s.contains('agent balance low') ? 'رصيدك غير كافٍ' : s.contains('not agent') ? 'لست وكيلاً' : friendlyError(e));
+      }
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -783,6 +845,23 @@ class _AgentPanelScreenState extends State<AgentPanelScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('لوحة الوكيل', style: TextStyle(fontWeight: FontWeight.w900))),
       body: ListView(padding: const EdgeInsets.all(18), children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF12A57F), Color(0xFF0E7C61)]), borderRadius: BorderRadius.circular(18)),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('رصيدك للشحن', style: TextStyle(color: Colors.white70, fontSize: 12.5)),
+                Text('$_balance ماسة', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)),
+              ]),
+            ),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              const Text('إجمالي ما شحنته', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+              Text('$_total', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 16),
         TextField(controller: _id, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ID المستخدم', floatingLabelBehavior: FloatingLabelBehavior.always)),
         const SizedBox(height: 12),
         TextField(controller: _amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'عدد الماسات', floatingLabelBehavior: FloatingLabelBehavior.always)),
@@ -793,7 +872,7 @@ class _AgentPanelScreenState extends State<AgentPanelScreen> {
           child: const Text('شحن الماسات', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         ),
         const SizedBox(height: 10),
-        const Text('كل عملية شحن تُسجَّل باسمك لدى الإدارة.', textAlign: TextAlign.center, style: TextStyle(color: C.inkSoft, fontSize: 12)),
+        const Text('كل شحن يُخصم من رصيدك ويُسجَّل باسمك لدى الإدارة. لزيادة رصيدك تواصل مع الإدارة.', textAlign: TextAlign.center, style: TextStyle(color: C.inkSoft, fontSize: 12)),
       ]),
     );
   }
@@ -807,6 +886,8 @@ class AgentsAdminTab extends StatefulWidget {
 
 class _AgentsAdminTabState extends State<AgentsAdminTab> {
   final _id = TextEditingController();
+  final _country = TextEditingController();
+  final _contact = TextEditingController();
   List<Map<String, dynamic>> _rows = [];
 
   @override
@@ -818,51 +899,98 @@ class _AgentsAdminTabState extends State<AgentsAdminTab> {
   @override
   void dispose() {
     _id.dispose();
+    _country.dispose();
+    _contact.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
     try {
-      final r = await supa.rpc('agent_list') as List;
+      final r = await supa.rpc('admin_agent_list') as List;
       if (mounted) setState(() => _rows = [for (final e in r) Map<String, dynamic>.from(e as Map)]);
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
   }
 
-  Future<void> _set(int num, bool on) async {
+  Future<void> _set(int num, bool on, {String? country, String? contact}) async {
     try {
-      final n = await supa.rpc('admin_set_agent', params: {'p_num': num, 'p_active': on});
+      final n = await supa.rpc('admin_set_agent', params: {'p_num': num, 'p_active': on, 'p_country': country, 'p_contact': contact});
       if (mounted) toast(context, on ? 'أصبح $n وكيلاً' : 'أُلغيت وكالة $n');
       _id.clear();
+      _country.clear();
+      _contact.clear();
       _load();
     } catch (e) {
       if (mounted) toast(context, e.toString().contains('user not found') ? 'لا يوجد حساب بهذا الـ ID' : friendlyError(e));
     }
   }
 
+  Future<void> _credit(Map<String, dynamic> a) async {
+    final c = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('رصيد ${a['name']}'),
+        content: TextField(controller: c, keyboardType: const TextInputType.numberWithOptions(signed: true), decoration: const InputDecoration(labelText: 'مبلغ الماسات (سالب للسحب)')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تنفيذ')),
+        ],
+      ),
+    );
+    final v = int.tryParse(c.text.trim());
+    if (ok != true || v == null || v == 0) return;
+    try {
+      final b = await supa.rpc('admin_agent_credit', params: {'p_num': a['num'], 'p_amount': v});
+      if (mounted) toast(context, 'رصيد الوكيل الآن $b');
+      _load();
+    } catch (e) {
+      if (mounted) toast(context, e.toString().contains('negative') ? 'الرصيد لا يكفي للسحب' : friendlyError(e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(padding: const EdgeInsets.all(14), children: [
-      const Text('الوكيل يرى «لوحة الوكيل» (شحن الماسات فقط) ولا يملك أي صلاحية مدير. كل عملية شحن تُسجَّل.', style: TextStyle(fontSize: 12.5, color: Colors.black54, height: 1.5)),
+      const Text('الوكيل يشحن للمستخدمين من رصيده فقط ولا يملك أي صلاحية مدير. أنت تضيف الرصيد للوكيل (بعد أن يدفع لك)، وكل عملية مسجلة.', style: TextStyle(fontSize: 12.5, color: Colors.black54, height: 1.5)),
       const SizedBox(height: 10),
       Row(children: [
         Expanded(child: TextField(controller: _id, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ID الحساب'))),
         const SizedBox(width: 8),
-        FilledButton(
-          onPressed: () {
-            final n = int.tryParse(_id.text.trim());
-            if (n != null) _set(n, true);
-          },
-          child: const Text('تعيين وكيل'),
-        ),
+        Expanded(child: TextField(controller: _country, decoration: const InputDecoration(labelText: 'الدولة'))),
       ]),
+      TextField(controller: _contact, decoration: const InputDecoration(labelText: 'وسيلة التواصل (واتساب/تليجرام)')),
+      const SizedBox(height: 8),
+      FilledButton(
+        onPressed: () {
+          final n = int.tryParse(_id.text.trim());
+          if (n != null) _set(n, true, country: _country.text, contact: _contact.text);
+        },
+        child: const Text('تعيين / تحديث وكيل'),
+      ),
       const SizedBox(height: 14),
       for (final a in _rows)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Avatar(name: '${a['name']}', url: a['avatar_url'] as String?, size: 40),
-          title: Text('${a['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('ID ${a['num']}'),
-          trailing: TextButton(onPressed: () => _set((a['num'] as num).toInt(), false), child: const Text('إلغاء الوكالة', style: TextStyle(color: Colors.red))),
+        Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text('${a['name']}  ·  ID ${a['num']}', style: const TextStyle(fontWeight: FontWeight.w900))),
+                Text(a['active'] == true ? 'فعّال' : 'ملغى', style: TextStyle(color: a['active'] == true ? const Color(0xFF12A57F) : Colors.red, fontWeight: FontWeight.w800, fontSize: 12)),
+              ]),
+              Text('${a['country'] ?? 'بلا دولة'} · ${a['contact'] ?? 'بلا تواصل'}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              Text('الرصيد: ${a['balance']}   ·   شحن إجمالاً: ${a['total_charged']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+              Row(children: [
+                TextButton(onPressed: () => _credit(a), child: const Text('إضافة/سحب رصيد')),
+                TextButton(
+                  onPressed: () => _set((a['num'] as num).toInt(), a['active'] != true),
+                  child: Text(a['active'] == true ? 'إلغاء الوكالة' : 'تفعيل', style: TextStyle(color: a['active'] == true ? Colors.red : const Color(0xFF12A57F))),
+                ),
+              ]),
+            ]),
+          ),
         ),
     ]);
   }
