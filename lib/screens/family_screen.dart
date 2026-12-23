@@ -4,7 +4,9 @@ import '../honor.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/family_badges.dart';
+import '../shop_screen.dart' show ShopScreen, fetchWallet;
 import 'chat_screen.dart';
+import 'family_affairs.dart' show AgentsScreen;
 import 'family_room_sheet.dart';
 import 'family_rules_screen.dart';
 import 'profile_screen.dart';
@@ -152,52 +154,129 @@ class _BrowseFamiliesState extends State<_BrowseFamilies> {
   }
 
   Future<void> _create() async {
+    // 1) القواعد
+    final agree = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: const Color(0xFF1F1A33),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              GestureDetector(onTap: () => Navigator.pop(ctx, false), child: const Icon(Icons.close_rounded, color: Colors.white70)),
+              const Expanded(child: Text('القواعد', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
+              const SizedBox(width: 24),
+            ]),
+            const SizedBox(height: 14),
+            Text('1. يلزم $_cost ماسة لإنشاء العائلة، وتُخصم عند الإنشاء.', style: const TextStyle(color: Color(0xFFE6E3F5), height: 1.8, fontSize: 13.5, fontWeight: FontWeight.w600)),
+            const Text('2. غرفتك الحالية تتحول إلى غرفة متقدمة فيها مجمّع أفراد العائلة، مع زر الانضمام ومايك العشيق ونشر الحشد.', style: TextStyle(color: Color(0xFFE6E3F5), height: 1.8, fontSize: 13.5, fontWeight: FontWeight.w600)),
+            const Text('3. كل عضو ينضم للعائلة تصله أخبارها في محادثة «العائلة».', style: TextStyle(color: Color(0xFFE6E3F5), height: 1.8, fontSize: 13.5, fontWeight: FontWeight.w600)),
+            const Text('4. بعد الإنشاء اجمع أكبر عدد من الأعضاء في أقرب وقت لرفع مستوى عائلتك.', style: TextStyle(color: Color(0xFFE6E3F5), height: 1.8, fontSize: 13.5, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 48,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8B5CF6), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('نعم، أنا متأكد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (agree != true || !mounted) return;
+
+    // 2) الرصيد: إن لم يكفِ نفتح نافذة الشحن
+    int gems = 0;
+    try {
+      gems = (await fetchWallet()).gems;
+    } catch (_) {}
+    if (!mounted) return;
+    if (gems < _cost) {
+      await _chargeSheet(gems);
+      return;
+    }
+
+    // 3) الاسم والنبذة فقط (بلا رموز تعبيرية)
     final name = TextEditingController(), about = TextEditingController();
-    var emblem = _emblems.first;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: Text('إنشاء عائلة ($_cost جوهرة)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: name, maxLength: 24, decoration: const InputDecoration(labelText: 'اسم العائلة')),
-              TextField(controller: about, maxLength: 160, maxLines: 2, decoration: const InputDecoration(labelText: 'نبذة (اختياري)')),
-              const SizedBox(height: 6),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final e in _emblems)
-                  GestureDetector(
-                    onTap: () => setS(() => emblem = e),
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: emblem == e ? const Color(0xFFFEF3C7) : const Color(0xFFF3F4F6),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: emblem == e ? const Color(0xFFF59E0B) : Colors.transparent, width: 2),
-                      ),
-                      child: Text(e, style: const TextStyle(fontSize: 22)),
-                    ),
-                  ),
-              ]),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إنشاء')),
-          ],
+      builder: (ctx) => AlertDialog(
+        title: const Text('إنشاء العائلة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, maxLength: 24, decoration: const InputDecoration(labelText: 'اسم العائلة')),
+            TextField(controller: about, maxLength: 160, maxLines: 2, decoration: const InputDecoration(labelText: 'نبذة (اختياري)')),
+          ]),
         ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('إنشاء ($_cost ماسة)')),
+        ],
       ),
     );
     if (ok != true) return;
     try {
-      await supa.rpc('create_family', params: {'p_name': name.text.trim(), 'p_about': about.text.trim(), 'p_emblem': emblem});
+      await supa.rpc('create_family', params: {'p_name': name.text.trim(), 'p_about': about.text.trim(), 'p_emblem': _emblems.first});
       if (mounted) toast(context, 'تم إنشاء العائلة 🎉');
       widget.onChanged();
     } catch (e) {
       if (mounted) toast(context, _famErr(e));
     }
+  }
+
+  Future<void> _chargeSheet(int gems) {
+    Widget method(String title, String sub, IconData icon, VoidCallback? onTap) => Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(color: const Color(0xFFF6F5FB), borderRadius: BorderRadius.circular(14)),
+          child: ListTile(
+            enabled: onTap != null,
+            onTap: onTap,
+            leading: Icon(icon, color: onTap != null ? const Color(0xFF6D4AE0) : Colors.grey),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+            subtitle: Text(sub, style: const TextStyle(fontSize: 11.5)),
+            trailing: onTap != null ? const Icon(Icons.chevron_left_rounded) : null,
+          ),
+        );
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Center(child: Text('شحن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFFDECEF), borderRadius: BorderRadius.circular(12)),
+            child: const Row(children: [
+              Icon(Icons.account_balance_wallet_rounded, color: Color(0xFFE0436B), size: 20),
+              SizedBox(width: 8),
+              Expanded(child: Text('رصيد غير كاف. الرجاء إعادة الشحن أولاً.', style: TextStyle(color: Color(0xFFE0436B), fontWeight: FontWeight.w800, fontSize: 13))),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          Text('ماساتي: $gems  ·  المطلوب: $_cost', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF6B7280), fontSize: 12.5)),
+          const SizedBox(height: 12),
+          const Text('طرق الشحن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+          const SizedBox(height: 8),
+          method('تحويل رصيد (آسياسيل / أثير)', 'اطلب باقة ماسات ويُضاف الرصيد بعد التأكيد', Icons.swap_horiz_rounded, () {
+            Navigator.pop(ctx);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
+          }),
+          method('وكالة الماسات', 'اشحن عند وكيل معتمد داخل التطبيق', Icons.support_agent_rounded, () {
+            Navigator.pop(ctx);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const AgentsScreen()));
+          }),
+          method('Google Play', 'قريباً', Icons.shop_rounded, null),
+        ]),
+      ),
+    );
   }
 
   Widget _row(Map<String, dynamic> f, {int? rank, bool board = false}) => ListTile(

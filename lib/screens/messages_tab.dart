@@ -313,7 +313,7 @@ class _MessagesTabState extends State<MessagesTab> {
                       if (_fnews != null) {
                         if (idx == 0) {
                           final k = _fnews!['kind'];
-                          return _pinTile(Icons.shield_rounded, 'العائلة', k == 'frame' ? 'حصلت عائلتك على إطار جديد 🎉' : 'غرفة العائلة مفتوحة، تعالوا!',
+                          return _pinTile(Icons.shield_rounded, 'العائلة', k == 'frame' ? 'حصلت عائلتك على إطار جديد 🎉' : k == 'room_call' ? 'غرفة العائلة مفتوحة، تعالوا!' : k == 'created' ? 'تم إنشاء عائلتكم 🎉' : 'هنا تصلك أخبار عائلتك',
                               (_fnews!['unread'] as num?)?.toInt() ?? 0, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyNewsScreen())));
                         }
                         idx -= 1;

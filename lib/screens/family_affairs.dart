@@ -426,7 +426,7 @@ class _FamilyNewsScreenState extends State<FamilyNewsScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: C.pink))
           : _rows.isEmpty
-              ? const Center(child: Text('لا توجد أخبار بعد', style: TextStyle(color: C.inkSoft)))
+              ? const Center(child: Text('هنا تظهر أخبار عائلتك: الإطارات ودعوات الغرفة', style: TextStyle(color: C.inkSoft)))
               : ListView.separated(
                   padding: const EdgeInsets.all(14),
                   itemCount: _rows.length,
@@ -435,6 +435,17 @@ class _FamilyNewsScreenState extends State<FamilyNewsScreen> {
                     final e = _rows[i];
                     final d = Map<String, dynamic>.from((e['detail'] as Map?) ?? {});
                     final isFrame = e['kind'] == 'frame';
+                    if (e['kind'] == 'created') {
+                      return Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line)),
+                        child: const Row(children: [
+                          Icon(Icons.shield_rounded, color: Color(0xFF6D4AE0)),
+                          SizedBox(width: 8),
+                          Expanded(child: Text('تم إنشاء العائلة، أهلاً بكم 🎉', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5))),
+                        ]),
+                      );
+                    }
                     final rid = d['room_id'] as String?;
                     return Container(
                       padding: const EdgeInsets.all(14),
