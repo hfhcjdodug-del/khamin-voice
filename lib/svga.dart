@@ -46,7 +46,8 @@ class _R {
     } else if (wire == 1) {
       i += 8;
     } else if (wire == 2) {
-      i += varint();
+      final l = varint();
+      i += l;
     } else if (wire == 5) {
       i += 4;
     }
