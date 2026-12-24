@@ -11,6 +11,7 @@ import 'daily_reward.dart';
 import 'lucky.dart';
 import 'family_affairs.dart';
 import 'family_admin.dart';
+import 'frame_tune_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -2404,10 +2405,20 @@ class _StoreAdminTabState extends State<_StoreAdminTab> {
     if (_loading) return const Center(child: CircularProgressIndicator(color: C.pink));
     return ListView.separated(
       padding: const EdgeInsets.all(12),
-      itemCount: _rows.length,
+      itemCount: _rows.length + 1,
       separatorBuilder: (_, __) => const SizedBox(height: 6),
       itemBuilder: (_, i) {
-        final it = _rows[i];
+        if (i == 0) {
+          return ListTile(
+            tileColor: const Color(0xFFFFF1F6),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.pink)),
+            leading: const Icon(Icons.tune_rounded, color: C.pink),
+            title: const Text('ضبط الإطارات (محاكاة)', style: TextStyle(fontWeight: FontWeight.w900)),
+            subtitle: const Text('اضبط حجم وموضع كل إطار بالعين على أحجام الأماكن الفعلية'),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FrameTuneListScreen())),
+          );
+        }
+        final it = _rows[i - 1];
         return ListTile(
           tileColor: C.glass,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

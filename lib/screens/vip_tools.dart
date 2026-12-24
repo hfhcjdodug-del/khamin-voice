@@ -12,6 +12,7 @@ import '../main.dart';
 import '../mp3_trim.dart';
 import '../media.dart';
 import '../store_meta.dart';
+import '../frame_tune.dart';
 import '../svga.dart';
 import '../honor.dart';
 import '../honor_frames_meta.dart';
@@ -134,8 +135,18 @@ class FramedAvatar extends StatelessWidget {
   final String? selFrame; // كود إطار رسمي، 'hon' / 'hon:<رتبة>' للشرف، 'none' بدون إطار، أو null تلقائي
   final int vipLevel;
   final int honorPts; // نقاط الشرف لتحديد إطار المستوى
+  final String? honorKey; // إجبار إطار شرف بعينه (للمحاكاة)
+  final FrameTune? tune; // إجبار قيم الضبط (للمحاكاة)
   const FramedAvatar(
-      {super.key, required this.child, required this.size, this.frameUrl, this.selFrame, this.vipLevel = 0, this.honorPts = 0});
+      {super.key,
+      required this.child,
+      required this.size,
+      this.frameUrl,
+      this.selFrame,
+      this.vipLevel = 0,
+      this.honorPts = 0,
+      this.honorKey,
+      this.tune});
 
   /// مفتاح إطار الشرف المراد عرضه (مثل iron3) أو null.
   String? _honorKey() {
@@ -159,14 +170,15 @@ class FramedAvatar extends StatelessWidget {
     final wantsHonor = !custom && !official && selFrame != 'none' && selFrame != null && selFrame!.startsWith('hon');
     final autoNull = selFrame == null || selFrame == 'auto';
     final useVip = !custom && !official && !wantsHonor && selFrame != 'none' && lvl > 0 && autoNull;
-    final hk = (wantsHonor || (autoNull && !useVip && !custom && !official)) ? _honorKey() : null;
+    final hk = honorKey ?? ((wantsHonor || (autoNull && !useVip && !custom && !official)) ? _honorKey() : null);
     if (!custom && !official && !useVip && (hk == null || !kHonorFrame.containsKey(hk))) {
       return SizedBox(width: size, height: size, child: child);
     }
     double side, left, top, h;
     double honorScale = 1;
     Widget img;
-    if (hk != null && !custom && !official && !useVip) {
+    final honorMode = hk != null && !custom && !official && !useVip;
+    if (honorMode) {
       final m = kHonorFrame[hk]!;
       side = math.min(size / (m[0] * 1.06), size * 1.9);
       honorScale = (side * m[0] * 1.06 / size).clamp(0.5, 1.0);
@@ -188,6 +200,15 @@ class FramedAvatar extends StatelessWidget {
           : official
               ? Sheen(level: 3, child: Image.asset('assets/store/$selFrame.webp', fit: BoxFit.contain))
               : Sheen(level: lvl, child: Image.asset('assets/vip/frame_$lvl.png', fit: BoxFit.contain));
+    }
+    final tuneKey = custom ? null : official ? selFrame : (honorMode ? 'hon:$hk' : 'vip:$lvl');
+    final t = tune ?? FrameTune.of(tuneKey);
+    if (t.scale != 1 || t.dx != 0 || t.dy != 0) {
+      final ns = side * t.scale, nh = h * t.scale;
+      left = left - (ns - side) / 2 + t.dx * size;
+      top = top - (nh - h) / 2 + t.dy * size;
+      side = ns;
+      h = nh;
     }
     return SizedBox(
       width: size,
@@ -257,6 +278,9 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
 /// أعمدة الملف الشخصي اللازمة لعرض مظهر VIP (تُستعمل في الرومات).
 /// حجم موحّد لصورة الحساب (داخل الإطار) في كل التطبيق
 const double kStdAvatar = 54;
+
+/// حجم الصورة في ملف المستخدم (أكبر قليلاً من المقعد لتبدو أجذب).
+const double kProfileAvatar = 66;
 
 const kVipCols = 'id, name, avatar_url, xp, vip_level, vip_end, frame_url, sel_frame, sel_entry, sel_bubble, honor_pts, fam_tag, fam_rank, fam_name';
 

@@ -87,27 +87,27 @@ extension _ProfileUi on _ProfileScreenState {
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             // صورة الحساب بالإطار — كبيرة قرب الأعلى
             SizedBox(
-              width: 100,
-              height: 100,
+              width: 124,
+              height: 120,
               child: Center(
             child: FramedAvatar(
-              size: kStdAvatar,
+              size: kProfileAvatar,
               frameUrl: _frameUrl,
               selFrame: _selFrame,
               vipLevel: lvl,
               honorPts: _honor,
               child: Container(
-                width: kStdAvatar,
-                height: kStdAvatar,
+                width: kProfileAvatar,
+                height: kProfileAvatar,
                 decoration: const BoxDecoration(shape: BoxShape.circle),
                 child: ClipOval(
                   child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
                       ? NetImage(_animUrl!,
-                          fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name))
+                          fit: BoxFit.cover, width: kProfileAvatar, height: kProfileAvatar, errorBuilder: (_, __, ___) => _avatarFallback(name))
                       : av.isEmpty
                           ? _avatarFallback(name)
                           : NetImage(av,
-                              fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, __, ___) => _avatarFallback(name)),
+                              fit: BoxFit.cover, width: kProfileAvatar, height: kProfileAvatar, errorBuilder: (_, __, ___) => _avatarFallback(name)),
                 ),
               ),
             ))),

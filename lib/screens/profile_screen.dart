@@ -720,33 +720,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Spacer(),
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               SizedBox(
-                width: 112,
-                height: 104,
+                width: 132,
+                height: 122,
                 child: Center(
                   // صورة دائرية نظيفة لكل المستخدمين — الـ VIP يظهر كشارة بجانب الاسم
                   child: FramedAvatar(
-                    size: 86,
+                    size: 98,
                     frameUrl: _frameUrl,
                     selFrame: _selFrame,
                     vipLevel: lvl,
                     honorPts: _honor,
                     child: Container(
-                    width: 86,
-                    height: 86,
+                    width: 98,
+                    height: 98,
                     decoration: const BoxDecoration(shape: BoxShape.circle),
                     child: ClipOval(
                       child: (lvl > 0 && (_animUrl ?? '').isNotEmpty)
                           ? NetImage(_animUrl!,
                               fit: BoxFit.cover,
-                              width: 86,
-                              height: 86,
+                              width: 98,
+                              height: 98,
                               errorBuilder: (_, __, ___) => _avatarFallback(name))
                           : av.isEmpty
                           ? _avatarFallback(name)
                           : NetImage(av,
                               fit: BoxFit.cover,
-                              width: 86,
-                              height: 86,
+                              width: 98,
+                              height: 98,
                               errorBuilder: (_, __, ___) => _avatarFallback(name)),
                     ),
                   ),
