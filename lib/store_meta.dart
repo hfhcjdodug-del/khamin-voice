@@ -71,6 +71,13 @@ const Map<String, String> kStoreEntrySvga = {
   'e_fx_king': 'asset:kingset.svga',
 };
 
+/// دخوليات VIP4 وما فوق: حركية بملء الشاشة (مستوى VIP ← ملف SVGA داخل التطبيق)
+const Map<int, String> kVipEntrySvga = {
+  4: 'asset:vip4_entry.svga',
+  5: 'asset:vip5_entry.svga',
+  6: 'asset:vip6_entry.svga',
+};
+
 /// فقاعات الدردشة: (لون البداية، لون النهاية، لون النص، لون الإطار أو null)
 const Map<String, (Color, Color, Color, Color?)> kBubbles = {
   'b_gold': (Color(0xFFF59E0B), Color(0xFFFDE68A), Color(0xFF1F2937), null),

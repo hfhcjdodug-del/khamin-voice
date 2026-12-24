@@ -523,6 +523,51 @@ Future<void> showVipEntrance(BuildContext context,
     close();
     return;
   }
+  if (entryCode == null && kVipEntrySvga.containsKey(level.clamp(0, 6))) {
+    final ov = Overlay.maybeOf(context, rootOverlay: true);
+    if (ov == null) return;
+    final sh = MediaQuery.sizeOf(context).height;
+    late OverlayEntry fx;
+    var closed = false;
+    void close() {
+      if (closed) return;
+      closed = true;
+      fx.remove();
+    }
+
+    fx = OverlayEntry(
+      builder: (_) => IgnorePointer(
+        child: Stack(children: [
+          Positioned.fill(
+            child: SvgaView(
+                src: kVipEntrySvga[level.clamp(0, 6)]!,
+                cover: true,
+                onDone: close,
+                onFail: (_) => Future<void>.delayed(const Duration(seconds: 2), close)),
+          ),
+          Positioned(
+            top: sh * 0.72,
+            left: 24,
+            right: 24,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(22)),
+                child: Text('$name دخل الغرفة',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17, decoration: TextDecoration.none)),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+    ov.insert(fx);
+    await Future<void>.delayed(const Duration(seconds: 12));
+    close();
+    return;
+  }
   if (!store && level < 1) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;

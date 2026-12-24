@@ -13,6 +13,8 @@ import 'theme.dart';
 import 'widgets/sheen.dart';
 import 'widgets/gem_icon.dart';
 import 'widgets/vip_name_badge.dart';
+import 'widgets/vip_entry_preview.dart';
+import 'store_meta.dart';
 
 // ============================================================================
 // مستويات VIP (تزداد تلقائياً بحسب الشحن خلال الشهر — لا تُشترى مباشرة)
@@ -817,10 +819,15 @@ class _VipScreenState extends State<VipScreen> {
           ]),
         ]),
         const SizedBox(height: 14),
-        LayoutBuilder(
-          builder: (_, c) => EntryBanner(level: t.level, name: name, avatarUrl: av, width: c.maxWidth),
-        ),
-        label('الدخولية: تظهر لكل اللاعبين عند دخولك اللعبة'),
+        if (kVipEntrySvga.containsKey(t.level)) ...[
+          Center(child: VipEntryPreview(level: t.level)),
+          label('الدخولية: تملأ شاشة الغرفة لكل الموجودين عند دخولك'),
+        ] else ...[
+          LayoutBuilder(
+            builder: (_, c) => EntryBanner(level: t.level, name: name, avatarUrl: av, width: c.maxWidth),
+          ),
+          label('الدخولية: تظهر لكل اللاعبين عند دخولك اللعبة'),
+        ],
       ]),
     );
   }

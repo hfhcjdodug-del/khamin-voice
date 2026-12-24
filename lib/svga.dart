@@ -267,12 +267,15 @@ class _SvgaPainter extends CustomPainter {
   final Animation<double> t;
   final String? slotKey;
   final TextPainter? slotText;
-  _SvgaPainter(this.mv, this.t, {this.slotKey, this.slotText}) : super(repaint: t);
+  final bool cover;
+  _SvgaPainter(this.mv, this.t, {this.slotKey, this.slotText, this.cover = false}) : super(repaint: t);
 
   @override
   void paint(Canvas canvas, Size size) {
     final idx = (t.value * mv.frames).floor().clamp(0, mv.frames - 1);
-    final sc = (size.width / mv.w) < (size.height / mv.h) ? size.width / mv.w : size.height / mv.h;
+    final sx = size.width / mv.w, sy = size.height / mv.h;
+    final sc = cover ? (sx > sy ? sx : sy) : (sx < sy ? sx : sy);
+    canvas.clipRect(Offset.zero & size);
     canvas.save();
     canvas.translate((size.width - mv.w * sc) / 2, (size.height - mv.h * sc) / 2);
     canvas.scale(sc);
@@ -327,7 +330,7 @@ class _SvgaPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SvgaPainter old) => old.mv != mv || old.slotText != slotText;
+  bool shouldRepaint(covariant _SvgaPainter old) => old.mv != mv || old.slotText != slotText || old.cover != cover;
 }
 
 /// يشغّل ملف SVGA (من رابط أو asset:اسم.svga). onFail عند الفشل، onDone عند انتهاء التشغيل (غير المكرر).
@@ -342,8 +345,20 @@ class SvgaView extends StatefulWidget {
   final String? slotKey;
   final String? slotText;
   final TextStyle? slotStyle;
+
+  /// true = يملأ المساحة كاملة (قد يقصّ الأطراف)، false = يظهر كاملاً داخل المساحة.
+  final bool cover;
   const SvgaView(
-      {super.key, required this.src, this.loop = false, this.onDone, this.onFail, this.onReady, this.slotKey, this.slotText, this.slotStyle});
+      {super.key,
+      required this.src,
+      this.loop = false,
+      this.onDone,
+      this.onFail,
+      this.onReady,
+      this.slotKey,
+      this.slotText,
+      this.slotStyle,
+      this.cover = false});
 
   @override
   State<SvgaView> createState() => _SvgaViewState();
@@ -407,6 +422,6 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final mv = _mv;
     if (mv == null) return const SizedBox.shrink();
-    return RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, slotKey: widget.slotKey, slotText: _tp), size: Size.infinite));
+    return RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, slotKey: widget.slotKey, slotText: _tp, cover: widget.cover), size: Size.infinite));
   }
 }
