@@ -237,7 +237,18 @@ class SvgaMovie {
     return mv;
   }
 
-  static Future<SvgaMovie> load(String src) async {
+  static final Map<String, Future<SvgaMovie>> _cache = {};
+
+  /// الملفات المضمّنة تُحمَّل وتُفكّ مرة واحدة وتُشارَك بين كل العناصر.
+  static Future<SvgaMovie> load(String src) {
+    if (!src.startsWith('asset:')) return _load(src);
+    return _cache.putIfAbsent(src, () => _load(src).catchError((e) {
+          _cache.remove(src);
+          throw e;
+        }));
+  }
+
+  static Future<SvgaMovie> _load(String src) async {
     final Uint8List bytes;
     if (src.startsWith('asset:')) {
       final d = await rootBundle.load('assets/gifts/svga/${src.substring(6)}');
@@ -254,7 +265,9 @@ class SvgaMovie {
 class _SvgaPainter extends CustomPainter {
   final SvgaMovie mv;
   final Animation<double> t;
-  _SvgaPainter(this.mv, this.t) : super(repaint: t);
+  final String? slotKey;
+  final TextPainter? slotText;
+  _SvgaPainter(this.mv, this.t, {this.slotKey, this.slotText}) : super(repaint: t);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -268,6 +281,21 @@ class _SvgaPainter extends CustomPainter {
       if (idx >= s.frames.length) return;
       final f = s.frames[idx];
       if (f.alpha <= 0.001) return;
+      if (slotKey != null && s.key == slotKey) {
+        // خانة الاسم: لا نرسم صورة الطبقة، بل نص المستخدم في مكانها وبين طبقات الشارة نفسها.
+        final tp = slotText;
+        if (tp == null) return;
+        final slotW = f.lw > 0 ? f.lw : 185.0, slotH = f.lh > 0 ? f.lh : 22.0;
+        canvas.save();
+        canvas.transform(f.m!);
+        canvas.clipRect(Rect.fromLTWH(f.lx, f.ly, slotW, slotH));
+        final k = tp.width > slotW ? slotW / tp.width : 1.0;
+        canvas.translate(f.lx + slotW / 2, f.ly + slotH / 2);
+        canvas.scale(k);
+        tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+        canvas.restore();
+        return;
+      }
       final img = mv.images[s.key];
       if (img == null) return;
       paint.color = Color.fromRGBO(255, 255, 255, f.alpha.clamp(0.0, 1.0));
@@ -299,7 +327,7 @@ class _SvgaPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SvgaPainter old) => old.mv != mv;
+  bool shouldRepaint(covariant _SvgaPainter old) => old.mv != mv || old.slotText != slotText;
 }
 
 /// يشغّل ملف SVGA (من رابط أو asset:اسم.svga). onFail عند الفشل، onDone عند انتهاء التشغيل (غير المكرر).
@@ -309,7 +337,13 @@ class SvgaView extends StatefulWidget {
   final VoidCallback? onDone;
   final void Function(Object error)? onFail;
   final VoidCallback? onReady;
-  const SvgaView({super.key, required this.src, this.loop = false, this.onDone, this.onFail, this.onReady});
+
+  /// مفتاح طبقة تُستبدل بنص (slotKey) والنص نفسه (slotText) بنمط slotStyle.
+  final String? slotKey;
+  final String? slotText;
+  final TextStyle? slotStyle;
+  const SvgaView(
+      {super.key, required this.src, this.loop = false, this.onDone, this.onFail, this.onReady, this.slotKey, this.slotText, this.slotStyle});
 
   @override
   State<SvgaView> createState() => _SvgaViewState();
@@ -318,6 +352,25 @@ class SvgaView extends StatefulWidget {
 class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this);
   SvgaMovie? _mv;
+  TextPainter? _tp;
+
+  TextPainter? _makeText() {
+    final t = widget.slotText;
+    if (widget.slotKey == null || t == null || t.trim().isEmpty) return null;
+    final ar = RegExp(r'[\u0600-\u06FF]').hasMatch(t);
+    final tp = TextPainter(
+      text: TextSpan(text: t.trim(), style: widget.slotStyle ?? const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+      textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    return tp;
+  }
+
+  @override
+  void didUpdateWidget(covariant SvgaView old) {
+    super.didUpdateWidget(old);
+    if (old.slotText != widget.slotText) setState(() => _tp = _makeText());
+  }
 
   @override
   void initState() {
@@ -330,6 +383,7 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
       final mv = await SvgaMovie.load(widget.src);
       if (!mounted) return;
       _c.duration = mv.duration;
+      _tp = _makeText();
       setState(() => _mv = mv);
       widget.onReady?.call();
       if (widget.loop) {
@@ -353,6 +407,6 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final mv = _mv;
     if (mv == null) return const SizedBox.shrink();
-    return RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c), size: Size.infinite));
+    return RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, slotKey: widget.slotKey, slotText: _tp), size: Size.infinite));
   }
 }

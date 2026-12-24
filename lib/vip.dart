@@ -12,6 +12,7 @@ import 'shop_screen.dart';
 import 'theme.dart';
 import 'widgets/sheen.dart';
 import 'widgets/gem_icon.dart';
+import 'widgets/vip_name_badge.dart';
 
 // ============================================================================
 // مستويات VIP (تزداد تلقائياً بحسب الشحن خلال الشهر — لا تُشترى مباشرة)
@@ -154,6 +155,7 @@ const List<VipTier> kVipTiers = [
       VipFeature('نقاط مفتوحة', soon: false),
       VipFeature('ID مميز من رقمين (مثل 16 أو 22)', soon: false),
       VipFeature('فتح حسابات المحظورين حظراً عاماً (باند عام)', soon: false),
+      VipFeature('شارة VIP6 المتحركة باسمك تظهر في ملفك الشخصي بجانب شارة العائلة', soon: false),
     ],
   ),
 ];
@@ -844,6 +846,12 @@ class _VipScreenState extends State<VipScreen> {
         Center(child: Text(t.subtitle, style: const TextStyle(color: C.inkSoft, fontSize: 12.5))),
         const SizedBox(height: 14),
         _look(t),
+        if (t.level >= VipNameBadge.minLevel) ...[
+          const SizedBox(height: 14),
+          const Center(child: Text('شارتك المتحركة في الملف الشخصي', style: TextStyle(color: C.inkSoft, fontSize: 12.5, fontWeight: FontWeight.w700))),
+          const SizedBox(height: 8),
+          const Center(child: VipNameBadge(level: 6, name: 'اسمك هنا', height: 52)),
+        ],
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
           _chip(Row(mainAxisSize: MainAxisSize.min, children: [

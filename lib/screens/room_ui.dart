@@ -1423,15 +1423,13 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
               ),
           ]),
           const SizedBox(height: 8),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (vl > 0) ...[VipBadge(level: vl, height: 26), const SizedBox(width: 6)],
+          Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
+            if (vl > 0) VipBadge(level: vl, height: 26),
             GestureDetector(onTap: () => showHonorSheet(context, _honor), child: HonorBadge(idx: honorOf(_honor).idx, size: 30)),
-            const SizedBox(width: 6),
             UserFamilyStrip(userId: widget.uid, height: 30),
-            if ((widget.row?['verified'] ?? _d['verified']) == true) ...[
-              const SizedBox(width: 6),
+            VipNameBadge(level: vl, name: widget.name, height: 30),
+            if ((widget.row?['verified'] ?? _d['verified']) == true)
               const Icon(Icons.verified_rounded, color: Color(0xFF4DA3FF), size: 28),
-            ],
           ]),
           const SizedBox(height: 12),
           Container(

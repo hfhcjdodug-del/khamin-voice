@@ -28,6 +28,7 @@ import '../audio.dart';
 import 'vip_tools.dart';
 import 'family_affairs.dart';
 import '../widgets/family_badges.dart';
+import '../widgets/vip_name_badge.dart';
 import 'store_screen.dart';
 import '../honor.dart';
 import '../widgets/gem_art.dart';

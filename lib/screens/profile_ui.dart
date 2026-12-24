@@ -49,7 +49,7 @@ extension _ProfileUi on _ProfileScreenState {
     final name = p['name'] as String;
     final honor = honorOf(_honor);
     // الارتفاع يكبر مع الألقاب وشارة العائلة كي لا تُزاح الصورة والإطار عن مكانها
-    final height = (h * 0.44).clamp(330.0, 380.0) + 44 + (_titles.isNotEmpty ? 42 : 0);
+    final height = (h * 0.44).clamp(330.0, 380.0) + 44 + (_titles.isNotEmpty ? 42 : 0) + (lvl >= VipNameBadge.minLevel ? 40 : 0);
     return SizedBox(
       height: top + height,
       child: Stack(fit: StackFit.expand, children: [
@@ -176,6 +176,7 @@ extension _ProfileUi on _ProfileScreenState {
               ),
               if (lvl > 0) VipBadge(level: lvl, height: 30),
               UserFamilyStrip(userId: widget.userId, height: 34),
+              VipNameBadge(level: lvl, name: name, height: 34),
             ]),
             if (_titles.isNotEmpty) ...[
               const SizedBox(height: 8),

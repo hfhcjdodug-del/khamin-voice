@@ -23,6 +23,7 @@ import 'chat_screen.dart';
 import '../active_room.dart';
 import '../honor.dart';
 import '../widgets/family_badges.dart';
+import '../widgets/vip_name_badge.dart';
 import '../widgets/activity_badge.dart';
 import 'family_room_sheet.dart';
 import 'profile_screen.dart';
