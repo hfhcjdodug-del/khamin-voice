@@ -554,7 +554,7 @@ class _RoomsTabState extends State<RoomsTab> {
                 await _loadWealth();
               },
               child: _loading
-                  ? ListView(children: const [SizedBox(height: 200), Center(child: CircularProgressIndicator(color: _rViolet))])
+                  ? const _RoomsSkeleton()
                   : _error != null
                       ? ListView(children: [
                           const SizedBox(height: 100),
@@ -1042,5 +1042,81 @@ class _RecentRoomsScreenState extends State<RecentRoomsScreen> {
                   },
                 ),
     );
+  }
+}
+
+/// هيكل تحميل فوري بنفس شكل الصفحة (بانر + ثلاثة أزرار + شبكة غرف) بدل دائرة التحميل.
+class _RoomsSkeleton extends StatefulWidget {
+  const _RoomsSkeleton();
+  @override
+  State<_RoomsSkeleton> createState() => _RoomsSkeletonState();
+}
+
+class _RoomsSkeletonState extends State<_RoomsSkeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Widget _box(double? h, {double r = 16}) => Container(
+        height: h,
+        decoration: BoxDecoration(color: const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(r)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    const g = 8.0;
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth - 24;
+      final cell = (w - 2 * g) / 3;
+      return FadeTransition(
+        opacity: Tween(begin: 0.55, end: 1.0).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+          children: [
+            AspectRatio(aspectRatio: 9 / 4, child: _box(null, r: 18)),
+            const SizedBox(height: 10),
+            Row(children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(width: g),
+                Expanded(child: _box(74, r: 18)),
+              ]
+            ]),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: cell * 2 + g,
+              child: Row(children: [
+                SizedBox(width: cell * 2 + g, child: _box(null)),
+                const SizedBox(width: g),
+                Expanded(
+                  child: Column(children: [
+                    SizedBox(height: cell, child: _box(null)),
+                    const SizedBox(height: g),
+                    SizedBox(height: cell, child: _box(null)),
+                  ]),
+                ),
+              ]),
+            ),
+            const SizedBox(height: g),
+            for (var r = 0; r < 2; r++) ...[
+              SizedBox(
+                height: cell,
+                child: Row(children: [
+                  for (var i = 0; i < 3; i++) ...[
+                    if (i > 0) const SizedBox(width: g),
+                    Expanded(child: _box(null)),
+                  ]
+                ]),
+              ),
+              const SizedBox(height: g),
+            ],
+          ],
+        ),
+      );
+    });
   }
 }
