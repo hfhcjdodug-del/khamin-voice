@@ -15,6 +15,7 @@ import 'guess_lobby_screen.dart';
 import 'tutorial_screen.dart';
 import 'banners.dart';
 import 'guess_match_screen.dart';
+import 'ludo_screen.dart';
 
 class _GameDef {
   final String id;
@@ -56,6 +57,15 @@ const _games = [
     Icons.grid_3x3_rounded,
     [Color(0xFF2563EB), Color(0xFF3B82F6)],
     ['لاعبان'],
+  ),
+  _GameDef(
+    'ludo',
+    'لودو',
+    'العب مع أصدقائك على طاولة داخل الغرفة',
+    Icons.casino_rounded,
+    [Color(0xFFE53935), Color(0xFFFB8C00)],
+    ['2-4 لاعبين', 'جماعية'],
+    ready: true,
   ),
   _GameDef(
     'rps',
@@ -162,6 +172,10 @@ class _GamesTabState extends State<GamesTab> {
   void _open(_GameDef g) {
     if (!g.ready) {
       toast(context, 'قريباً... ${g.title}');
+      return;
+    }
+    if (g.id == 'ludo') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const LudoLobbyScreen()));
       return;
     }
     if (g.id == 'farm') {

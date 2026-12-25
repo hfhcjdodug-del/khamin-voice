@@ -699,7 +699,7 @@ extension _RoomUi on _RoomScreenState {
               _Act(Icons.agriculture_rounded, 'المزرعة', _openFarm, art: 'farm_m', color: const Color(0xFF16A34A), tint: const Color(0xFFDCFCE7)),
               if (_look['family_id'] != null && _rank(_myRole) >= 2 && _famActLvl >= 4)
                 _Act(Icons.campaign_rounded, 'نشر الحشد', _blastCrowd, color: const Color(0xFFE2582C), tint: const Color(0xFFFFEDE5)),
-              _Act(Icons.casino_rounded, 'ألعاب جماعية (قريباً)', () => toast(context, 'قريباً'), art: 'games', color: const Color(0xFF2563EB), tint: const Color(0xFFE0F2FE)),
+              _Act(Icons.casino_rounded, 'لودو', () => Navigator.push(context, MaterialPageRoute(builder: (_) => LudoLobbyScreen(roomId: widget.roomId))), art: 'games', color: const Color(0xFF2563EB), tint: const Color(0xFFE0F2FE)),
             ], c),
             _sheetTitle('المزيد'),
             _actGrid([
