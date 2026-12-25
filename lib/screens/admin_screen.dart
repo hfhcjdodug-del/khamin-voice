@@ -83,6 +83,13 @@ class AdminScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
+          actions: [
+            IconButton(
+              tooltip: 'ضبط الإطارات (محاكاة)',
+              icon: const Icon(Icons.tune_rounded, color: C.pink),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FrameTuneListScreen())),
+            ),
+          ],
           bottom: const TabBar(
             isScrollable: true,
             indicatorColor: C.pink,
@@ -2254,6 +2261,17 @@ class _FramesAdminTabState extends State<_FramesAdminTab> {
   @override
   Widget build(BuildContext context) {
     return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+        child: ListTile(
+          tileColor: const Color(0xFFFFF1F6),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.pink)),
+          leading: const Icon(Icons.tune_rounded, color: C.pink),
+          title: const Text('ضبط الإطارات (محاكاة)', style: TextStyle(fontWeight: FontWeight.w900)),
+          subtitle: const Text('اضبط حجم وموضع كل إطار بالعين'),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FrameTuneListScreen())),
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
         child: Row(children: [
