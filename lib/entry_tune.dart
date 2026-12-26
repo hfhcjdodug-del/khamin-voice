@@ -87,7 +87,7 @@ TextStyle _entryFont(String font, double size) {
 }
 
 /// الاسم مطبوعاً داخل لوحة الدخولية: تدرج لوني + حدّ داكن + ظل. [canvas] هو مستطيل لوحة الـSVGA داخل الودجت.
-Widget entryNameOverlay(Rect canvas, EntryTune t, String name) {
+Positioned entryNameOverlay(Rect canvas, EntryTune t, String name) {
   final fs = t.size * canvas.width;
   final bw = t.w * canvas.width;
   final bh = fs * 1.9;
