@@ -15,6 +15,7 @@ import '../store_meta.dart';
 import '../frame_tune.dart';
 import '../svga.dart';
 import '../super_admin.dart';
+import '../entry_tune.dart';
 import '../honor.dart';
 import '../honor_frames_meta.dart';
 import '../theme.dart';
@@ -550,23 +551,9 @@ Future<void> showVipEntrance(BuildContext context,
             child: SvgaView(
                 src: kStoreEntrySvga[entryCode]!,
                 sound: true,
+                overlay: (r) => entryNameOverlay(r, EntryTune.of('store:$entryCode'), name),
                 onDone: close,
                 onFail: (_) => Future<void>.delayed(const Duration(seconds: 3), close)),
-          ),
-          Positioned(
-            top: sh * 0.12 + sw * 0.82,
-            left: 24,
-            right: 24,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(22)),
-                child: Text('$name دخل الغرفة',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17, decoration: TextDecoration.none)),
-              ),
-            ),
           ),
         ]),
       ),
@@ -596,23 +583,9 @@ Future<void> showVipEntrance(BuildContext context,
                 src: kVipEntrySvga[level.clamp(0, 6)]!,
                 cover: true,
                 sound: true,
+                overlay: (r) => entryNameOverlay(r, EntryTune.of('vip:${level.clamp(0, 6)}'), name),
                 onDone: close,
                 onFail: (_) => Future<void>.delayed(const Duration(seconds: 2), close)),
-          ),
-          Positioned(
-            top: sh * 0.72,
-            left: 24,
-            right: 24,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(22)),
-                child: Text('$name دخل الغرفة',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17, decoration: TextDecoration.none)),
-              ),
-            ),
           ),
         ]),
       ),

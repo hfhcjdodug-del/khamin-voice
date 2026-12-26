@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'entry_tune.dart';
 import 'main.dart';
 import 'screens/vip_tools.dart' show FramedAvatar;
 import 'svga.dart';
@@ -150,33 +151,12 @@ Future<void> showSuperEntrance(BuildContext context, {required String name}) asy
         child: SizedBox(
           width: w,
           height: h,
-          child: Stack(children: [
-            Positioned.fill(
-                child: SvgaView(
-                    src: kSuperEntrySrc,
-                    sound: true,
-                    onDone: close,
-                    onFail: (_) => Future<void>.delayed(const Duration(seconds: 2), close))),
-            Positioned(
-              left: w * 0.24,
-              right: w * 0.24,
-              top: h * 0.805,
-              height: h * 0.075,
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(name,
-                      maxLines: 1,
-                      style: const TextStyle(
-                          color: Color(0xFFFFE9A8),
-                          fontWeight: FontWeight.w900,
-                          fontSize: 22,
-                          decoration: TextDecoration.none,
-                          shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
-                ),
-              ),
-            ),
-          ]),
+          child: SvgaView(
+              src: kSuperEntrySrc,
+              sound: true,
+              overlay: (r) => entryNameOverlay(r, EntryTune.of('super'), name),
+              onDone: close,
+              onFail: (_) => Future<void>.delayed(const Duration(seconds: 2), close)),
         ),
       ),
     ),

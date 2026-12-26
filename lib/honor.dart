@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'honor_frames_meta.dart';
 import 'main.dart';
+import 'screens/vip_tools.dart' show FramedAvatar;
 
 /// مستوى الشرف: 10 رتب × 4 درجات = 40 مستوى، تُحسب من نقاط الدعم والنشاط.
 class HonorTier {
@@ -463,24 +464,14 @@ class HonorFramePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final key = '${kHonorTiers[idx ~/ 4].key}${idx % 4 + 1}';
-    final m = kHonorFrame[key];
     final photo = Container(
       width: size,
       height: size,
       decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE5E7EB)),
       child: Icon(Icons.person_rounded, size: size * 0.7, color: const Color(0xFF9CA3AF)),
     );
-    if (m == null) return SizedBox(width: size, height: size, child: photo);
-    final side = size / (m[0] * 1.06);
-    final h = side * m[3];
-    return SizedBox(
-      width: side,
-      height: h,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(left: m[1] * side - size / 2, top: m[2] * h - size / 2, child: photo),
-        Positioned.fill(child: Image.asset('assets/honor_frames/$key.png', fit: BoxFit.fill)),
-      ]),
-    );
+    // نفس مجسّم الإطار المستخدم في التطبيق (مع ضبط المحاكاة)
+    return FramedAvatar(size: size, selFrame: 'auto', honorKey: key, child: photo);
   }
 }
 

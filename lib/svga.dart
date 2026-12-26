@@ -423,6 +423,9 @@ class SvgaView extends StatefulWidget {
 
   /// تشغيل صوت الملف (إن وُجد) مرة واحدة مع الحركة.
   final bool sound;
+
+  /// طبقة فوق لوحة الـSVGA (مستطيل اللوحة بإحداثيات الودجت).
+  final Positioned Function(Rect canvas)? overlay;
   const SvgaView(
       {super.key,
       required this.src,
@@ -434,7 +437,8 @@ class SvgaView extends StatefulWidget {
       this.slotText,
       this.slotStyle,
       this.cover = false,
-      this.sound = false});
+      this.sound = false,
+      this.overlay});
 
   @override
   State<SvgaView> createState() => _SvgaViewState();
@@ -538,6 +542,15 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final mv = _mv;
     if (mv == null) return const SizedBox.shrink();
-    return RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, slotKey: widget.slotKey, slotText: _tp, cover: widget.cover), size: Size.infinite));
+    final cp = RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, slotKey: widget.slotKey, slotText: _tp, cover: widget.cover), size: Size.infinite));
+    final ov = widget.overlay;
+    if (ov == null) return cp;
+    return LayoutBuilder(builder: (context, bc) {
+      final size = bc.biggest;
+      final sx = size.width / mv.w, sy = size.height / mv.h;
+      final sc = widget.cover ? (sx > sy ? sx : sy) : (sx < sy ? sx : sy);
+      final rect = Rect.fromLTWH((size.width - mv.w * sc) / 2, (size.height - mv.h * sc) / 2, mv.w * sc, mv.h * sc);
+      return Stack(clipBehavior: Clip.hardEdge, children: [Positioned.fill(child: cp), ov(rect)]);
+    });
   }
 }

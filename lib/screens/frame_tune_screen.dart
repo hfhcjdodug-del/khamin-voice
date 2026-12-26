@@ -4,6 +4,7 @@ import '../frame_tune.dart';
 import '../honor_frames_meta.dart';
 import '../main.dart';
 import '../theme.dart';
+import 'entry_tune_screen.dart';
 import 'vip_tools.dart';
 
 /// قائمة كل الإطارات القابلة للضبط: إطارات المتجر، إطارات VIP، إطارات مستوى الشرف.
@@ -55,6 +56,7 @@ class _FrameTuneListScreenState extends State<FrameTuneListScreen> {
         selFrame: a.selFrame,
         vipLevel: a.vipLevel,
         honorKey: a.honorKey,
+        forceSuper: a.forceSuper,
         child: const SampleFace(),
       );
 
@@ -68,6 +70,20 @@ class _FrameTuneListScreenState extends State<FrameTuneListScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: C.pink))
           : ListView(padding: const EdgeInsets.all(12), children: [
+              ListTile(
+                tileColor: const Color(0xFFFEF3C7),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                leading: const Icon(Icons.badge_rounded),
+                title: const Text('ضبط اسم الدخوليات', style: TextStyle(fontWeight: FontWeight.w900)),
+                subtitle: const Text('مكان الاسم وحجمه ولونه وخطه داخل كل دخولية'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EntryTuneListScreen())),
+              ),
+              _h('إطار Super Admin'),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _tile('إطار Super Admin', 'super', const FrameTuneScreenArgs(key: 'super', label: 'Super Admin', forceSuper: true)),
+              ),
               _h('إطارات المتجر'),
               for (final it in _store)
                 Padding(
@@ -97,7 +113,8 @@ class FrameTuneScreenArgs {
   final String? selFrame;
   final int vipLevel;
   final String? honorKey;
-  const FrameTuneScreenArgs({required this.key, required this.label, this.selFrame, this.vipLevel = 0, this.honorKey});
+  final bool forceSuper;
+  const FrameTuneScreenArgs({required this.key, required this.label, this.selFrame, this.vipLevel = 0, this.honorKey, this.forceSuper = false});
 }
 
 /// وجه تجريبي بدل صورة شخصية حقيقية.
@@ -198,6 +215,7 @@ class _FrameTuneScreenState extends State<FrameTuneScreen> {
                       selFrame: a.selFrame,
                       vipLevel: a.vipLevel,
                       honorKey: a.honorKey,
+                      forceSuper: a.forceSuper,
                       tune: _t,
                       child: const SampleFace(),
                     ),

@@ -734,10 +734,24 @@ extension _RoomUi on _RoomScreenState {
   // ---------------------------------------------------------------- قائمة المقعد
 
   Future<void> _setSeat(int n, {required bool closed, required bool muted}) async {
+    final prevSt = _seatState[n];
+    final prevSeats = _seats;
     try {
+      // فوري على شاشتي قبل وصول رد الخادم
+      _r(() {
+        _seatState[n] = {'room_id': widget.roomId, 'seat_no': n, 'closed': closed, 'muted': muted};
+        if (closed) _seats = Map.of(_seats)..remove(n);
+      });
       await supa.rpc('room_seat_set', params: {'p_room': widget.roomId, 'p_seat': n, 'p_closed': closed, 'p_muted': muted});
-      _r(() => _seatState[n] = {'room_id': widget.roomId, 'seat_no': n, 'closed': closed, 'muted': muted});
     } catch (e) {
+      _r(() {
+        if (prevSt == null) {
+          _seatState.remove(n);
+        } else {
+          _seatState[n] = prevSt;
+        }
+        _seats = prevSeats;
+      });
       if (mounted) toast(context, friendlyError(e));
     }
   }
@@ -749,6 +763,7 @@ extension _RoomUi on _RoomScreenState {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
           child: _actGrid([
+            _Act(Icons.mic_rounded, 'صعود', () => _takeSeat(n)),
             _Act(Icons.person_add_alt_1_outlined, 'دعوة', () => _pickInvite(n)),
             if (closed) _Act(Icons.event_seat_outlined, 'فتح', () => _setSeat(n, closed: false, muted: false)),
             if (!closed) _Act(muted ? Icons.mic_none_rounded : Icons.mic_off_outlined, muted ? 'إلغاء الكتم' : 'كتم', () => _setSeat(n, closed: false, muted: !muted)),

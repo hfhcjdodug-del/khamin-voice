@@ -76,6 +76,33 @@ class _RoomScreenState extends State<RoomScreen> {
   StreamSubscription<List<Map<String, dynamic>>>? _fxSub;
 
   /// تأثيرات Super Admin (قصف/طيور) تظهر لكل من في الغرفة.
+  /// القصف: نُغلق المقاعد فوراً على الشاشة بلا انتظار البث، ثم نُزامن من الخادم.
+  void _applyBomb() {
+    if (!mounted) return;
+    setState(() {
+      _seats = Map.of(_seats)..removeWhere((n, u) => n >= 1 && !SuperAdmins.has(u));
+      _seatState = {
+        ..._seatState,
+        for (var n = 1; n <= _micCount; n++) n: {'room_id': widget.roomId, 'seat_no': n, 'closed': true, 'muted': false},
+      };
+    });
+    if (_mySeat == null && _micOn) _setMic(false);
+    Future<void> sync() async {
+      try {
+        final st = await supa.from('room_seat_state').select().eq('room_id', widget.roomId);
+        final se = await supa.from('room_seats').select().eq('room_id', widget.roomId);
+        if (!mounted) return;
+        setState(() {
+          _seatState = {for (final r in st) (r['seat_no'] as num).toInt(): Map<String, dynamic>.from(r)};
+          _seats = {for (final r in se) (r['seat_no'] as num).toInt(): r['user_id'] as String};
+        });
+      } catch (_) {}
+    }
+
+    sync();
+    Future<void>.delayed(const Duration(milliseconds: 1200), sync);
+  }
+
   void _listenFx() {
     _fxSub = supa
         .from('room_fx')
@@ -95,6 +122,7 @@ class _RoomScreenState extends State<RoomScreen> {
       if (id <= _lastFxId) return;
       _lastFxId = id;
       final uid = '${rows.first['user_id']}';
+      if (rows.first['kind'] == 'bomb') _applyBomb();
       final i = await vipInfo(uid);
       if (!mounted || !ActiveRoom.expanded.value) return;
       showSuperBomb(context, name: '${i['name']}');
