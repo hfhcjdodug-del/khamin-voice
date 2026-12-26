@@ -36,6 +36,7 @@ import '../widgets/coin_icon.dart';
 import 'forum_tab.dart' show showForumCompose;
 import 'friends_tab.dart';
 import 'rooms_tab.dart' show openRoom;
+import '../super_admin.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../widgets/gem_icon.dart';
 
@@ -726,6 +727,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // صورة دائرية نظيفة لكل المستخدمين — الـ VIP يظهر كشارة بجانب الاسم
                   child: FramedAvatar(
                     size: 98,
+                    userId: widget.userId,
                     frameUrl: _frameUrl,
                     selFrame: _selFrame,
                     vipLevel: lvl,

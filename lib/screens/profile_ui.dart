@@ -92,6 +92,7 @@ extension _ProfileUi on _ProfileScreenState {
               child: Center(
             child: FramedAvatar(
               size: kProfileAvatar,
+              userId: widget.userId,
               frameUrl: _frameUrl,
               selFrame: _selFrame,
               vipLevel: lvl,
@@ -172,15 +173,20 @@ extension _ProfileUi on _ProfileScreenState {
             Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               GestureDetector(
                 onTap: () => showHonorSheet(context, _honor),
-                child: HonorBadge(idx: honor.idx, size: 34),
+                child: SuperAdmins.has(widget.userId) ? const SuperHonor(size: 34) : HonorBadge(idx: honor.idx, size: 34),
               ),
               if (lvl > 0) VipBadge(level: lvl, height: 30),
+              if (SuperAdmins.has(widget.userId)) const SuperBadge(height: 30),
               UserFamilyStrip(userId: widget.userId, height: 34),
               VipNameBadge(level: lvl, name: name, height: 34),
             ]),
             if (_titles.isNotEmpty) ...[
               const SizedBox(height: 8),
               Align(alignment: AlignmentDirectional.centerStart, child: TitlesRow(codes: _titles, height: 30)),
+            ],
+            if (SuperAdmins.has(widget.userId)) ...[
+              const SizedBox(height: 8),
+              const Align(alignment: AlignmentDirectional.centerStart, child: SuperTitle(height: 40)),
             ],
           ]),
         ),

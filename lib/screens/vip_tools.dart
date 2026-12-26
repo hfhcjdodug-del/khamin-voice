@@ -14,6 +14,7 @@ import '../media.dart';
 import '../store_meta.dart';
 import '../frame_tune.dart';
 import '../svga.dart';
+import '../super_admin.dart';
 import '../honor.dart';
 import '../honor_frames_meta.dart';
 import '../theme.dart';
@@ -137,6 +138,7 @@ class FramedAvatar extends StatelessWidget {
   final int honorPts; // نقاط الشرف لتحديد إطار المستوى
   final String? honorKey; // إجبار إطار شرف بعينه (للمحاكاة)
   final FrameTune? tune; // إجبار قيم الضبط (للمحاكاة)
+  final String? userId; // لإظهار إطار Super Admin لصاحبه
   const FramedAvatar(
       {super.key,
       required this.child,
@@ -146,7 +148,8 @@ class FramedAvatar extends StatelessWidget {
       this.vipLevel = 0,
       this.honorPts = 0,
       this.honorKey,
-      this.tune});
+      this.tune,
+      this.userId});
 
   /// مفتاح إطار الشرف المراد عرضه (مثل iron3) أو null.
   String? _honorKey() {
@@ -164,6 +167,28 @@ class FramedAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (selFrame != 'none' && SuperAdmins.has(userId)) {
+      var side = size / 0.43 * 0.96;
+      var h = side * 296 / 338;
+      var left = (size - side) / 2;
+      var top = size / 2 - h * 150 / 296;
+      final t = tune ?? FrameTune.of('super');
+      if (t.scale != 1 || t.dx != 0 || t.dy != 0) {
+        final ns = side * t.scale, nh = h * t.scale;
+        left = left - (ns - side) / 2 + t.dx * size;
+        top = top - (nh - h) / 2 + t.dy * size;
+        side = ns;
+        h = nh;
+      }
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          child,
+          Positioned(left: left, top: top, width: side, height: h, child: const IgnorePointer(child: SvgaView(src: kSuperFrameSrc, loop: true))),
+        ]),
+      );
+    }
     final custom = selFrame != 'none' && frameUrl != null && frameUrl!.isNotEmpty;
     final lvl = vipLevel.clamp(0, 6);
     final official = !custom && selFrame != null && kStoreFrameHole.containsKey(selFrame);
@@ -296,6 +321,7 @@ int vipLevelOfRow(Map? r) {
 /// صورة شخصية بمظهر VIP كاملاً (إطار) انطلاقاً من صف ملف شخصي.
 Widget rowAvatar(Map? r, String name, double size, {bool speaking = false}) => FramedAvatar(
       size: size,
+      userId: r?['id'] as String?,
       vipLevel: vipLevelOfRow(r),
       frameUrl: r?['frame_url'] as String?,
       selFrame: r?['sel_frame'] as String?,

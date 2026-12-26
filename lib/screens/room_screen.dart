@@ -36,6 +36,8 @@ import '../widgets/gem_icon.dart';
 import '../widgets/coin_icon.dart';
 import 'daily_reward.dart';
 import 'lucky.dart';
+import '../super_admin.dart';
+import '../svga.dart';
 
 part 'room_ui.dart';
 
@@ -69,6 +71,33 @@ class _RoomScreenState extends State<RoomScreen> {
   Map<int, Map<String, dynamic>> _seatState = {};
   final Map<String, _Fx> _magicFx = {};
   int _lastEvId = -1;
+  int _lastFxId = -1;
+  Timer? _saTimer;
+  StreamSubscription<List<Map<String, dynamic>>>? _fxSub;
+
+  /// تأثيرات Super Admin (قصف/طيور) تظهر لكل من في الغرفة.
+  void _listenFx() {
+    _fxSub = supa
+        .from('room_fx')
+        .stream(primaryKey: ['id'])
+        .eq('room_id', widget.roomId)
+        .order('id', ascending: false)
+        .limit(1)
+        .listen((rows) async {
+      if (!mounted || rows.isEmpty) return;
+      final id = (rows.first['id'] as num).toInt();
+      if (_lastFxId == -1) {
+        _lastFxId = id;
+        return;
+      }
+      if (id <= _lastFxId) return;
+      _lastFxId = id;
+      final uid = '${rows.first['user_id']}';
+      final i = await vipInfo(uid);
+      if (!mounted || !ActiveRoom.expanded.value) return;
+      showSuperBomb(context, name: '${i['name']}');
+    });
+  }
   StreamSubscription<List<Map<String, dynamic>>>? _seatStSub;
 
   void _r(VoidCallback f) {
@@ -159,7 +188,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
   String _roleOf(String uid) {
     if (uid == _hostId) return 'owner';
-    if (_flags[uid]?['is_mod'] == true) return 'mod';
+    if (_flags[uid]?['is_mod'] == true || SuperAdmins.has(uid)) return 'mod';
     return 'user';
   }
 
@@ -176,8 +205,11 @@ class _RoomScreenState extends State<RoomScreen> {
   bool get _iAmChatBanned => _flags[myId]?['chat_banned'] == true;
 
   /// المشرف يعاقب (حظر كتابة/طرد) من هو أقل رتبة منه فقط؛ المالك يعاقب الجميع.
-  bool _canPunish(String uid) =>
-      uid != myId && _rank(_myRole) >= 2 && _rank(_myRole) > _rank(_roleOf(uid));
+  bool _canPunish(String uid) {
+    if (uid == myId || SuperAdmins.has(uid)) return false; // Super Admin محمي
+    if (SuperAdmins.me) return uid != _hostId;
+    return _rank(_myRole) >= 2 && _rank(_myRole) > _rank(_roleOf(uid));
+  }
 
   Future<void> _gainXp() async {
     try {
@@ -214,6 +246,10 @@ class _RoomScreenState extends State<RoomScreen> {
     if (uid.isEmpty || !_entered.add(uid)) return;
     final i = await vipInfo(uid);
     if (!mounted || !ActiveRoom.expanded.value) return;
+    if (SuperAdmins.has(uid)) {
+      await showSuperEntrance(context, name: '${i['name']}');
+      return;
+    }
     final code = i['selEntry'] as String?;
     final lvl = i['level'] as int;
     if (lvl < 1 && (code == null || code == 'none')) return;
@@ -242,6 +278,8 @@ class _RoomScreenState extends State<RoomScreen> {
       _listenLook();
       _listenSeatState();
       _listenBroadcasts();
+      _listenFx();
+      _saTimer = Timer.periodic(const Duration(minutes: 2), (_) => SuperAdmins.load());
 
       final res = await tokenF;
       final data = res.data;
@@ -1530,6 +1568,8 @@ class _RoomScreenState extends State<RoomScreen> {
     _flagSub?.cancel();
     _lookSub?.cancel();
     _seatStSub?.cancel();
+    _fxSub?.cancel();
+    _saTimer?.cancel();
     _imgTimer?.cancel();
     _bcastTimer?.cancel();
     _bcastSub?.cancel();

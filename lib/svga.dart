@@ -251,7 +251,8 @@ class SvgaMovie {
   static Future<SvgaMovie> _load(String src) async {
     final Uint8List bytes;
     if (src.startsWith('asset:')) {
-      final d = await rootBundle.load('assets/gifts/svga/${src.substring(6)}');
+      final n = src.substring(6);
+      final d = await rootBundle.load(n.startsWith('super/') ? 'assets/$n' : 'assets/gifts/svga/$n');
       bytes = d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes);
     } else {
       final res = await http.get(Uri.parse(src)).timeout(const Duration(seconds: 20));

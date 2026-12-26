@@ -228,7 +228,7 @@ extension _RoomUi on _RoomScreenState {
     final p = _participantOf(uid);
     final speaking = p?.isSpeaking ?? false;
     final lkMuted = uid == myId ? !_micOn : (p?.isMuted ?? true);
-    final forced = _flags[uid]?['muted'] == true || seatMuted;
+    final forced = !SuperAdmins.has(uid) && (_flags[uid]?['muted'] == true || seatMuted);
     final off = lkMuted || forced;
     final role = _roleOf(uid);
     return GestureDetector(
@@ -334,6 +334,11 @@ extension _RoomUi on _RoomScreenState {
               tip: 'المتواجدون',
               badge: PositionedDirectional(
                   end: -4, bottom: -2, child: Text('${_participants.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)))),
+          if (SuperAdmins.me)
+            GestureDetector(
+              onTap: () => showSuperBombSheet(context, widget.roomId),
+              child: const SizedBox(width: 40, height: 40, child: IgnorePointer(child: SvgaView(src: kSuperLogoSrc, loop: true))),
+            ),
           if (admin) ib(Icons.settings_outlined, _adminSheet, tip: 'إعدادات الغرفة'),
           ib(Icons.reply_rounded, _shareRoom, tip: 'مشاركة'),
           ib(Icons.power_settings_new_rounded, _powerOverlay, tip: 'خروج'),
@@ -1425,7 +1430,9 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
           const SizedBox(height: 8),
           Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
             if (vl > 0) VipBadge(level: vl, height: 26),
-            GestureDetector(onTap: () => showHonorSheet(context, _honor), child: HonorBadge(idx: honorOf(_honor).idx, size: 30)),
+            if (SuperAdmins.has(widget.uid)) const SuperBadge(height: 26),
+            GestureDetector(onTap: () => showHonorSheet(context, _honor), child: SuperAdmins.has(widget.uid) ? const SuperHonor(size: 30) : HonorBadge(idx: honorOf(_honor).idx, size: 30)),
+            if (SuperAdmins.has(widget.uid)) const SuperTitle(height: 34),
             UserFamilyStrip(userId: widget.uid, height: 30),
             VipNameBadge(level: vl, name: widget.name, height: 30),
             if ((widget.row?['verified'] ?? _d['verified']) == true)

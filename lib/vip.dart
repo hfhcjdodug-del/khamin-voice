@@ -15,6 +15,8 @@ import 'widgets/gem_icon.dart';
 import 'widgets/vip_name_badge.dart';
 import 'widgets/vip_entry_preview.dart';
 import 'store_meta.dart';
+import 'super_admin.dart';
+import 'svga.dart';
 
 // ============================================================================
 // مستويات VIP (تزداد تلقائياً بحسب الشحن خلال الشهر — لا تُشترى مباشرة)
@@ -925,6 +927,29 @@ class _VipScreenState extends State<VipScreen> {
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 30), children: [
                 _accountDark(),
+                const SizedBox(height: 14),
+                GestureDetector(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SuperAdminScreen())),
+                  child: Container(
+                    height: 84,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFF4A0A12), Color(0xFF1B0509)]),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _gold.withValues(alpha: 0.7)),
+                    ),
+                    child: Row(children: [
+                      const SizedBox(width: 72, height: 72, child: IgnorePointer(child: SvgaView(src: kSuperLogoSrc, loop: true))),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Super Admin', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+                        Text('أعلى سلطة: لا يُطرد ولا يُنزل عن المايك', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      ])),
+                      const Icon(Icons.chevron_left_rounded, color: Colors.white70),
+                    ]),
+                  ),
+                ),
                 const SizedBox(height: 14),
                 _tabsBar(),
                 const SizedBox(height: 14),

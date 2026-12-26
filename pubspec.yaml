@@ -54,6 +54,7 @@ flutter:
     - assets/store/
     - assets/gifts/
     - assets/gifts/svga/
+    - assets/super/
     - assets/game_covers/
     - assets/theme/
     - assets/icons/
