@@ -139,6 +139,7 @@ class FramedAvatar extends StatelessWidget {
   final String? honorKey; // إجبار إطار شرف بعينه (للمحاكاة)
   final FrameTune? tune; // إجبار قيم الضبط (للمحاكاة)
   final String? userId; // لإظهار إطار Super Admin لصاحبه
+  final bool forceSuper; // للمعاينة
   const FramedAvatar(
       {super.key,
       required this.child,
@@ -149,7 +150,8 @@ class FramedAvatar extends StatelessWidget {
       this.honorPts = 0,
       this.honorKey,
       this.tune,
-      this.userId});
+      this.userId,
+      this.forceSuper = false});
 
   /// مفتاح إطار الشرف المراد عرضه (مثل iron3) أو null.
   String? _honorKey() {
@@ -167,7 +169,7 @@ class FramedAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (selFrame != 'none' && SuperAdmins.has(userId)) {
+    if (selFrame != 'none' && (forceSuper || SuperAdmins.has(userId))) {
       var side = size / 0.43 * 0.96;
       var h = side * 296 / 338;
       var left = (size - side) / 2;

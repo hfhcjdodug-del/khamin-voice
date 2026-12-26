@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../honor.dart';
 import '../main.dart';
+import '../super_admin.dart';
 import '../shop_screen.dart';
 import '../store_meta.dart';
 import '../theme.dart';
@@ -217,7 +218,7 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         backgroundColor: const Color(0xFFFFF7FA),
         appBar: AppBar(
@@ -563,6 +564,28 @@ class _LookScreenState extends State<LookScreen> {
     ]);
   }
 
+  Widget _suitTab() {
+    final on = SuperAdmins.me;
+    return ListView(padding: const EdgeInsets.all(14), children: [
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: on ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(14)),
+        child: Text(on ? 'بدلة Super Admin فعّالة على حسابك وتظهر تلقائياً للجميع' : 'لا تملك Super Admin بعد. تظهر لك البدلة هنا ويمكنك تجربتها.',
+            textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      const SizedBox(height: 12),
+      const SuperSuitShowcase(dark: false),
+      if (!on) ...[
+        const SizedBox(height: 12),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB91C1C), minimumSize: const Size.fromHeight(50)),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SuperAdminScreen())),
+          child: const Text('شراء Super Admin', style: TextStyle(fontWeight: FontWeight.w900)),
+        ),
+      ],
+    ]);
+  }
+
   Widget _titlesTab() {
     final codes = _titles.where((c) => titleAsset(c) != null).toList()..sort();
     if (codes.isEmpty) {
@@ -617,12 +640,12 @@ class _LookScreenState extends State<LookScreen> {
             labelColor: C.rose,
             unselectedLabelColor: C.inkSoft,
             isScrollable: true,
-            tabs: [Tab(text: 'الدخوليات'), Tab(text: 'الإطارات'), Tab(text: 'الفقاعات'), Tab(text: 'الألقاب')],
+            tabs: [Tab(text: 'الدخوليات'), Tab(text: 'الإطارات'), Tab(text: 'الفقاعات'), Tab(text: 'الألقاب'), Tab(text: 'بدلة السوبر أدمن')],
           ),
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator(color: C.pink))
-            : TabBarView(children: [_entriesTab(), _framesTab(), _bubblesTab(), _titlesTab()]),
+            : TabBarView(children: [_entriesTab(), _framesTab(), _bubblesTab(), _titlesTab(), _suitTab()]),
       ),
     );
   }

@@ -334,9 +334,11 @@ extension _RoomUi on _RoomScreenState {
               tip: 'المتواجدون',
               badge: PositionedDirectional(
                   end: -4, bottom: -2, child: Text('${_participants.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)))),
-          if (SuperAdmins.me)
+          if (true)
             GestureDetector(
-              onTap: () => showSuperBombSheet(context, widget.roomId),
+              onTap: () => SuperAdmins.me
+                  ? showSuperBombSheet(context, widget.roomId)
+                  : Navigator.push(context, MaterialPageRoute(builder: (_) => const SuperAdminScreen())),
               child: const SizedBox(width: 40, height: 40, child: IgnorePointer(child: SvgaView(src: kSuperLogoSrc, loop: true))),
             ),
           if (admin) ib(Icons.settings_outlined, _adminSheet, tip: 'إعدادات الغرفة'),

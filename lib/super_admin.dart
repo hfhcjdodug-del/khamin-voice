@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'main.dart';
+import 'screens/vip_tools.dart' show FramedAvatar;
 import 'svga.dart';
 import 'theme.dart';
 
@@ -381,7 +382,9 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
             child: Text('اشتراكك فعّال حتى ${_exp!.toLocal().toString().substring(0, 10)}',
                 textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
           ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
+        const SuperSuitShowcase(),
+        const SizedBox(height: 14),
         _perk('لا يمكن لأحد طردك من أي غرفة، حتى صاحب الغرفة'),
         _perk('لا يمكن إنزالك عن المايك أو إغلاقه أو كتمه، حتى من صاحب الغرفة'),
         _perk('تطرد أي شخص من أي غرفة ما عدا صاحب الغرفة'),
@@ -461,5 +464,66 @@ class _SuperOffersScreen extends StatelessWidget {
         ),
       ]),
     );
+  }
+}
+
+
+/// عرض «بدلة Super Admin»: كل العناصر متحركة، ويمكن لأي مستخدم مشاهدتها.
+class SuperSuitShowcase extends StatelessWidget {
+  final bool dark;
+  const SuperSuitShowcase({super.key, this.dark = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = dark ? Colors.white : const Color(0xFF1F2937);
+    Widget card(String title, Widget child, {double h = 96}) => Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: dark ? const Color(0x33FFFFFF) : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0x66F5C76A)),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(height: h, child: Center(child: child)),
+            const SizedBox(height: 6),
+            Text(title, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 12.5)),
+          ]),
+        );
+    Widget play(String t, VoidCallback f, Color c) => SizedBox(
+          height: 46,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: c),
+            onPressed: f,
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text(t, style: const TextStyle(fontWeight: FontWeight.w900)),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 1.25,
+        children: [
+          card('الشارة', const SuperBadge(height: 34)),
+          card('اللقب', const SuperTitle(height: 70)),
+          card(
+              'الإطار',
+              FramedAvatar(
+                size: 52,
+                forceSuper: true,
+                child: const CircleAvatar(radius: 26, backgroundColor: Color(0xFF3A2E1E), child: Icon(Icons.person_rounded, color: Color(0xFFBFAE8A))),
+              ),
+              h: 110),
+          card('شارة الشرف', const SuperHonor(size: 52)),
+        ],
+      ),
+      const SizedBox(height: 12),
+      play('تشغيل الدخولية', () => showSuperEntrance(context, name: 'Super Admin'), const Color(0xFFB91C1C)),
+      const SizedBox(height: 8),
+      play('تشغيل قصف المايكات', () => showSuperBomb(context, name: 'Super Admin'), const Color(0xFFB45309)),
+    ]);
   }
 }
