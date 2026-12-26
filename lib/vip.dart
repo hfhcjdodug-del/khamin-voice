@@ -929,6 +929,7 @@ class _VipScreenState extends State<VipScreen> {
                 _accountDark(),
                 const SizedBox(height: 14),
                 GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SuperAdminScreen())),
                   child: Container(
                     height: 84,

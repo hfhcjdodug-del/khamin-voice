@@ -63,6 +63,7 @@ class SuperBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SuperAdminScreen())),
         child: SizedBox(
           width: height * 400 / 129,
@@ -79,6 +80,7 @@ class SuperTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => showDialog(
           context: context,
           builder: (_) => Dialog(
@@ -366,6 +368,7 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
         GestureDetector(
+        behavior: HitTestBehavior.opaque,
           onTap: _offers,
           child: SizedBox(
               height: 230,
