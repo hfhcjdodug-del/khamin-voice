@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../entry_tune.dart';
+import '../fx_slots.dart';
 import '../main.dart';
 import '../store_meta.dart';
 import '../super_admin.dart';
@@ -11,7 +12,8 @@ class EntryTuneArgs {
   final String key, label, src;
   final String stage; // square | screen | tall
   final bool cover;
-  const EntryTuneArgs({required this.key, required this.label, required this.src, required this.stage, this.cover = false});
+  final double? aspect;
+  const EntryTuneArgs({required this.key, required this.label, required this.src, required this.stage, this.cover = false, this.aspect});
 }
 
 /// قائمة الدخوليات القابلة للضبط.
@@ -64,9 +66,15 @@ class _EntryTuneListScreenState extends State<EntryTuneListScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: C.pink))
           : ListView(padding: const EdgeInsets.all(12), children: [
-              _tile(const EntryTuneArgs(key: 'super', label: 'دخولية Super Admin', src: kSuperEntrySrc, stage: 'tall')),
-              for (final l in [4, 5, 6])
-                _tile(EntryTuneArgs(key: 'vip:$l', label: 'دخولية VIP $l', src: kVipEntrySvga[l]!, stage: 'screen', cover: true)),
+              _tile(EntryTuneArgs(key: 'super', label: 'دخولية Super Admin', src: kSuperEntrySrc, stage: 'tall')),
+              for (final l in [1, 2, 3, 4, 5, 6])
+                if (FxSlots.has('entry:vip$l') || kVipEntrySvga.containsKey(l))
+                  _tile(EntryTuneArgs(
+                      key: 'vip:$l',
+                      label: 'دخولية VIP $l',
+                      src: FxSlots.src('entry:vip$l', kVipEntrySvga[l] ?? ''),
+                      stage: 'screen',
+                      cover: FxSlots.active('entry:vip$l')?.fullscreen ?? true)),
               for (final e in kStoreEntrySvga.entries)
                 _tile(EntryTuneArgs(key: 'store:${e.key}', label: 'متجر · ${_names[e.key] ?? e.key}', src: e.value, stage: 'square')),
             ]),
@@ -132,7 +140,7 @@ class _EntryTuneScreenState extends State<EntryTuneScreen> {
   Widget build(BuildContext context) {
     final a = widget.args;
     final ms = MediaQuery.sizeOf(context);
-    final ratio = a.stage == 'square' ? 1.0 : a.stage == 'tall' ? 2 / 3 : ms.width / ms.height;
+    final ratio = a.aspect ?? (a.stage == 'square' ? 1.0 : a.stage == 'tall' ? 2 / 3 : ms.width / ms.height);
     final name = _name.text.trim().isEmpty ? 'الاسم' : _name.text.trim();
     return Scaffold(
       appBar: AppBar(title: Text(a.label)),

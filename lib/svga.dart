@@ -272,7 +272,7 @@ class SvgaMovie {
 
   /// الملفات المضمّنة تُحمَّل وتُفكّ مرة واحدة وتُشارَك بين كل العناصر.
   static Future<SvgaMovie> load(String src) {
-    if (!src.startsWith('asset:') && !(src.contains('/fx/') && !src.contains('_entry') && !src.contains('_bomb'))) return _load(src);
+    if (!src.startsWith('asset:') && !(src.contains('/fx/') && !src.split('/').last.contains('entry') && !src.split('/').last.contains('bomb'))) return _load(src);
     return _cache.putIfAbsent(src, () => _load(src).catchError((e) {
           _cache.remove(src);
           throw e;

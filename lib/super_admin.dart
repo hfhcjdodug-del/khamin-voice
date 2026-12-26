@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'entry_tune.dart';
+import 'fx_slots.dart';
 import 'main.dart';
 import 'screens/vip_tools.dart' show FramedAvatar;
 import 'svga.dart';
@@ -22,6 +23,7 @@ class SuperAdmins {
         ..addEntries(rows.map((r) =>
             MapEntry(r['user_id'] as String, DateTime.parse(r['expires_at'].toString()))));
       rev.value++;
+      FxSlots.load();
       if (_m.isNotEmpty) {
         // تحميل مسبق صامت للتأثيرات الخفيفة كي تظهر فوراً
         () async {
@@ -46,13 +48,14 @@ class SuperAdmins {
 }
 
 const kFxBase = 'https://raw.githubusercontent.com/hfhcjdodug-del/khamin-voice/main/fx/';
-const kSuperFrameSrc = '${kFxBase}sa_frame.svga';
-const kSuperEntrySrc = '${kFxBase}sa_entry.svga';
-const kSuperBombSrc = '${kFxBase}sa_bomb.svga';
-const kSuperHonorSrc = '${kFxBase}sa_honor.svga';
-const kSuperLogoSrc = '${kFxBase}sa_logo.svga';
-const kSuperBadgeSrc = '${kFxBase}sa_badge.svga';
-const kSuperTitleSrc = '${kFxBase}sa_title.svga';
+const kSuperEntrySrcDefault = '${kFxBase}sa_entry.svga';
+String get kSuperFrameSrc => FxSlots.src('sa:frame', '${kFxBase}sa_frame.svga');
+String get kSuperEntrySrc => FxSlots.src('entry:super', kSuperEntrySrcDefault);
+String get kSuperBombSrc => FxSlots.src('sa:bomb', '${kFxBase}sa_bomb.svga');
+String get kSuperHonorSrc => FxSlots.src('sa:honor', '${kFxBase}sa_honor.svga');
+String get kSuperLogoSrc => FxSlots.src('sa:logo', '${kFxBase}sa_logo.svga');
+String get kSuperBadgeSrc => FxSlots.src('sa:badge', '${kFxBase}sa_badge.svga');
+String get kSuperTitleSrc => FxSlots.src('sa:title', '${kFxBase}sa_title.svga');
 const kSuperTitleText = 'صاحب هذا اللقب يملك سلطة داخل عالم هاي عرب';
 
 // ---------------------------------------------------------------- عناصر العرض
@@ -69,7 +72,7 @@ class SuperBadge extends StatelessWidget {
         child: SizedBox(
           width: height * 400 / 129,
           height: height,
-          child: const IgnorePointer(child: SvgaView(src: kSuperBadgeSrc, loop: true)),
+          child: IgnorePointer(child: SvgaView(src: kSuperBadgeSrc, loop: true)),
         ),
       );
 }
@@ -98,7 +101,7 @@ class SuperTitle extends StatelessWidget {
                 SizedBox(
                     width: 110,
                     height: 132,
-                    child: const SvgaView(src: kSuperTitleSrc, loop: true)),
+                    child: SvgaView(src: kSuperTitleSrc, loop: true)),
                 const SizedBox(height: 8),
                 const Text(kSuperTitleText,
                     textAlign: TextAlign.center,
@@ -110,7 +113,7 @@ class SuperTitle extends StatelessWidget {
         child: SizedBox(
           width: height * 277 / 334,
           height: height,
-          child: const IgnorePointer(child: SvgaView(src: kSuperTitleSrc, loop: true)),
+          child: IgnorePointer(child: SvgaView(src: kSuperTitleSrc, loop: true)),
         ),
       );
 }
@@ -124,46 +127,23 @@ class SuperHonor extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: size * 400 / 296 * 1.15,
         height: size * 1.15,
-        child: const IgnorePointer(child: SvgaView(src: kSuperHonorSrc, loop: true)),
+        child: IgnorePointer(child: SvgaView(src: kSuperHonorSrc, loop: true)),
       );
 }
 
 // ---------------------------------------------------------------- الدخولية
 
 /// دخولية Super Admin: ملء الشاشة (2:3) مع اسم المستخدم داخل اللوحة السفلية.
-Future<void> showSuperEntrance(BuildContext context, {required String name}) async {
-  final ov = Overlay.maybeOf(context, rootOverlay: true);
-  if (ov == null) return;
-  final sz = MediaQuery.sizeOf(context);
-  final w = (sz.height * 2 / 3) < sz.width ? sz.height * 2 / 3 : sz.width;
-  final h = w * 1.5;
-  late OverlayEntry fx;
-  var closed = false;
-  void close() {
-    if (closed) return;
-    closed = true;
-    fx.remove();
-  }
-
-  fx = OverlayEntry(
-    builder: (_) => IgnorePointer(
-      child: Center(
-        child: SizedBox(
-          width: w,
-          height: h,
-          child: SvgaView(
-              src: kSuperEntrySrc,
-              sound: true,
-              overlay: (r) => entryNameOverlay(r, EntryTune.of('super'), name),
-              onDone: close,
-              onFail: (_) => Future<void>.delayed(const Duration(seconds: 2), close)),
-        ),
-      ),
-    ),
-  );
-  ov.insert(fx);
-  await Future<void>.delayed(const Duration(seconds: 9));
-  close();
+Future<void> showSuperEntrance(BuildContext context, {required String name}) {
+  final slot = FxSlots.active('entry:super');
+  return showEntryFx(context,
+      src: slot?.url ?? kSuperEntrySrcDefault,
+      fullscreen: slot?.fullscreen ?? false,
+      w: (slot?.w ?? 400).toDouble(),
+      h: (slot?.h ?? 600).toDouble(),
+      tuneKey: 'super',
+      name: name,
+      seconds: 9);
 }
 
 /// تأثير القصف/الطيور فوق الغرفة.
@@ -352,7 +332,7 @@ class _SuperAdminScreenState extends State<SuperAdminScreen> {
           onTap: _offers,
           child: SizedBox(
               height: 230,
-              child: const SvgaView(src: kSuperLogoSrc, loop: true)),
+              child: SvgaView(src: kSuperLogoSrc, loop: true)),
         ),
         const Center(
             child: Text('اضغط على الشعار لمشاهدة العروض والتأثيرات',

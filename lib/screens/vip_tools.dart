@@ -16,6 +16,7 @@ import '../frame_tune.dart';
 import '../svga.dart';
 import '../super_admin.dart';
 import '../entry_tune.dart';
+import '../fx_slots.dart';
 import '../honor.dart';
 import '../honor_frames_meta.dart';
 import '../theme.dart';
@@ -188,7 +189,7 @@ class FramedAvatar extends StatelessWidget {
         height: size,
         child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
           child,
-          Positioned(left: left, top: top, width: side, height: h, child: const IgnorePointer(child: SvgaView(src: kSuperFrameSrc, loop: true))),
+          Positioned(left: left, top: top, width: side, height: h, child: IgnorePointer(child: SvgaView(src: kSuperFrameSrc, loop: true))),
         ]),
       );
     }
@@ -563,37 +564,20 @@ Future<void> showVipEntrance(BuildContext context,
     close();
     return;
   }
-  if (entryCode == null && kVipEntrySvga.containsKey(level.clamp(0, 6))) {
-    final ov = Overlay.maybeOf(context, rootOverlay: true);
-    if (ov == null) return;
-    final sh = MediaQuery.sizeOf(context).height;
-    late OverlayEntry fx;
-    var closed = false;
-    void close() {
-      if (closed) return;
-      closed = true;
-      fx.remove();
+  if (entryCode == null) {
+    final lv = level.clamp(0, 6);
+    final slot = FxSlots.active('entry:vip$lv');
+    final builtIn = kVipEntrySvga[lv];
+    if (slot != null || builtIn != null) {
+      await showEntryFx(context,
+          src: slot?.url ?? builtIn!,
+          fullscreen: slot?.fullscreen ?? true,
+          w: (slot?.w ?? 0).toDouble(),
+          h: (slot?.h ?? 0).toDouble(),
+          tuneKey: 'vip:$lv',
+          name: name);
+      return;
     }
-
-    fx = OverlayEntry(
-      builder: (_) => IgnorePointer(
-        child: Stack(children: [
-          Positioned.fill(
-            child: SvgaView(
-                src: kVipEntrySvga[level.clamp(0, 6)]!,
-                cover: true,
-                sound: true,
-                overlay: (r) => entryNameOverlay(r, EntryTune.of('vip:${level.clamp(0, 6)}'), name),
-                onDone: close,
-                onFail: (_) => Future<void>.delayed(const Duration(seconds: 2), close)),
-          ),
-        ]),
-      ),
-    );
-    ov.insert(fx);
-    await Future<void>.delayed(const Duration(seconds: 12));
-    close();
-    return;
   }
   if (!store && level < 1) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);

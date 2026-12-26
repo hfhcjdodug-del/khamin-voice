@@ -340,7 +340,7 @@ extension _RoomUi on _RoomScreenState {
               onTap: () => SuperAdmins.me
                   ? showSuperBombSheet(context, widget.roomId)
                   : Navigator.push(context, MaterialPageRoute(builder: (_) => const SuperAdminScreen())),
-              child: const SizedBox(width: 40, height: 40, child: IgnorePointer(child: SvgaView(src: kSuperLogoSrc, loop: true))),
+              child: SizedBox(width: 40, height: 40, child: IgnorePointer(child: SvgaView(src: kSuperLogoSrc, loop: true))),
             ),
           if (admin) ib(Icons.settings_outlined, _adminSheet, tip: 'إعدادات الغرفة'),
           ib(Icons.reply_rounded, _shareRoom, tip: 'مشاركة'),

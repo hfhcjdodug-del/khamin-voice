@@ -5,6 +5,7 @@ import '../honor_frames_meta.dart';
 import '../main.dart';
 import '../theme.dart';
 import 'entry_tune_screen.dart';
+import 'fx_studio_screen.dart';
 import 'vip_tools.dart';
 
 /// قائمة كل الإطارات القابلة للضبط: إطارات المتجر، إطارات VIP، إطارات مستوى الشرف.
@@ -70,6 +71,16 @@ class _FrameTuneListScreenState extends State<FrameTuneListScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: C.pink))
           : ListView(padding: const EdgeInsets.all(12), children: [
+              ListTile(
+                tileColor: const Color(0xFFDCFCE7),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                leading: const Icon(Icons.movie_creation_rounded),
+                title: const Text('استوديو التأثيرات', style: TextStyle(fontWeight: FontWeight.w900)),
+                subtitle: const Text('رفع دخوليات ومظاهر SVGA ونشرها مباشرة'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FxStudioScreen())),
+              ),
+              const SizedBox(height: 8),
               ListTile(
                 tileColor: const Color(0xFFFEF3C7),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

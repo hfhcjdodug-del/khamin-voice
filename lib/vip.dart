@@ -15,6 +15,7 @@ import 'widgets/gem_icon.dart';
 import 'widgets/vip_name_badge.dart';
 import 'widgets/vip_entry_preview.dart';
 import 'store_meta.dart';
+import 'fx_slots.dart';
 import 'super_admin.dart';
 import 'svga.dart';
 
@@ -821,7 +822,7 @@ class _VipScreenState extends State<VipScreen> {
           ]),
         ]),
         const SizedBox(height: 14),
-        if (kVipEntrySvga.containsKey(t.level)) ...[
+        if (kVipEntrySvga.containsKey(t.level) || FxSlots.has('entry:vip${t.level}')) ...[
           Center(child: VipEntryPreview(level: t.level)),
           label('الدخولية: تملأ شاشة الغرفة لكل الموجودين عند دخولك'),
         ] else ...[
@@ -940,7 +941,7 @@ class _VipScreenState extends State<VipScreen> {
                       border: Border.all(color: _gold.withValues(alpha: 0.7)),
                     ),
                     child: Row(children: [
-                      const SizedBox(width: 72, height: 72, child: IgnorePointer(child: SvgaView(src: kSuperLogoSrc, loop: true))),
+                      SizedBox(width: 72, height: 72, child: IgnorePointer(child: SvgaView(src: kSuperLogoSrc, loop: true))),
                       const SizedBox(width: 10),
                       const Expanded(
                           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [

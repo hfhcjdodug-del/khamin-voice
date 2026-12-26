@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../store_meta.dart';
+import '../fx_slots.dart';
 import '../svga.dart';
 
 /// معاينة دخولية VIP4+: صورة ثابتة، وعند النقر تعمل الحركة مصغّرة مكان الصورة ثم تعود الصورة.
@@ -18,7 +19,8 @@ class _VipEntryPreviewState extends State<VipEntryPreview> {
 
   @override
   Widget build(BuildContext context) {
-    final src = kVipEntrySvga[widget.level];
+    final slot = FxSlots.active('entry:vip${widget.level}');
+    final src = slot?.url ?? kVipEntrySvga[widget.level];
     if (src == null) return const SizedBox.shrink();
     final h = widget.height;
     return Column(mainAxisSize: MainAxisSize.min, children: [
@@ -31,7 +33,16 @@ class _VipEntryPreviewState extends State<VipEntryPreview> {
           height: h,
           width: h * 9 / 16 + 40,
           child: Stack(alignment: Alignment.center, children: [
-            if (!_play) Image.asset('assets/vip/entry_${widget.level}.webp', height: h, fit: BoxFit.contain),
+            if (!_play)
+              slot?.cover != null
+                  ? Image.network(slot!.cover!, height: h, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink())
+                  : (kVipEntrySvga.containsKey(widget.level) && slot == null)
+                      ? Image.asset('assets/vip/entry_${widget.level}.webp', height: h, fit: BoxFit.contain)
+                      : Container(
+                          width: h * 9 / 16,
+                          height: h,
+                          decoration: BoxDecoration(color: const Color(0xFF14101F), borderRadius: BorderRadius.circular(16)),
+                        ),
             if (_play)
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
@@ -52,7 +63,7 @@ class _VipEntryPreviewState extends State<VipEntryPreview> {
                         _err = 'تعذر تشغيل الحركة';
                       });
                     },
-                    cover: true,
+                    cover: slot?.fullscreen ?? true,
                   ),
                 ),
               ),
