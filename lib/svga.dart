@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert' show ByteConversionSinkBase;
-import 'dart:io' show ZLibDecoder;
+import 'dart:io' show Directory, File, ZLibDecoder;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -272,7 +272,7 @@ class SvgaMovie {
 
   /// الملفات المضمّنة تُحمَّل وتُفكّ مرة واحدة وتُشارَك بين كل العناصر.
   static Future<SvgaMovie> load(String src) {
-    if (!src.startsWith('asset:')) return _load(src);
+    if (!src.startsWith('asset:') && !(src.contains('/fx/') && !src.contains('_entry') && !src.contains('_bomb'))) return _load(src);
     return _cache.putIfAbsent(src, () => _load(src).catchError((e) {
           _cache.remove(src);
           throw e;
@@ -286,11 +286,51 @@ class SvgaMovie {
       final d = await rootBundle.load(n.startsWith('super/') ? 'assets/$n' : 'assets/gifts/svga/$n');
       bytes = d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes);
     } else {
+      if (src.contains('/fx/')) {
+        final f = _fxFile(src);
+        if (await f.exists() && await f.length() > 0) {
+          try {
+            return await decode(await f.readAsBytes());
+          } catch (_) {
+            try {
+              await f.delete();
+            } catch (_) {}
+          }
+        }
+        await prefetch(src);
+        return decode(await f.readAsBytes());
+      }
       final res = await http.get(Uri.parse(src)).timeout(const Duration(seconds: 20));
       if (res.statusCode != 200) throw 'download failed';
       bytes = res.bodyBytes;
     }
     return decode(bytes);
+  }
+
+  static File _fxFile(String url) {
+    final name = url.split('/').last.split('?').first;
+    final dir = Directory('${Directory.systemTemp.path}/svga_fx');
+    return File('${dir.path}/$name');
+  }
+
+  static final Map<String, Future<void>> _dl = {};
+
+  /// تحميل ملف تأثير من الخادم وحفظه على الهاتف (مرة واحدة).
+  static Future<void> prefetch(String url) {
+    return _dl.putIfAbsent(url, () async {
+      try {
+        final f = _fxFile(url);
+        if (await f.exists() && await f.length() > 0) return;
+        await f.parent.create(recursive: true);
+        final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 90));
+        if (res.statusCode != 200 || res.bodyBytes.isEmpty) throw 'download failed (${res.statusCode})';
+        final tmp = File('${f.path}.part');
+        await tmp.writeAsBytes(res.bodyBytes, flush: true);
+        await tmp.rename(f.path);
+      } finally {
+        _dl.remove(url);
+      }
+    });
   }
 }
 
