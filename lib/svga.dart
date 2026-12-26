@@ -4,6 +4,7 @@ import 'dart:io' show ZLibDecoder;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
@@ -74,11 +75,18 @@ class _Sprite {
   final List<_Frame> frames = [];
 }
 
+class _Audio {
+  String key = '';
+  int startFrame = 0, endFrame = 0, startTime = 0;
+}
+
 class SvgaMovie {
   double w = 0, h = 0;
   int fps = 20, frames = 1;
   final Map<String, ui.Image> images = {};
   final List<_Sprite> sprites = [];
+  final List<_Audio> audios = [];
+  final Map<String, Uint8List> audioBytes = {};
   final Map<String, _Sprite> _mattes = {};
   _Sprite? matteOf(String key) {
     if (_mattes.isEmpty) {
@@ -222,9 +230,32 @@ class SvgaMovie {
           }
         }
         mv.sprites.add(sp);
+      } else if (fn == 5 && w == 2) {
+        final a = _R(r.bytes());
+        final au = _Audio();
+        while (a.more) {
+          final kk = a.varint();
+          final n = kk >> 3;
+          if ((kk & 7) == 2) {
+            final bs = a.bytes();
+            if (n == 1) au.key = String.fromCharCodes(bs);
+          } else if ((kk & 7) == 0) {
+            final v = a.varint();
+            if (n == 2) au.startFrame = v;
+            if (n == 3) au.endFrame = v;
+            if (n == 4) au.startTime = v;
+          } else {
+            a.skip(kk & 7);
+          }
+        }
+        if (au.key.isNotEmpty) mv.audios.add(au);
       } else {
         r.skip(w);
       }
+    }
+    for (final au in mv.audios) {
+      final b = imgBytes.remove(au.key);
+      if (b != null) mv.audioBytes[au.key] = b;
     }
     for (final e in imgBytes.entries) {
       try {
@@ -349,6 +380,9 @@ class SvgaView extends StatefulWidget {
 
   /// true = يملأ المساحة كاملة (قد يقصّ الأطراف)، false = يظهر كاملاً داخل المساحة.
   final bool cover;
+
+  /// تشغيل صوت الملف (إن وُجد) مرة واحدة مع الحركة.
+  final bool sound;
   const SvgaView(
       {super.key,
       required this.src,
@@ -359,7 +393,8 @@ class SvgaView extends StatefulWidget {
       this.slotKey,
       this.slotText,
       this.slotStyle,
-      this.cover = false});
+      this.cover = false,
+      this.sound = false});
 
   @override
   State<SvgaView> createState() => _SvgaViewState();
@@ -369,6 +404,38 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
   late final AnimationController _c = AnimationController(vsync: this);
   SvgaMovie? _mv;
   TextPainter? _tp;
+  final List<AudioPlayer> _players = [];
+  final List<Timer> _timers = [];
+
+  void _startSound(SvgaMovie mv) {
+    if (!widget.sound || widget.loop) return;
+    final fps = mv.fps <= 0 ? 20 : mv.fps;
+    for (final au in mv.audios) {
+      final bytes = mv.audioBytes[au.key];
+      if (bytes == null) continue;
+      final delay = Duration(milliseconds: (au.startFrame * 1000 / fps).round());
+      _timers.add(Timer(delay, () async {
+        if (!mounted) return;
+        try {
+          final pl = AudioPlayer();
+          _players.add(pl);
+          await pl.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
+          await pl.play(BytesSource(bytes, mimeType: 'audio/mpeg'));
+          if (au.startTime > 0) await pl.seek(Duration(milliseconds: au.startTime));
+        } catch (e) {
+          debugPrint('SVGA audio error: $e');
+        }
+      }));
+      if (au.endFrame > au.startFrame) {
+        final end = Duration(milliseconds: (au.endFrame * 1000 / fps).round());
+        _timers.add(Timer(end, () {
+          for (final p in _players) {
+            p.stop();
+          }
+        }));
+      }
+    }
+  }
 
   TextPainter? _makeText() {
     final t = widget.slotText;
@@ -402,6 +469,7 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
       _tp = _makeText();
       setState(() => _mv = mv);
       widget.onReady?.call();
+      _startSound(mv);
       if (widget.loop) {
         _c.repeat();
       } else {
@@ -415,6 +483,13 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
+    for (final t in _timers) {
+      t.cancel();
+    }
+    for (final p in _players) {
+      p.stop();
+      p.dispose();
+    }
     _c.dispose();
     super.dispose();
   }

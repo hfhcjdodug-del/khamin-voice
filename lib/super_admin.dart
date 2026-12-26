@@ -138,6 +138,7 @@ Future<void> showSuperEntrance(BuildContext context, {required String name}) asy
             Positioned.fill(
                 child: SvgaView(
                     src: kSuperEntrySrc,
+                    sound: true,
                     onDone: close,
                     onFail: (_) => Future<void>.delayed(const Duration(seconds: 2), close))),
             Positioned(
@@ -194,6 +195,7 @@ Future<void> showSuperBomb(BuildContext context, {required String name}) async {
             Positioned.fill(
                 child: SvgaView(
                     src: kSuperBombSrc,
+                    sound: true,
                     onDone: close,
                     onFail: (_) => Future<void>.delayed(const Duration(seconds: 2), close))),
             Positioned(

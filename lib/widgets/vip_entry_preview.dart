@@ -42,6 +42,7 @@ class _VipEntryPreviewState extends State<VipEntryPreview> {
                   child: SvgaView(
                     key: ValueKey('vipfx${widget.level}$_play'),
                     src: src,
+                    sound: true,
                     onDone: () {
                       if (mounted) setState(() => _play = false);
                     },
