@@ -84,12 +84,14 @@ class _RoomScreenState extends State<RoomScreen> {
         .order('id', ascending: false)
         .limit(1)
         .listen((rows) async {
-      if (!mounted || rows.isEmpty) return;
-      final id = (rows.first['id'] as num).toInt();
+      if (!mounted) return;
       if (_lastFxId == -1) {
-        _lastFxId = id;
+        // أول بيانات: ما قبلها قديم. إن لم توجد تأثيرات سابقة نبدأ من 0 كي لا يضيع أول قصف.
+        _lastFxId = rows.isEmpty ? 0 : (rows.first['id'] as num).toInt();
         return;
       }
+      if (rows.isEmpty) return;
+      final id = (rows.first['id'] as num).toInt();
       if (id <= _lastFxId) return;
       _lastFxId = id;
       final uid = '${rows.first['user_id']}';
