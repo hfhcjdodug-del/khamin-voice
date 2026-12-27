@@ -27,16 +27,16 @@ const _entrySlots = <_SlotDef>[
   _SlotDef('entry:super', 'دخولية Super Admin', entry: true, tuneKey: 'super'),
 ];
 
-const _vipSlots = <_SlotDef>[
+final _vipSlots = <_SlotDef>[
   for (var i = 1; i <= 6; i++) _SlotDef('badge:vip$i', 'شارة VIP $i (بجانب الاسم)'),
   for (var i = 3; i <= 6; i++) _SlotDef('title:vip$i', 'لقب VIP $i'),
   for (var i = 1; i <= 6; i++) _SlotDef('frame:vip$i', 'إطار VIP $i'),
-  _SlotDef('namebadge:vip6', 'شارة اسم صاحب VIP6 (المتحركة)'),
+  const _SlotDef('namebadge:vip6', 'شارة اسم صاحب VIP6 (المتحركة)'),
 ];
 
-const _waveSlots = <_SlotDef>[
+final _waveSlots = <_SlotDef>[
   for (var i = 2; i <= 6; i++) _SlotDef('wave:vip$i', 'موجات الصوت VIP $i'),
-  _SlotDef('wave:super', 'موجات الصوت Super Admin'),
+  const _SlotDef('wave:super', 'موجات الصوت Super Admin'),
 ];
 
 const _saSlots = <_SlotDef>[
