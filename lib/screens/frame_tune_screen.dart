@@ -95,6 +95,13 @@ class _FrameTuneListScreenState extends State<FrameTuneListScreen> {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: _tile('إطار Super Admin', 'super', const FrameTuneScreenArgs(key: 'super', label: 'Super Admin', forceSuper: true)),
               ),
+              _h('موجات الصوت حول المايك'),
+              for (final w in ['2', '3', '4', '5', '6', 'super'])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: _tile(w == 'super' ? 'موجات Super Admin' : 'موجات VIP $w', 'wave:$w',
+                      FrameTuneScreenArgs(key: 'wave:$w', label: w == 'super' ? 'موجات Super Admin' : 'موجات VIP $w', selFrame: 'none', waveKey: w)),
+                ),
               _h('إطارات المتجر'),
               for (final it in _store)
                 Padding(
@@ -125,7 +132,8 @@ class FrameTuneScreenArgs {
   final int vipLevel;
   final String? honorKey;
   final bool forceSuper;
-  const FrameTuneScreenArgs({required this.key, required this.label, this.selFrame, this.vipLevel = 0, this.honorKey, this.forceSuper = false});
+  final String? waveKey;
+  const FrameTuneScreenArgs({required this.key, required this.label, this.selFrame, this.vipLevel = 0, this.honorKey, this.forceSuper = false, this.waveKey});
 }
 
 /// وجه تجريبي بدل صورة شخصية حقيقية.
@@ -227,6 +235,8 @@ class _FrameTuneScreenState extends State<FrameTuneScreen> {
                       vipLevel: a.vipLevel,
                       honorKey: a.honorKey,
                       forceSuper: a.forceSuper,
+                      forceWave: a.waveKey != null,
+                      waveKey: a.waveKey,
                       tune: _t,
                       child: const SampleFace(),
                     ),

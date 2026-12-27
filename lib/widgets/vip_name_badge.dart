@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../entry_tune.dart';
+import '../fx_slots.dart';
 import '../svga.dart';
 
 /// شارة VIP6 المتحركة باسم المستخدم داخلها. لا تظهر لمن مستواه الفعلي أقل من 6.
-/// الاسم يُرسم وقت العرض في خانة طبقة «Admin» الأصلية، فلا حاجة لملف لكل مستخدم.
-/// نسبة الشارة 310×68 ثابتة؛ المستدعي يحدد الارتفاع فقط.
+/// الملف المضمّن: الاسم يُرسم في خانة طبقة «Admin» الأصلية (بدون طبقة اللمعان الكريمية).
+/// إن رُفعت شارة بديلة من الاستوديو فالاسم يوضع حسب ضبط المحاكاة (namebadge:vip6).
 class VipNameBadge extends StatelessWidget {
   final int level;
   final String name;
@@ -17,6 +19,19 @@ class VipNameBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (level < minLevel || name.trim().isEmpty) return const SizedBox.shrink();
+    final s = FxSlots.active('namebadge:vip6');
+    if (s != null && (s.w ?? 0) > 0 && (s.h ?? 0) > 0) {
+      return SizedBox(
+        width: height * s.w! / s.h!,
+        height: height,
+        child: SvgaView(
+          key: ValueKey(s.url),
+          src: s.url!,
+          loop: true,
+          overlay: (r) => entryNameOverlay(r, EntryTune.of('namebadge:vip6'), name),
+        ),
+      );
+    }
     return SizedBox(
       width: height * ratio,
       height: height,
@@ -24,6 +39,7 @@ class VipNameBadge extends StatelessWidget {
         src: 'asset:vip6_badge.svga',
         loop: true,
         slotKey: 'img_117',
+        hideKeys: const {'img_187'},
         slotText: name,
         slotStyle: const TextStyle(
           color: Colors.white,

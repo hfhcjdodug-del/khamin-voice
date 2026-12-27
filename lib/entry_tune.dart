@@ -17,6 +17,7 @@ class EntryTune {
     'vip:4': EntryTune(x: 0.5, y: 0.85, w: 0.6, size: 0.055),
     'vip:5': EntryTune(x: 0.5, y: 0.85, w: 0.6, size: 0.055),
     'vip:6': EntryTune(x: 0.5, y: 0.85, w: 0.6, size: 0.055),
+    'namebadge:vip6': EntryTune(x: 0.5, y: 0.5, w: 0.62, size: 0.07),
   };
 
   static final Map<String, EntryTune> _m = {};

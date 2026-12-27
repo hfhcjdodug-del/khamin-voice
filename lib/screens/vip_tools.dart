@@ -142,6 +142,9 @@ class FramedAvatar extends StatelessWidget {
   final FrameTune? tune; // إجبار قيم الضبط (للمحاكاة)
   final String? userId; // لإظهار إطار Super Admin لصاحبه
   final bool forceSuper; // للمعاينة
+  final bool speaking; // موجات الصوت أثناء الكلام
+  final bool forceWave; // للمحاكاة
+  final String? waveKey; // '2'..'6' أو 'super' (لإجبار الموجة في المحاكاة)
   const FramedAvatar(
       {super.key,
       required this.child,
@@ -153,7 +156,10 @@ class FramedAvatar extends StatelessWidget {
       this.honorKey,
       this.tune,
       this.userId,
-      this.forceSuper = false});
+      this.forceSuper = false,
+      this.speaking = false,
+      this.forceWave = false,
+      this.waveKey});
 
   /// مفتاح إطار الشرف المراد عرضه (مثل iron3) أو null.
   String? _honorKey() {
@@ -171,6 +177,36 @@ class FramedAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final base = _buildFramed(context);
+    if (!(speaking || forceWave)) return base;
+    final wk = waveKey ?? (SuperAdmins.has(userId) ? 'super' : (vipLevel >= 2 ? '${vipLevel.clamp(2, 6)}' : null));
+    if (wk == null) return base;
+    final slot = FxSlots.active('wave:${wk == 'super' ? 'super' : 'vip$wk'}') ?? FxSlots.active('wave:vip6');
+    final src = slot?.url ?? kWaveDefaultSrc;
+    final ar = (slot?.w != null && slot?.h != null && slot!.h! > 0) ? slot.w! / slot.h! : 1.0;
+    var side = size / 0.58;
+    var hgt = side / ar;
+    var left = (size - side) / 2;
+    var top = (size - hgt) / 2;
+    final t = tune ?? FrameTune.of('wave:$wk');
+    if (t.scale != 1 || t.dx != 0 || t.dy != 0) {
+      final ns = side * t.scale, nh = hgt * t.scale;
+      left = left - (ns - side) / 2 + t.dx * size;
+      top = top - (nh - hgt) / 2 + t.dy * size;
+      side = ns;
+      hgt = nh;
+    }
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+        Positioned(left: left, top: top, width: side, height: hgt, child: IgnorePointer(child: SvgaView(src: src, loop: true, maxDim: 256))),
+        base,
+      ]),
+    );
+  }
+
+  Widget _buildFramed(BuildContext context) {
     if (selFrame != 'none' && (forceSuper || SuperAdmins.has(userId))) {
       var side = size / 0.43 * 0.96;
       var h = side * 296 / 338;
@@ -224,7 +260,14 @@ class FramedAvatar extends StatelessWidget {
       h = side;
       left = (size - side) / 2;
       top = (size - side) / 2;
-      img = custom
+      final vslot = useVip ? FxSlots.active('frame:vip$lvl') : null;
+      if (vslot != null && (vslot.w ?? 0) > 0 && (vslot.h ?? 0) > 0) {
+        h = side * vslot.h! / vslot.w!;
+        top = (size - h) / 2;
+      }
+      img = vslot != null
+          ? SvgaView(src: vslot.url!, loop: true)
+          : custom
           ? NetImage(frameUrl!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())
           : official
               ? Sheen(level: 3, child: Image.asset('assets/store/$selFrame.webp', fit: BoxFit.contain))
@@ -330,6 +373,7 @@ Widget rowAvatar(Map? r, String name, double size, {bool speaking = false}) => F
       frameUrl: r?['frame_url'] as String?,
       selFrame: r?['sel_frame'] as String?,
       honorPts: (r?['honor_pts'] as num?)?.toInt() ?? 0,
+      speaking: speaking,
       child: Avatar(name: name, url: r?['avatar_url'] as String?, size: size, speaking: speaking),
     );
 
@@ -338,8 +382,25 @@ Widget rowAvatar(Map? r, String name, double size, {bool speaking = false}) => F
 // ============================================================================
 
 String? titleAsset(String code) {
-  final m = RegExp(r'^vip([1-6])$').firstMatch(code);
+  final m = RegExp(r'^vip([3-6])$').firstMatch(code);
   return m == null ? null : 'assets/vip/title_${m.group(1)}.png';
+}
+
+/// لقب VIP: ملف SVGA مرفوع من الاستوديو إن وُجد، وإلا الصورة المضمّنة (من VIP3).
+class VipTitleImage extends StatelessWidget {
+  final int level;
+  final double height;
+  const VipTitleImage({super.key, required this.level, this.height = 36});
+
+  @override
+  Widget build(BuildContext context) {
+    if (level < 3 || level > 6) return const SizedBox.shrink();
+    final s = FxSlots.active('title:vip$level');
+    if (s != null && (s.w ?? 0) > 0 && (s.h ?? 0) > 0) {
+      return SizedBox(width: height * s.w! / s.h!, height: height, child: SvgaView(src: s.url!, loop: true));
+    }
+    return Image.asset('assets/vip/title_$level.png', height: height, fit: BoxFit.contain);
+  }
 }
 
 class TitlesRow extends StatelessWidget {
@@ -359,7 +420,7 @@ class TitlesRow extends StatelessWidget {
         padding: EdgeInsets.zero,
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => Image.asset(titleAsset(items[i])!, height: height, fit: BoxFit.contain),
+        itemBuilder: (_, i) => VipTitleImage(level: int.parse(items[i].substring(3)), height: height),
       ),
     );
   }

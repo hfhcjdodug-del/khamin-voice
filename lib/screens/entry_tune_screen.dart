@@ -67,6 +67,12 @@ class _EntryTuneListScreenState extends State<EntryTuneListScreen> {
           ? const Center(child: CircularProgressIndicator(color: C.pink))
           : ListView(padding: const EdgeInsets.all(12), children: [
               _tile(EntryTuneArgs(key: 'super', label: 'دخولية Super Admin', src: kSuperEntrySrc, stage: 'tall')),
+              _tile(EntryTuneArgs(
+                  key: 'namebadge:vip6',
+                  label: 'شارة اسم VIP6 (مخصّصة من الاستوديو)',
+                  src: FxSlots.src('namebadge:vip6', 'asset:vip6_badge.svga'),
+                  stage: 'tall',
+                  aspect: (FxSlots.active('namebadge:vip6')?.w ?? 310) / (FxSlots.active('namebadge:vip6')?.h ?? 68))),
               for (final l in [1, 2, 3, 4, 5, 6])
                 if (FxSlots.has('entry:vip$l') || kVipEntrySvga.containsKey(l))
                   _tile(EntryTuneArgs(

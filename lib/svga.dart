@@ -84,6 +84,7 @@ class SvgaMovie {
   double w = 0, h = 0;
   int fps = 20, frames = 1;
   final Map<String, ui.Image> images = {};
+  final Map<String, Size> imgSize = {};
   final List<_Sprite> sprites = [];
   final List<_Audio> audios = [];
   final Map<String, Uint8List> audioBytes = {};
@@ -167,7 +168,7 @@ class SvgaMovie {
     return out.takeBytes();
   }
 
-  static Future<SvgaMovie> decode(Uint8List data) async {
+  static Future<SvgaMovie> decode(Uint8List data, {int? maxDim}) async {
     if (data.length > 1 && data[0] == 0x50 && data[1] == 0x4b) {
       throw 'SVGA 1.x غير مدعوم';
     }
@@ -259,7 +260,17 @@ class SvgaMovie {
     }
     for (final e in imgBytes.entries) {
       try {
-        final codec = await ui.instantiateImageCodec(e.value);
+        final b = e.value;
+        int? tw;
+        if (maxDim != null && b.length > 24 && b[0] == 0x89 && b[1] == 0x50) {
+          final ow = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
+          final oh = (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23];
+          if (ow > maxDim) {
+            tw = maxDim;
+            mv.imgSize[e.key] = Size(ow.toDouble(), oh.toDouble());
+          }
+        }
+        final codec = await ui.instantiateImageCodec(b, targetWidth: tw);
         mv.images[e.key] = (await codec.getNextFrame()).image;
       } catch (_) {}
     }
@@ -271,15 +282,16 @@ class SvgaMovie {
   static final Map<String, Future<SvgaMovie>> _cache = {};
 
   /// الملفات المضمّنة تُحمَّل وتُفكّ مرة واحدة وتُشارَك بين كل العناصر.
-  static Future<SvgaMovie> load(String src) {
-    if (!src.startsWith('asset:') && !(src.contains('/fx/') && !src.split('/').last.contains('entry') && !src.split('/').last.contains('bomb'))) return _load(src);
-    return _cache.putIfAbsent(src, () => _load(src).catchError((e) {
-          _cache.remove(src);
+  static Future<SvgaMovie> load(String src, {int? maxDim}) {
+    if (!src.startsWith('asset:') && !(src.contains('/fx/') && !src.split('/').last.contains('entry') && !src.split('/').last.contains('bomb'))) return _load(src, maxDim: maxDim);
+    final ck = maxDim == null ? src : '$src|$maxDim';
+    return _cache.putIfAbsent(ck, () => _load(src, maxDim: maxDim).catchError((e) {
+          _cache.remove(ck);
           throw e;
         }));
   }
 
-  static Future<SvgaMovie> _load(String src) async {
+  static Future<SvgaMovie> _load(String src, {int? maxDim}) async {
     final Uint8List bytes;
     if (src.startsWith('asset:')) {
       final n = src.substring(6);
@@ -290,7 +302,7 @@ class SvgaMovie {
         final f = _fxFile(src);
         if (await f.exists() && await f.length() > 0) {
           try {
-            return await decode(await f.readAsBytes());
+            return await decode(await f.readAsBytes(), maxDim: maxDim);
           } catch (_) {
             try {
               await f.delete();
@@ -298,13 +310,13 @@ class SvgaMovie {
           }
         }
         await prefetch(src);
-        return decode(await f.readAsBytes());
+        return decode(await f.readAsBytes(), maxDim: maxDim);
       }
       final res = await http.get(Uri.parse(src)).timeout(const Duration(seconds: 20));
       if (res.statusCode != 200) throw 'download failed';
       bytes = res.bodyBytes;
     }
-    return decode(bytes);
+    return decode(bytes, maxDim: maxDim);
   }
 
   static File _fxFile(String url) {
@@ -340,7 +352,8 @@ class _SvgaPainter extends CustomPainter {
   final String? slotKey;
   final TextPainter? slotText;
   final bool cover;
-  _SvgaPainter(this.mv, this.t, {this.slotKey, this.slotText, this.cover = false}) : super(repaint: t);
+  final Set<String> hide;
+  _SvgaPainter(this.mv, this.t, {this.slotKey, this.slotText, this.cover = false, this.hide = const {}}) : super(repaint: t);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -356,6 +369,7 @@ class _SvgaPainter extends CustomPainter {
       if (idx >= s.frames.length) return;
       final f = s.frames[idx];
       if (f.alpha <= 0.001) return;
+      if (hide.contains(s.key)) return;
       if (slotKey != null && s.key == slotKey) {
         // خانة الاسم: لا نرسم صورة الطبقة، بل نص المستخدم في مكانها وبين طبقات الشارة نفسها.
         final tp = slotText;
@@ -378,7 +392,7 @@ class _SvgaPainter extends CustomPainter {
       canvas.transform(f.m!);
       final dst = (f.lw > 0 && f.lh > 0)
           ? Rect.fromLTWH(f.lx, f.ly, f.lw, f.lh)
-          : Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
+          : Rect.fromLTWH(0, 0, (mv.imgSize[s.key]?.width ?? img.width.toDouble()), (mv.imgSize[s.key]?.height ?? img.height.toDouble()));
       canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), dst, paint);
       canvas.restore();
     }
@@ -426,6 +440,12 @@ class SvgaView extends StatefulWidget {
 
   /// طبقة فوق لوحة الـSVGA (مستطيل اللوحة بإحداثيات الودجت).
   final Positioned Function(Rect canvas)? overlay;
+
+  /// مفاتيح طبقات لا تُرسم (لحذف تأثير معيّن).
+  final Set<String> hideKeys;
+
+  /// تصغير الصور عند الفك لتخفيف الذاكرة (للتأثيرات الصغيرة المتكررة).
+  final int? maxDim;
   const SvgaView(
       {super.key,
       required this.src,
@@ -438,7 +458,9 @@ class SvgaView extends StatefulWidget {
       this.slotStyle,
       this.cover = false,
       this.sound = false,
-      this.overlay});
+      this.overlay,
+      this.hideKeys = const {},
+      this.maxDim});
 
   @override
   State<SvgaView> createState() => _SvgaViewState();
@@ -507,7 +529,7 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
 
   Future<void> _load() async {
     try {
-      final mv = await SvgaMovie.load(widget.src);
+      final mv = await SvgaMovie.load(widget.src, maxDim: widget.maxDim);
       if (!mounted) return;
       _c.duration = mv.duration;
       _tp = _makeText();
@@ -542,7 +564,7 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final mv = _mv;
     if (mv == null) return const SizedBox.shrink();
-    final cp = RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, slotKey: widget.slotKey, slotText: _tp, cover: widget.cover), size: Size.infinite));
+    final cp = RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, slotKey: widget.slotKey, slotText: _tp, cover: widget.cover, hide: widget.hideKeys), size: Size.infinite));
     final ov = widget.overlay;
     if (ov == null) return cp;
     return LayoutBuilder(builder: (context, bc) {

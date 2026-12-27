@@ -48,6 +48,7 @@ class SuperAdmins {
 }
 
 const kFxBase = 'https://raw.githubusercontent.com/hfhcjdodug-del/khamin-voice/main/fx/';
+const kWaveDefaultSrc = '${kFxBase}wave_default.svga';
 const kSuperEntrySrcDefault = '${kFxBase}sa_entry.svga';
 String get kSuperFrameSrc => FxSlots.src('sa:frame', '${kFxBase}sa_frame.svga');
 String get kSuperEntrySrc => FxSlots.src('entry:super', kSuperEntrySrcDefault);

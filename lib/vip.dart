@@ -230,6 +230,10 @@ class _VipBadgeState extends State<VipBadge> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     if (widget.level < 1 || widget.level > 6) return const SizedBox.shrink();
+    final s = FxSlots.active('badge:vip${widget.level}');
+    if (s != null && (s.w ?? 0) > 0 && (s.h ?? 0) > 0) {
+      return SizedBox(width: widget.height * s.w! / s.h!, height: widget.height, child: SvgaView(src: s.url!, loop: true));
+    }
     return Image.asset('assets/vip/badge_${widget.level}.png', height: widget.height, fit: BoxFit.contain);
   }
 }
@@ -811,15 +815,16 @@ class _VipScreenState extends State<VipScreen> {
             label('الإطار'),
           ]),
           Column(children: [
-            Image.asset('assets/vip/badge_${t.level}.png', height: 56),
+            VipBadge(level: t.level, height: 56),
             const SizedBox(height: 8),
             label('الشارة بجانب الاسم'),
           ]),
-          Column(children: [
-            Image.asset('assets/vip/title_${t.level}.png', height: 56),
-            const SizedBox(height: 8),
-            label('اللقب'),
-          ]),
+          if (t.level >= 3)
+            Column(children: [
+              VipTitleImage(level: t.level, height: 56),
+              const SizedBox(height: 8),
+              label('اللقب'),
+            ]),
         ]),
         const SizedBox(height: 14),
         if (kVipEntrySvga.containsKey(t.level) || FxSlots.has('entry:vip${t.level}')) ...[
