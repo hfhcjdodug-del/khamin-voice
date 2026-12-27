@@ -57,7 +57,7 @@ class FxSlots {
 
 /// تشغيل دخولية فوق الشاشة. fullscreen: تملأ الروم (cover) وإلا تُعرض كاملة داخل مستطيل بنسبة الملف.
 Future<void> showEntryFx(BuildContext context,
-    {required String src, required bool fullscreen, double w = 400, double h = 600, required String tuneKey, required String name, int seconds = 12}) async {
+    {required String src, required bool fullscreen, double w = 400, double h = 600, required String tuneKey, required String name, int seconds = 60}) async {
   final ov = Overlay.maybeOf(context, rootOverlay: true);
   if (ov == null) return;
   if (src.startsWith('http')) {
@@ -72,6 +72,9 @@ Future<void> showEntryFx(BuildContext context,
   final ar = (w > 0 && h > 0) ? w / h : 2 / 3;
   final bw = (sz.height * ar) < sz.width ? sz.height * ar : sz.width;
   final bh = bw / ar;
+  // ملء الشاشة بالقص (cover) فقط إن كانت نسبة الملف قريبة من نسبة الشاشة؛ وإلا نعرضه كاملاً دون قص
+  final scr = sz.width / sz.height;
+  final useCover = fullscreen && (w <= 0 || h <= 0 || ((ar / scr) > 0.88 && (ar / scr) < 1.14));
   late OverlayEntry fx;
   var closed = false;
   void close() {
@@ -83,7 +86,7 @@ Future<void> showEntryFx(BuildContext context,
   Widget view() => SvgaView(
       src: src,
       sound: true,
-      cover: fullscreen,
+      cover: useCover,
       overlay: (r) => entryNameOverlay(r, EntryTune.of(tuneKey), name),
       onDone: close,
       onFail: (_) => Future<void>.delayed(const Duration(seconds: 2), close));

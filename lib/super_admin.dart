@@ -143,8 +143,7 @@ Future<void> showSuperEntrance(BuildContext context, {required String name}) {
       w: (slot?.w ?? 400).toDouble(),
       h: (slot?.h ?? 600).toDouble(),
       tuneKey: 'super',
-      name: name,
-      seconds: 9);
+      name: name);
 }
 
 /// تأثير القصف/الطيور فوق الغرفة.
