@@ -187,6 +187,8 @@ class _RoomScreenState extends State<RoomScreen> {
   // موسيقى الروم: كل مستمع يشغّلها محلياً بالتزامن مع وقت السيرفر
   AudioPlayer? _mp;
   String? _musicKey; // url|started لتمييز الأغنية الحالية
+  bool _songDone = false;
+  bool _doneHooked = false;
   int _srvOffsetMs = 0;
   bool _musicMuted = false;
   double _duck = 1.0;
@@ -550,6 +552,7 @@ class _RoomScreenState extends State<RoomScreen> {
   bool get _canDj => _rank(_myRole) >= 2;
   String? get _songUrl => _look['song_url'] as String?;
   bool get _songPaused => _look['song_paused_ms'] != null;
+  bool get _songPlaying => _songUrl != null && !_songPaused && !_songDone;
 
   Future<void> _initMusic() async {
     try {
@@ -591,6 +594,12 @@ class _RoomScreenState extends State<RoomScreen> {
     }
     try {
       final p = _mp ??= AudioPlayer();
+      if (!_doneHooked) {
+        _doneHooked = true;
+        p.onPlayerComplete.listen((_) {
+          if (mounted) setState(() => _songDone = true);
+        });
+      }
       await p.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
       final started = DateTime.parse(_look['song_started'] as String).millisecondsSinceEpoch;
       final pausedMs = (_look['song_paused_ms'] as num?)?.toInt();
@@ -607,6 +616,7 @@ class _RoomScreenState extends State<RoomScreen> {
         await p.pause();
       } else if (_musicKey != key) {
         _musicKey = key;
+        _songDone = false;
         await p.setSourceUrl(url);
         await p.seek(Duration(milliseconds: pos));
         await p.resume();

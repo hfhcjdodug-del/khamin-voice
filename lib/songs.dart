@@ -97,7 +97,7 @@ class _SongsScreenState extends State<SongsScreen> {
       return;
     }
     final base = f.name.contains('.') ? f.name.substring(0, f.name.lastIndexOf('.')) : f.name;
-    final title = TextEditingController(text: base);
+    final title = TextEditingController(text: base.length > 80 ? base.substring(0, 80) : base);
     final artist = TextEditingController();
     if (!mounted) return;
     final ok = await showDialog<bool>(
@@ -134,8 +134,8 @@ class _SongsScreenState extends State<SongsScreen> {
       final url = supa.storage.from('songs').getPublicUrl(path);
       await supa.from('songs').insert({
         'owner': myId,
-        'title': title.text.trim(),
-        'artist': artist.text.trim(),
+        'title': title.text.trim().length > 80 ? title.text.trim().substring(0, 80) : title.text.trim(),
+        'artist': artist.text.trim().length > 60 ? artist.text.trim().substring(0, 60) : artist.text.trim(),
         'url': url,
         'path': path,
       });

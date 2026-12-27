@@ -246,7 +246,7 @@ extension _RoomUi on _RoomScreenState {
                 width: size,
                 height: size,
                 child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                  Opacity(opacity: away ? 0.4 : 1, child: rowAvatar(prof, name, size, speaking: speaking && !off, ring: false)),
+                  Opacity(opacity: away ? 0.4 : 1, child: rowAvatar(prof, name, size, speaking: (speaking && !off) || (_songPlaying && _look['song_by'] == uid), ring: false)),
                   if (away)
                     Positioned.fill(
                       child: IgnorePointer(
