@@ -38,6 +38,8 @@ class _FarmScreenState extends State<FarmScreen> {
   Future<void> _q = Future.value();
   int? _pulse;
   Timer? _bannerTimer;
+  bool? _admin; // null = لم نعرف بعد
+  Map<String, dynamic>? _panel;
 
   @override
   void initState() {
@@ -79,6 +81,16 @@ class _FarmScreenState extends State<FarmScreen> {
       final r = await supa.rpc('farm_state');
       final s = Map<String, dynamic>.from(r as Map);
       final w = await fetchWallet();
+      if (_admin != false) {
+        try {
+          final pr = await supa.rpc('farm_admin_panel');
+          _panel = Map<String, dynamic>.from(pr as Map);
+          _admin = true;
+        } catch (_) {
+          _admin = false;
+          _panel = null;
+        }
+      }
       if (!mounted) {
         _fetching = false;
         return;
@@ -126,6 +138,16 @@ class _FarmScreenState extends State<FarmScreen> {
   void _tap(int item) {
     final s = _s;
     if (s == null || _left <= 2) return;
+    final mine = Map<String, dynamic>.from(s['my_bets'] as Map);
+    final used = <int>{
+      for (final e in mine.keys) int.parse(e),
+      ..._extra.keys,
+    };
+    final maxItems = _n(s['max_items']) == 0 ? 6 : _n(s['max_items']);
+    if (!used.contains(item) && used.length >= maxItems) {
+      toast(context, 'الحد الأقصى $maxItems عناصر في الجولة — اترك عنصرين فارغين');
+      return;
+    }
     if (_gems < _stake) {
       toast(context, 'جواهرك لا تكفي');
       return;
@@ -162,6 +184,7 @@ class _FarmScreenState extends State<FarmScreen> {
     final t = e.toString();
     if (t.contains('farm off')) return 'اللعبة متوقفة حالياً';
     if (t.contains('round closed')) return 'انتهى وقت الرهان، انتظر الجولة القادمة';
+    if (t.contains('max items')) return 'الحد الأقصى 6 عناصر في الجولة';
     if (t.contains('bad amount')) return 'مبلغ الرهان خارج الحدود';
     if (t.contains('round limit')) return 'وصلت الحد الأعلى لهذه الجولة';
     if (t.contains('daily limit')) return 'وصلت الحد اليومي للّعب';
@@ -212,6 +235,156 @@ class _FarmScreenState extends State<FarmScreen> {
     );
   }
 
+  Widget _adminBar(List<Map<String, dynamic>> items) {
+    final p = _panel!;
+    final human = p['human_mode'] == true;
+    final forced = p['forced'] as int?;
+    final live = List<Map<String, dynamic>>.from((p['live'] as List?) ?? const []);
+    Map<String, dynamic>? liveOf(int idx) {
+      for (final l in live) {
+        if (_n(l['item']) == idx) return l;
+      }
+      return null;
+    }
+    final total = live.fold<int>(0, (a, l) => a + _n(l['staked']));
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x55FDE047))),
+      child: Column(children: [
+        Row(children: [
+          const Text('لوحة المضيف', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+          const Spacer(),
+          Text(human ? 'أنا أختار 🎙️' : 'بوت 🤖', style: const TextStyle(fontSize: 12)),
+          Switch(
+            value: human,
+            onChanged: (v) async {
+              try {
+                await supa.rpc('farm_admin_mode', params: {'p_on': v});
+                await _fetch();
+              } catch (e) {
+                if (mounted) toast(context, friendlyError(e));
+              }
+            },
+          ),
+        ]),
+        if (human) ...[
+          Text(forced == null ? 'لم تختر بعد (إن لم تختر يُسحب عشوائياً) — الرهانات الكلية: $total 💎' : 'اخترت العنصر وسيُسحب عند انتهاء الوقت',
+              style: const TextStyle(fontSize: 11, color: Colors.white70)),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 62,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final it in items)
+                () {
+                  final idx = _n(it['idx']);
+                  final l = liveOf(idx);
+                  final staked = _n(l?['staked']);
+                  final payout = (staked * _n(it['mult']) * 0.9).floor();
+                  final on = forced == idx;
+                  return GestureDetector(
+                    onTap: () async {
+                      try {
+                        await supa.rpc('farm_admin_pick', params: {'p_item': on ? null : idx});
+                        await _fetch();
+                      } catch (e) {
+                        if (mounted) toast(context, friendlyError(e));
+                      }
+                    },
+                    child: Container(
+                      width: 78,
+                      margin: const EdgeInsetsDirectional.only(end: 6),
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: on ? const Color(0xFFFDE047) : const Color(0xFF3B2A7A),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Text('${it['emoji']} ×${it['mult']}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: on ? Colors.black : Colors.white)),
+                        Text('وُضع $staked', style: TextStyle(fontSize: 10, color: on ? Colors.black : Colors.white70)),
+                        Text('يُدفع $payout', style: TextStyle(fontSize: 10, color: on ? Colors.black : const Color(0xFFFCA5A5))),
+                      ]),
+                    ),
+                  );
+                }(),
+            ]),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Future<void> _board() async {
+    Map<String, dynamic> b;
+    try {
+      b = Map<String, dynamic>.from(await supa.rpc('farm_board') as Map);
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+      return;
+    }
+    if (!mounted) return;
+    final items = List<Map<String, dynamic>>.from((_s?['items'] as List?) ?? const []);
+    String emoji(int? r) => items.firstWhere((e) => _n(e['idx']) == r, orElse: () => {'emoji': '?'})['emoji'] as String;
+    Widget row(Map<String, dynamic> x) {
+      final net = _n(x['net']);
+      final win = net > 0;
+      return Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: x['me'] == true ? const Color(0x33FDE047) : Colors.white10,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(children: [
+          Avatar(name: (x['name'] ?? '?') as String, url: x['avatar_url'] as String?, size: 34),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text((x['name'] ?? '...') as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+              Text('وضع ${x['staked']} · رفع ${x['paid']}', style: const TextStyle(fontSize: 11, color: Colors.white70)),
+            ]),
+          ),
+          Text(win ? 'ربح +$net' : (net == 0 ? 'تعادل' : 'خسر $net'),
+              style: TextStyle(fontWeight: FontWeight.w900, color: win ? const Color(0xFF4ADE80) : (net == 0 ? Colors.white70 : const Color(0xFFF87171)))),
+        ]),
+      );
+    }
+    final players = List<Map<String, dynamic>>.from((b['players'] as List?) ?? const []);
+    final today = List<Map<String, dynamic>>.from((b['today'] as List?) ?? const []);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF1B0F4A),
+      builder: (c) => DefaultTabController(
+        length: 2,
+        child: SizedBox(
+          height: MediaQuery.of(c).size.height * 0.75,
+          child: Column(children: [
+            const SizedBox(height: 12),
+            Text(b['round'] == null ? 'لا توجد جولات منتهية بعد' : 'الجولة ${b['round']} — الفائز ${emoji(b['result'] as int?)}',
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            if (b['round'] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('إجمالي الوضع ${b['total_staked']} · إجمالي الرفع ${b['total_paid']}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+              ),
+            const TabBar(tabs: [Tab(text: 'الجولة الأخيرة'), Tab(text: 'اليوم')]),
+            Expanded(
+              child: TabBarView(children: [
+                players.isEmpty
+                    ? const Center(child: Text('لم يلعب أحد'))
+                    : ListView(padding: const EdgeInsets.all(12), children: [for (final x in players) row(x)]),
+                today.isEmpty
+                    ? const Center(child: Text('لا نتائج اليوم'))
+                    : ListView(padding: const EdgeInsets.all(12), children: [for (final x in today) row(x)]),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Future<void> _help() => showDialog<void>(
         context: context,
         builder: (d) => AlertDialog(
@@ -219,7 +392,10 @@ class _FarmScreenState extends State<FarmScreen> {
           content: const Text(
               '١) اختر مبلغ الرهان من الأسفل.\n'
               '٢) اضغط على الطعام نفسه: كل ضغطة ترمي المبلغ المختار عليه، وضغطتان تضاعفانه.\n'
-              '٣) بعد انتهاء العدّاد يُسحب عنصر واحد عشوائياً، ومن راهن عليه يربح المبلغ × المضاعف المكتوب.\n'
+              '٣) بعد انتهاء العدّاد يُسحب عنصر واحد، ومن راهن عليه يربح المبلغ × المضاعف المكتوب.\n'
+              '٤) أقصى ما يمكنك تعبئته 6 عناصر من 8 في الجولة الواحدة.\n'
+              '٥) زر «النتائج» يعرض كل لاعب: كم وضع وكم رفع وهل ربح أو خسر.\n'
+              'إذا ظهرت شارة «المضيف يختار النتيجة» فالسحب في تلك الجولة يديره المضيف بنفسه وليس عشوائياً.\n'
               'العنصر ذو المضاعف الأعلى أندر ظهوراً.\n'
               'الجواهر تُخصم عند الرهان، والفوز يُضاف بعد السحب.'),
           actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('حسناً'))],
@@ -242,7 +418,23 @@ class _FarmScreenState extends State<FarmScreen> {
           child: Text('جولة ${s['round_id'] ?? '-'}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
         ),
+        if (s['human_mode'] == true)
+          Container(
+            margin: const EdgeInsetsDirectional.only(start: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: const Color(0x33FDE047), borderRadius: BorderRadius.circular(16)),
+            child: const Text('🎙️ المضيف يختار النتيجة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+          ),
         const Spacer(),
+        GestureDetector(
+          onTap: _board,
+          child: Container(
+            margin: const EdgeInsetsDirectional.only(end: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(color: const Color(0xFF7C3AED), borderRadius: BorderRadius.circular(18)),
+            child: const Text('النتائج 🏆', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+          ),
+        ),
         GestureDetector(
           onTap: _help,
           child: Container(
@@ -254,6 +446,7 @@ class _FarmScreenState extends State<FarmScreen> {
           ),
         ),
       ]),
+      if (_admin == true && _panel != null) _adminBar(items),
       const SizedBox(height: 8),
       // العجلة: 8 فقاعات حول دائرة العدّاد، والنقر على الفقاعة نفسها يرمي المبلغ
       Expanded(child: LayoutBuilder(builder: (ctx, c) {
