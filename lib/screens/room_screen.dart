@@ -873,11 +873,9 @@ class _RoomScreenState extends State<RoomScreen> {
           .map((p) => p.identity)
           .where((u) => u != myId && u != _hostId && !_seats.values.contains(u)),
     ];
-    if (ids.isEmpty) {
-      toast(context, 'لا يوجد أحد لإهدائه الآن');
-      return;
-    }
-    var target = (to != null && ids.contains(to)) ? to : ids.first;
+    final sel = <String>{
+      if (to != null && ids.contains(to)) to else if (ids.isNotEmpty) ids.first,
+    };
     var qty = 1;
     await showModalBottomSheet<void>(
       context: context,
@@ -912,7 +910,28 @@ class _RoomScreenState extends State<RoomScreen> {
                   child: const Icon(Icons.add_circle_rounded, color: C.pink),
                 ),
               ]),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
+              if (ids.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text('لا يوجد أحد في الغرفة الآن — يمكنك استعراض الهدايا وسترسلها عند دخول أحد',
+                      style: TextStyle(color: Colors.black54, fontSize: 12)),
+                )
+              else
+                Row(children: [
+                  ChoiceChip(
+                    label: const Text('تحديد الكل'),
+                    selected: sel.length == ids.length,
+                    onSelected: (v) => setS(() {
+                      sel.clear();
+                      if (v) sel.addAll(ids);
+                    }),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('المحدّد: ${sel.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                ]),
+              const SizedBox(height: 6),
+              if (ids.isNotEmpty)
               SizedBox(
                 height: 74,
                 child: ListView.separated(
@@ -922,9 +941,9 @@ class _RoomScreenState extends State<RoomScreen> {
                   itemBuilder: (_, i) {
                     final id = ids[i];
                     final pr = _profiles[id];
-                    final on = id == target;
+                    final on = sel.contains(id);
                     return GestureDetector(
-                      onTap: () => setS(() => target = id),
+                      onTap: () => setS(() => sel.contains(id) ? sel.remove(id) : sel.add(id)),
                       child: Container(
                         width: 62,
                         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -944,7 +963,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   },
                 ),
               ),
-              if (target == _hostId)
+              if (_hostId != null && sel.contains(_hostId))
                 const Padding(
                   padding: EdgeInsets.only(top: 6),
                   child: Text('دعم صاحب الغرفة يحسب لترند الروم 🔥',
@@ -963,7 +982,16 @@ class _RoomScreenState extends State<RoomScreen> {
                       GestureDetector(
                         onTap: () async {
                           // إرسال سريع بلا انتظار: نخصم محلياً فوراً ونؤكد الرصيد من الخادم بالخلفية
-                          final cost = ((g['price'] as num?) ?? 0).toInt() * qty;
+                          final targets = ids.where(sel.contains).toList();
+                          if (ids.isEmpty) {
+                            toast(context, 'لا يوجد أحد في الغرفة لإهدائه الآن');
+                            return;
+                          }
+                          if (targets.isEmpty) {
+                            toast(context, 'حدّد مستلماً واحداً على الأقل أو اضغط تحديد الكل');
+                            return;
+                          }
+                          final cost = ((g['price'] as num?) ?? 0).toInt() * qty * targets.length;
                           final isCoin = g['currency'] == 'coins';
                           if ((isCoin ? gold : gems) < cost) {
                             toast(context, isCoin ? 'رصيدك من العملات لا يكفي، استلم هديتك اليومية' : 'رصيدك من الجواهر لا يكفي، اضغط + للشحن');
@@ -971,12 +999,14 @@ class _RoomScreenState extends State<RoomScreen> {
                           }
                           setS(() => isCoin ? gold -= cost : gems -= cost);
                           try {
-                            await supa.rpc('send_gift', params: {
-                              'p_room': widget.roomId,
-                              'p_to': target,
-                              'p_gift': g['id'],
-                              'p_qty': qty,
-                            });
+                            for (final t in targets) {
+                              await supa.rpc('send_gift', params: {
+                                'p_room': widget.roomId,
+                                'p_to': t,
+                                'p_gift': g['id'],
+                                'p_qty': qty,
+                              });
+                            }
                             _refreshMessages();
                             fetchWallet().then((w) {
                               try {
