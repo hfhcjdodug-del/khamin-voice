@@ -229,7 +229,8 @@ extension _RoomUi on _RoomScreenState {
     final speaking = p?.isSpeaking ?? false;
     final lkMuted = uid == myId ? !_micOn : (p?.isMuted ?? true);
     final forced = !SuperAdmins.has(uid) && (_flags[uid]?['muted'] == true || seatMuted);
-    final off = lkMuted || forced;
+    final away = n == 0 && uid == _hostId && uid != myId && _connected && p == null;
+    final off = !away && (lkMuted || forced);
     final role = _roleOf(uid);
     return GestureDetector(
       onTap: () => _userSheet(uid, seat: n),
@@ -245,7 +246,16 @@ extension _RoomUi on _RoomScreenState {
                 width: size,
                 height: size,
                 child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                  rowAvatar(prof, name, size, speaking: speaking && !off, ring: false),
+                  Opacity(opacity: away ? 0.4 : 1, child: rowAvatar(prof, name, size, speaking: speaking && !off, ring: false)),
+                  if (away)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x99000000)),
+                          child: const Center(child: Text('خارج', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900))),
+                        ),
+                      ),
+                    ),
                   if (speaking && !off)
                     Positioned.fill(
                       child: IgnorePointer(

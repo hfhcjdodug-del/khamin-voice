@@ -126,6 +126,7 @@ Future<void> createRoomFlow(BuildContext context) async {
         .from('rooms')
         .select()
         .eq('host_id', myId)
+        .isFilter('family_id', null)
         .order('created_at', ascending: false)
         .limit(1);
     final l = List<Map<String, dynamic>>.from(r);
@@ -133,6 +134,15 @@ Future<void> createRoomFlow(BuildContext context) async {
   } catch (_) {}
   if (!context.mounted) return;
   if (saved != null) {
+    // غرفتي واحدة ثابتة: نعيد فتح نفس الغرفة (بأعضائها وإعداداتها) بدل إنشاء غرفة جديدة كل مرة
+    try {
+      final back = await supa.rpc('reopen_my_room');
+      if (back is Map) {
+        if (!context.mounted) return;
+        await openRoom(context, Map<String, dynamic>.from(back));
+        return;
+      }
+    } catch (_) {}
     try {
       final ins = <String, dynamic>{
         'title': saved['title'],

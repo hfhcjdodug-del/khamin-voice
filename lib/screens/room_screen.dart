@@ -275,6 +275,10 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _entranceFor(String uid) async {
     if (uid.isEmpty || !_entered.add(uid)) return;
     final i = await vipInfo(uid);
+    // قد تُفتح الغرفة قبل اكتمال توسيعها: ننتظر قليلاً بدل إلغاء الدخولية بصمت
+    for (var k = 0; k < 20 && mounted && !ActiveRoom.expanded.value; k++) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
     if (!mounted || !ActiveRoom.expanded.value) return;
     if (SuperAdmins.has(uid)) {
       await showSuperEntrance(context, name: '${i['name']}');
@@ -792,7 +796,7 @@ class _RoomScreenState extends State<RoomScreen> {
       }
       if (_connected && !_iAmMuted) await _setMic(true);
     } catch (e) {
-      if (mounted && !silent) toast(context, '$e'.contains('lover only') ? 'هذا المايك لشريك صاحب الغرفة فقط (الكابلز)' : friendlyError(e));
+      if (mounted && !silent) toast(context, friendlyError(e));
     }
   }
 
