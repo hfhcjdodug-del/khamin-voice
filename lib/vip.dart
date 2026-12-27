@@ -716,9 +716,11 @@ class _VipScreenState extends State<VipScreen> {
               child: Row(children: [
                 SizedBox(width: 56, height: 56, child: Center(child: FramedAvatar(size: 38, vipLevel: lv, child: const CircleAvatar(radius: 19, backgroundColor: Color(0xFF3A2E1E), child: Icon(Icons.person_rounded, color: Color(0xFFBFAE8A), size: 22))))),
                 const SizedBox(width: 6),
-                Image.asset('assets/vip/badge_$lv.png', height: 40),
-                const SizedBox(width: 10),
-                Image.asset('assets/vip/title_$lv.png', height: 34),
+                VipBadge(level: lv, height: 40),
+                if (lv >= 3) ...[
+                  const SizedBox(width: 10),
+                  VipTitleImage(level: lv, height: 34),
+                ],
                 const Spacer(),
                 Text('VIP $lv', style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 15)),
                 const Icon(Icons.chevron_left_rounded, color: _goldD),

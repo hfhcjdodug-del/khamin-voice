@@ -533,7 +533,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
                           ),
                           if (((_oppVip['level'] as int?) ?? 0) > 0) ...[
                             const SizedBox(width: 6),
-                            Image.asset('assets/vip/badge_${_oppVip['level']}.png', height: 24),
+                            VipBadge(level: (_oppVip['level'] as int?) ?? 0, height: 24),
                           ],
                         ]),
                         if (_oppTitles.isNotEmpty) ...[
