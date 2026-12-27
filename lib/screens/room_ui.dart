@@ -245,7 +245,7 @@ extension _RoomUi on _RoomScreenState {
                 width: size,
                 height: size,
                 child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                  rowAvatar(prof, name, size),
+                  rowAvatar(prof, name, size, speaking: speaking && !off, ring: false),
                   if (speaking && !off)
                     Positioned.fill(
                       child: IgnorePointer(

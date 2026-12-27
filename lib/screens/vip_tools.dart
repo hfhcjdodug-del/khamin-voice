@@ -366,7 +366,7 @@ int vipLevelOfRow(Map? r) {
 }
 
 /// صورة شخصية بمظهر VIP كاملاً (إطار) انطلاقاً من صف ملف شخصي.
-Widget rowAvatar(Map? r, String name, double size, {bool speaking = false}) => FramedAvatar(
+Widget rowAvatar(Map? r, String name, double size, {bool speaking = false, bool ring = true}) => FramedAvatar(
       size: size,
       userId: r?['id'] as String?,
       vipLevel: vipLevelOfRow(r),
@@ -374,7 +374,7 @@ Widget rowAvatar(Map? r, String name, double size, {bool speaking = false}) => F
       selFrame: r?['sel_frame'] as String?,
       honorPts: (r?['honor_pts'] as num?)?.toInt() ?? 0,
       speaking: speaking,
-      child: Avatar(name: name, url: r?['avatar_url'] as String?, size: size, speaking: speaking),
+      child: Avatar(name: name, url: r?['avatar_url'] as String?, size: size, speaking: speaking && ring),
     );
 
 // ============================================================================
