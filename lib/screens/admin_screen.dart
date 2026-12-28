@@ -1,3 +1,4 @@
+import 'farm_admin_screen.dart';
 import '../widgets/net_image.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -79,7 +80,7 @@ class AdminScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 23,
+      length: 24,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -117,6 +118,7 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'روليت الحظ'),
               Tab(text: 'شؤون العوائل'),
               Tab(text: 'الوكلاء'),
+              Tab(text: 'المزرعة'),
             ],
           ),
         ),
@@ -144,6 +146,7 @@ class AdminScreen extends StatelessWidget {
           LuckyAdminTab(),
           FamilyAffairsAdminTab(),
           AgentsAdminTab(),
+          FarmAdminTab(),
         ]),
       ),
     );
