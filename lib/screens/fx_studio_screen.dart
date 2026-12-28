@@ -42,6 +42,7 @@ final _waveSlots = <_SlotDef>[
 ];
 
 final _rocketSlots = <_SlotDef>[
+  const _SlotDef('rocket:stage', 'خلفية مسرح الصاروخ (المنصة والإطارات والأنبوب)'),
   for (var i = 1; i <= 4; i++) _SlotDef('rocket:icon$i', 'أيقونة ${kRocketNames[i - 1]}'),
   for (var i = 1; i <= 4; i++) _SlotDef('rocket:badge$i', 'شارة انطلاق ${kRocketNames[i - 1]} (تظهر للجميع)'),
 ];
@@ -116,7 +117,7 @@ class _FxStudioScreenState extends State<FxStudioScreen> {
               h('الصواريخ'),
               ListTile(
                 leading: const Icon(Icons.rocket_launch_rounded),
-                title: const Text('محاكي الصواريخ (ضبط الأماكن)'),
+                title: const Text('محاكي الصواريخ (المسرح والشارات والأيقونة)'),
                 trailing: const Icon(Icons.chevron_left_rounded),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RocketSimScreen())),
               ),

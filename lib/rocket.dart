@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'active_room.dart';
 import 'fx_slots.dart';
 import 'main.dart';
+import 'rocket_stage.dart';
 import 'screens/rooms_tab.dart' show openRoom;
 import 'svga.dart';
 import 'theme.dart';
@@ -20,12 +21,16 @@ class RocketTune {
   static final Map<String, RocketTune> _m = {};
   static final ValueNotifier<int> rev = ValueNotifier(0);
 
-  static const _defaults = <String, RocketTune>{
-    'avatar': RocketTune(x: 0.16, y: 0.55, w: 0.14),
-    'name': RocketTune(x: 0.56, y: 0.46, w: 0.4, size: 12),
-    'banner:home': RocketTune(x: 0.5, y: 0.14, w: 0.92),
-    'banner:room': RocketTune(x: 0.5, y: 0.14, w: 0.92),
+  static final Map<String, RocketTune> _defaults = {
+    'avatar': const RocketTune(x: 0.16, y: 0.55, w: 0.14),
+    'name': const RocketTune(x: 0.56, y: 0.46, w: 0.4, size: 12),
+    'banner:home': const RocketTune(x: 0.5, y: 0.14, w: 0.92),
+    'banner:room': const RocketTune(x: 0.5, y: 0.14, w: 0.92),
+    ...kStageDefaults,
   };
+
+  /// القيمة الافتراضية لمفتاح (للاستعادة في المحاكي).
+  static RocketTune? defaultOf(String key) => _defaults[key];
 
   /// key مثل b1:name أو icon:room
   static RocketTune of(String key, {RocketTune? fallback}) {
@@ -53,6 +58,30 @@ class RocketTune {
   }
 }
 
+/// عناصر مسرح الصاروخ (x,y مركز العنصر كنسبة من المسرح، w العرض كنسبة من عرض المسرح،
+/// size: للخط، وللأنبوب ارتفاعه كنسبة مئوية من ارتفاع المسرح).
+const kStageDefaults = <String, RocketTune>{
+  'stage:lv1': RocketTune(x: 0.117, y: 0.503, w: 0.15),
+  'stage:lv2': RocketTune(x: 0.117, y: 0.391, w: 0.15),
+  'stage:lv3': RocketTune(x: 0.117, y: 0.279, w: 0.15),
+  'stage:lv4': RocketTune(x: 0.117, y: 0.167, w: 0.15),
+  'stage:pad': RocketTune(x: 0.5, y: 0.36, w: 0.5),
+  'stage:title': RocketTune(x: 0.5, y: 0.06, w: 0.6, size: 20),
+  'stage:rem': RocketTune(x: 0.5, y: 0.1, w: 0.5, size: 12),
+  'stage:tube': RocketTune(x: 0.917, y: 0.406, w: 0.07, size: 23),
+  'stage:pct': RocketTune(x: 0.947, y: 0.496, w: 0.1, size: 13),
+  'stage:help': RocketTune(x: 0.926, y: 0.2, w: 0.1),
+  'stage:av1': RocketTune(x: 0.511, y: 0.785, w: 0.2),
+  'stage:av2': RocketTune(x: 0.208, y: 0.788, w: 0.14),
+  'stage:av3': RocketTune(x: 0.822, y: 0.788, w: 0.14),
+  'stage:nm1': RocketTune(x: 0.511, y: 0.839, w: 0.2, size: 12),
+  'stage:nm2': RocketTune(x: 0.208, y: 0.836, w: 0.15, size: 11),
+  'stage:nm3': RocketTune(x: 0.822, y: 0.836, w: 0.15, size: 11),
+  'stage:gm1': RocketTune(x: 0.511, y: 0.868, w: 0.2, size: 11),
+  'stage:gm2': RocketTune(x: 0.208, y: 0.865, w: 0.15, size: 10),
+  'stage:gm3': RocketTune(x: 0.822, y: 0.865, w: 0.15, size: 10),
+};
+
 const kRocketColors = <Color>[Color(0xFF8B5CF6), Color(0xFFF97316), Color(0xFF38BDF8), Color(0xFF22C55E)];
 const kRocketNames = ['الصاروخ السحري', 'الصاروخ الناري', 'الصاروخ الجليدي', 'صاروخ الطاقة'];
 
@@ -64,6 +93,8 @@ class Rockets {
   static int _lastLaunch = -1;
   static final List<Map<String, dynamic>> _queue = [];
   static bool _showing = false;
+  /// آخر انطلاق (حقيقي أو تجريبي) لتتفاعل معه صفحة المسرح.
+  static final ValueNotifier<Map<String, dynamic>?> launched = ValueNotifier(null);
 
   static String nameOf(int l) {
     for (final e in levels) {
@@ -109,6 +140,7 @@ class Rockets {
       final at = DateTime.tryParse('${l['created_at']}');
       if (at != null && DateTime.now().toUtc().difference(at.toUtc()).inSeconds > 60) return;
       _queue.add(Map<String, dynamic>.from(l));
+      launched.value = Map<String, dynamic>.from(l);
       _next();
     }, onError: (_) {});
   }
@@ -116,13 +148,15 @@ class Rockets {
   /// تجربة الانطلاق على شاشة الأدمن فقط (بيانات وهمية، لا تُحفظ ولا تؤثر على أحد).
   static void preview(int lv) {
     if (_showing) return;
-    _queue.add({
+    final m = {
       'level': lv,
       'preview': true,
       'top': [
         for (var i = 1; i <= 3; i++) {'rank': i, 'name': 'الداعم $i', 'avatar_url': null, 'room_id': null},
       ],
-    });
+    };
+    _queue.add(m);
+    launched.value = Map<String, dynamic>.from(m);
     _next();
   }
 
@@ -424,121 +458,5 @@ class RocketIcon extends StatelessWidget {
   }
 }
 
-Future<void> showRocketSheet(BuildContext context) => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF1B1140),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (_) => const _RocketSheet(),
-    );
-
-class _RocketSheet extends StatefulWidget {
-  const _RocketSheet();
-  @override
-  State<_RocketSheet> createState() => _RocketSheetState();
-}
-
-class _RocketSheetState extends State<_RocketSheet> {
-  Map<String, dynamic>? _s;
-  Timer? _t;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-    _t = Timer.periodic(const Duration(seconds: 3), (_) => _load());
-  }
-
-  @override
-  void dispose() {
-    _t?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    try {
-      final s = Map<String, dynamic>.from(await supa.rpc('rocket_state') as Map);
-      if (mounted) setState(() => _s = s);
-    } catch (_) {}
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = _s;
-    final h = MediaQuery.sizeOf(context).height * 0.8;
-    if (s == null) {
-      return SizedBox(height: h * 0.5, child: const Center(child: CircularProgressIndicator()));
-    }
-    final lv = (s['level'] as num).toInt();
-    final need = (s['need'] as num).toInt(), filled = (s['filled'] as num).toInt();
-    final col = kRocketColors[(lv - 1).clamp(0, 3)];
-    final slot = FxSlots.active('rocket:icon$lv');
-    final top = List<Map<String, dynamic>>.from((s['top'] as List?) ?? const []);
-    return SizedBox(
-      height: h,
-      child: Column(children: [
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 110,
-          child: slot?.url != null ? SvgaView(key: ValueKey(slot!.url), src: slot.url!, loop: true, maxDim: 384) : const Center(child: Text('🚀', style: TextStyle(fontSize: 70))),
-        ),
-        Text('${s['name']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 10, 24, 4),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(value: (filled / need).clamp(0.0, 1.0), minHeight: 14, backgroundColor: Colors.white12, valueColor: AlwaysStoppedAnimation(col)),
-          ),
-        ),
-        Text('$filled / $need 💎 — تبقّى ${need - filled}', style: const TextStyle(color: Colors.white70, fontSize: 13)),
-        const SizedBox(height: 6),
-        SizedBox(
-          height: 30,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-            for (final l in List<Map<String, dynamic>>.from((s['levels'] as List?) ?? const []))
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: (l['level'] as num).toInt() == lv ? col : Colors.white12,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text('${l['name']} · ${l['need']}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-              ),
-          ]),
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 8, 20, 4),
-          child: Text('كل هدية بالجواهر في أي روم تملأ الصاروخ. عند الانطلاق يعود لكل داعم ربع ما دعم به، وأصحاب المراكز الثلاثة الأولى تزداد نقاط شرفهم.',
-              textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.5)),
-        ),
-        const Divider(color: Colors.white12),
-        Expanded(
-          child: top.isEmpty
-              ? const Center(child: Text('لا يوجد داعمون بعد — كن الأول!', style: TextStyle(color: Colors.white54)))
-              : ListView(padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-                  for (final u in top)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                          color: u['user_id'] == myId ? const Color(0x33FDE047) : Colors.white10, borderRadius: BorderRadius.circular(12)),
-                      child: Row(children: [
-                        SizedBox(
-                            width: 28,
-                            child: Text('${u['rank']}',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: (u['rank'] as num) <= 3 ? const Color(0xFFFDE047) : Colors.white70))),
-                        Avatar(name: '${u['name'] ?? '?'}', url: u['avatar_url'] as String?, size: 34),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text('${u['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-                        Text('${u['gems']} 💎', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-                      ]),
-                    ),
-                ]),
-        ),
-      ]),
-    );
-  }
-}
+Future<void> showRocketSheet(BuildContext context) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RocketStagePage()));

@@ -4,6 +4,7 @@ import '../fx_slots.dart';
 import '../main.dart';
 import '../rocket.dart';
 import '../theme.dart';
+import 'rocket_stage_sim.dart';
 
 /// محاكي الصواريخ:
 /// ١) «داخل الشارة»: مكان صورة الداعم واسمه فوق الشارة المتحركة (لكل مستوى).
@@ -16,7 +17,7 @@ class RocketSimScreen extends StatefulWidget {
 }
 
 class _RocketSimScreenState extends State<RocketSimScreen> {
-  int _mode = 0; // 0 داخل الشارة، 1 مكان الشارة، 2 الأيقونة
+  int _mode = 0; // 0 المسرح، 1 داخل الشارة، 2 مكان الشارة، 3 الأيقونة
   int _lv = 1;
   String _part = 'avatar'; // avatar | name
   String _scr = 'home'; // home | room
@@ -65,21 +66,31 @@ class _RocketSimScreenState extends State<RocketSimScreen> {
     final size = MediaQuery.sizeOf(context);
     return Scaffold(
       appBar: AppBar(title: const Text('محاكي الصواريخ'), actions: [
-        TextButton(onPressed: _busy ? null : _save, child: Text(_busy ? '...' : 'حفظ', style: const TextStyle(fontWeight: FontWeight.w900))),
+        if (_mode != 0) TextButton(onPressed: _busy ? null : _save, child: Text(_busy ? '...' : 'حفظ', style: const TextStyle(fontWeight: FontWeight.w900))),
       ]),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-          child: _chips<int>(const [('داخل الشارة', 0), ('مكان الشارة بالشاشة', 1), ('أيقونة الصاروخ', 2)], _mode, (v) => setState(() => _mode = v)),
+          child: _chips<int>(const [('المسرح', 0), ('داخل الشارة', 1), ('مكان الشارة بالشاشة', 2), ('أيقونة الصاروخ', 3)], _mode, (v) => setState(() => _mode = v)),
         ),
-        if (_mode != 2)
+        if (_mode == 1 || _mode == 2)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
             child: _chips<int>([for (var i = 1; i <= 4; i++) (kRocketNames[i - 1], i)], _lv, (v) => setState(() => _lv = v)),
           ),
-        if (_mode == 0) ..._insideBadge(size),
-        if (_mode == 1) ..._onScreen(size),
-        if (_mode == 2) ..._iconMode(),
+        if (_mode == 0)
+          Expanded(
+            child: RocketStageSim(
+              get: (k) => _get(k),
+              set: (k, v) => setState(() => _t[k] = v),
+              dirty: _t.length,
+              busy: _busy,
+              onSave: _save,
+            ),
+          ),
+        if (_mode == 1) ..._insideBadge(size),
+        if (_mode == 2) ..._onScreen(size),
+        if (_mode == 3) ..._iconMode(),
       ]),
     );
   }
