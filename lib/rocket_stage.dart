@@ -410,7 +410,7 @@ class _RocketStagePageState extends State<RocketStagePage> with SingleTickerProv
       backgroundColor: const Color(0xFF12082B),
       body: AnimatedBuilder(
         animation: Listenable.merge([FxSlots.rev, RocketTune.rev, Rockets.rev]),
-        builder: (_, __) => Stack(children: [
+        builder: (_, __) => Stack(fit: StackFit.expand, children: [
           Positioned.fill(
             child: SafeArea(
               child: RocketStageView(
