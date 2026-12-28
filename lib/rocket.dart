@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'active_room.dart';
 import 'fx_slots.dart';
 import 'main.dart';
 import 'screens/rooms_tab.dart' show openRoom;
@@ -22,7 +23,8 @@ class RocketTune {
   static const _defaults = <String, RocketTune>{
     'avatar': RocketTune(x: 0.16, y: 0.55, w: 0.14),
     'name': RocketTune(x: 0.56, y: 0.46, w: 0.4, size: 12),
-    'enter': RocketTune(x: 0.56, y: 0.74, w: 0.2, size: 11),
+    'banner:home': RocketTune(x: 0.5, y: 0.14, w: 0.92),
+    'banner:room': RocketTune(x: 0.5, y: 0.14, w: 0.92),
   };
 
   /// key مثل b1:name أو icon:room
@@ -30,6 +32,7 @@ class RocketTune {
     final m = _m[key];
     if (m != null) return m;
     if (fallback != null) return fallback;
+    if (_defaults[key] != null) return _defaults[key]!;
     final part = key.contains(':') ? key.split(':').last : key;
     return _defaults[part] ?? const RocketTune();
   }
@@ -110,6 +113,19 @@ class Rockets {
     }, onError: (_) {});
   }
 
+  /// تجربة الانطلاق على شاشة الأدمن فقط (بيانات وهمية، لا تُحفظ ولا تؤثر على أحد).
+  static void preview(int lv) {
+    if (_showing) return;
+    _queue.add({
+      'level': lv,
+      'preview': true,
+      'top': [
+        for (var i = 1; i <= 3; i++) {'rank': i, 'name': 'الداعم $i', 'avatar_url': null, 'room_id': null},
+      ],
+    });
+    _next();
+  }
+
   static void _next() {
     if (_showing || _queue.isEmpty) return;
     final l = _queue.removeAt(0);
@@ -128,7 +144,7 @@ class Rockets {
               onClose: () {
                 e.remove();
                 _showing = false;
-                _showRewards(l);
+                if (l['preview'] != true) _showRewards(l);
                 _next();
               },
             ));
@@ -188,7 +204,7 @@ class RocketBadge extends StatelessWidget {
   final String? selected;
   final void Function(String part, Offset frac)? onDrag;
   final void Function(String part)? onSelect;
-  final VoidCallback? onEnter;
+  final VoidCallback? onTap;
   const RocketBadge({
     super.key,
     required this.level,
@@ -199,7 +215,7 @@ class RocketBadge extends StatelessWidget {
     this.selected,
     this.onDrag,
     this.onSelect,
-    this.onEnter,
+    this.onTap,
   });
 
   RocketTune _t(String part) => tuneOverride?[part] ?? RocketTune.of('b$level:$part');
@@ -209,7 +225,7 @@ class RocketBadge extends StatelessWidget {
     final slot = FxSlots.active('rocket:badge$level');
     final cw = (slot?.w ?? 400).toDouble(), ch = (slot?.h ?? 200).toDouble();
     final W = width, H = width * ch / cw, k = W / 400;
-    final av = _t('avatar'), nm = _t('name'), en = _t('enter');
+    final av = _t('avatar'), nm = _t('name');
     Widget drag(String part, Rect r, Widget child) => Positioned.fromRect(
           rect: r,
           child: GestureDetector(
@@ -224,14 +240,17 @@ class RocketBadge extends StatelessWidget {
           ),
         );
     final d = av.w * W;
-    return SizedBox(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
       width: W,
       height: H,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
           child: IgnorePointer(
             child: slot?.url != null
-                ? SvgaView(src: slot!.url!, loop: true, maxDim: 512)
+                ? SvgaView(key: ValueKey(slot!.url), src: slot.url!, loop: true, maxDim: 512)
                 : Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(22),
@@ -257,22 +276,8 @@ class RocketBadge extends StatelessWidget {
                     shadows: const [Shadow(color: Colors.black87, blurRadius: 4)],
                   )),
             )),
-        drag(
-            'enter',
-            Rect.fromCenter(center: Offset(en.x * W, en.y * H), width: en.w * W, height: en.size * k * 2.2),
-            GestureDetector(
-              onTap: onEnter,
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(colors: [Color(0xFFFDE047), Color(0xFFF59E0B)]),
-                ),
-                child: Text('دخول', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: en.size * k)),
-              ),
-            )),
       ]),
-    );
+    ));
   }
 }
 
@@ -336,24 +341,26 @@ class _LaunchBannerState extends State<_LaunchBanner> {
   @override
   Widget build(BuildContext context) {
     final u = widget.top[_i];
-    final w = MediaQuery.sizeOf(context).width;
+    final sz = MediaQuery.sizeOf(context);
+    final t = RocketTune.of(ActiveRoom.expanded.value ? 'banner:room' : 'banner:home');
+    final slot = FxSlots.active('rocket:badge${widget.level}');
+    final bw = t.w * sz.width;
+    final bh = bw * (slot?.h ?? 200) / (slot?.w ?? 400);
     return Positioned(
-      top: MediaQuery.paddingOf(context).top + 4,
-      left: 0,
-      right: 0,
+      left: t.x * sz.width - bw / 2,
+      top: t.y * sz.height - bh / 2,
+      width: bw,
       child: Material(
         type: MaterialType.transparency,
-        child: Center(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            child: RocketBadge(
-              key: ValueKey(_i),
-              level: widget.level,
-              width: w,
-              name: '${u['name'] ?? ''}',
-              avatarUrl: u['avatar_url'] as String?,
-              onEnter: () => _enter(u),
-            ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: RocketBadge(
+            key: ValueKey('${widget.level}-$_i'),
+            level: widget.level,
+            width: bw,
+            name: '${u['name'] ?? ''}',
+            avatarUrl: u['avatar_url'] as String?,
+            onTap: () => _enter(u),
           ),
         ),
       ),
@@ -397,7 +404,7 @@ class RocketIcon extends StatelessWidget {
                   Positioned.fill(
                     child: IgnorePointer(
                       child: s?.url != null
-                          ? SvgaView(src: s!.url!, loop: true, maxDim: 256)
+                          ? SvgaView(key: ValueKey(s!.url), src: s.url!, loop: true, maxDim: 256)
                           : const Center(child: Text('🚀', style: TextStyle(fontSize: 20))),
                     ),
                   ),
@@ -473,7 +480,7 @@ class _RocketSheetState extends State<_RocketSheet> {
         const SizedBox(height: 10),
         SizedBox(
           height: 110,
-          child: slot?.url != null ? SvgaView(src: slot!.url!, loop: true, maxDim: 384) : const Center(child: Text('🚀', style: TextStyle(fontSize: 70))),
+          child: slot?.url != null ? SvgaView(key: ValueKey(slot!.url), src: slot.url!, loop: true, maxDim: 384) : const Center(child: Text('🚀', style: TextStyle(fontSize: 70))),
         ),
         Text('${s['name']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
         Padding(

@@ -46,6 +46,7 @@ flutter:
     - assets/levels/
     - assets/titles/
     - assets/vip/
+    - assets/rocket_sim/
     - assets/honor/
     - assets/honor_frames/
     - assets/family/level/
