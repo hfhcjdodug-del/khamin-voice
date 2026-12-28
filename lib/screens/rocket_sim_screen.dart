@@ -55,7 +55,10 @@ class _RocketSimScreenState extends State<RocketSimScreen> {
       appBar: AppBar(title: const Text('محاكي الصواريخ'), actions: [
         TextButton(onPressed: _busy ? null : _save, child: Text(_busy ? '...' : 'حفظ', style: const TextStyle(fontWeight: FontWeight.w900))),
       ]),
-      body: ListView(padding: const EdgeInsets.all(12), children: [
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: Column(children: [
         SizedBox(
           height: 40,
           child: ListView(scrollDirection: Axis.horizontal, children: [
@@ -79,6 +82,7 @@ class _RocketSimScreenState extends State<RocketSimScreen> {
               name: 'اسم الداعم',
               tuneOverride: {for (final p in ['avatar', 'name', 'enter']) p: _get(p)},
               selected: isIcon ? null : _part,
+              onSelect: (part) => setState(() => _part = part),
               onDrag: (part, f) {
                 setState(() => _part = part);
                 final c = _get(part);
@@ -87,7 +91,11 @@ class _RocketSimScreenState extends State<RocketSimScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: ListView(padding: const EdgeInsets.all(12), children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
@@ -113,7 +121,25 @@ class _RocketSimScreenState extends State<RocketSimScreen> {
           const Text('معاينة الأيقونة أعلاه تتبع مستوى الصاروخ الحالي في التطبيق، وتُحدَّث بعد الحفظ.', style: TextStyle(fontSize: 11, color: C.inkSoft)),
         ],
         const SizedBox(height: 14),
+        const SizedBox(height: 8),
+        if (!isIcon)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.copy_all_rounded),
+            label: const Text('طبّق هذا التنسيق على المستويات الأربعة'),
+            onPressed: () => setState(() {
+              for (final p in ['avatar', 'name', 'enter']) {
+                final v = _get(p);
+                for (var i = 1; i <= 4; i++) {
+                  _t['b$i:$p'] = v;
+                }
+              }
+              toast(context, 'نُسخ التنسيق للأربعة — اضغط «حفظ» لتثبيته');
+            }),
+          ),
+        const SizedBox(height: 8),
         const Text('الملفات نفسها (أيقونة الصاروخ وشارة الانطلاق) ترفعها من استوديو التأثيرات ← قسم الصواريخ.', style: TextStyle(fontSize: 12, color: C.inkSoft, height: 1.5)),
+          ]),
+        ),
       ]),
     );
   }

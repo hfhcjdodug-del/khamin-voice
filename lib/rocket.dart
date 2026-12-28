@@ -20,9 +20,9 @@ class RocketTune {
   static final ValueNotifier<int> rev = ValueNotifier(0);
 
   static const _defaults = <String, RocketTune>{
-    'avatar': RocketTune(x: 0.16, y: 0.55, w: 0.2),
-    'name': RocketTune(x: 0.56, y: 0.46, w: 0.5, size: 17),
-    'enter': RocketTune(x: 0.56, y: 0.74, w: 0.26, size: 13),
+    'avatar': RocketTune(x: 0.16, y: 0.55, w: 0.14),
+    'name': RocketTune(x: 0.56, y: 0.46, w: 0.4, size: 12),
+    'enter': RocketTune(x: 0.56, y: 0.74, w: 0.2, size: 11),
   };
 
   /// key مثل b1:name أو icon:room
@@ -187,6 +187,7 @@ class RocketBadge extends StatelessWidget {
   final Map<String, RocketTune>? tuneOverride;
   final String? selected;
   final void Function(String part, Offset frac)? onDrag;
+  final void Function(String part)? onSelect;
   final VoidCallback? onEnter;
   const RocketBadge({
     super.key,
@@ -197,6 +198,7 @@ class RocketBadge extends StatelessWidget {
     this.tuneOverride,
     this.selected,
     this.onDrag,
+    this.onSelect,
     this.onEnter,
   });
 
@@ -212,6 +214,8 @@ class RocketBadge extends StatelessWidget {
           rect: r,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            onTapDown: onSelect == null ? null : (_) => onSelect!(part),
+            onPanStart: onSelect == null ? null : (_) => onSelect!(part),
             onPanUpdate: onDrag == null ? null : (d) => onDrag!(part, Offset(d.delta.dx / W, d.delta.dy / H)),
             child: DecoratedBox(
               decoration: BoxDecoration(border: selected == part ? Border.all(color: const Color(0xFFFDE047), width: 2) : null),
