@@ -344,6 +344,7 @@ extension _RoomUi on _RoomScreenState {
               tip: 'المتواجدون',
               badge: PositionedDirectional(
                   end: -4, bottom: -2, child: Text('${_participants.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)))),
+          const RocketIcon(where: 'room', size: 36),
           if (true)
             GestureDetector(
               behavior: HitTestBehavior.opaque,

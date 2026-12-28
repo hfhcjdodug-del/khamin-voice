@@ -1,3 +1,4 @@
+import '../rocket.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -40,6 +41,7 @@ class _ShellScreenState extends State<ShellScreen> {
     _loadUnread();
     NoticeListener.start();
     HonorTicker.start();
+    Rockets.init();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeShowTutorial(context);
       Future.delayed(const Duration(seconds: 3), () {

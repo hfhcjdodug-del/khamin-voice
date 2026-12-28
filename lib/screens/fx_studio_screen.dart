@@ -1,3 +1,5 @@
+import '../rocket.dart' show kRocketNames;
+import 'rocket_sim_screen.dart';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -37,6 +39,11 @@ final _vipSlots = <_SlotDef>[
 final _waveSlots = <_SlotDef>[
   for (var i = 2; i <= 6; i++) _SlotDef('wave:vip$i', 'موجات الصوت VIP $i'),
   const _SlotDef('wave:super', 'موجات الصوت Super Admin'),
+];
+
+final _rocketSlots = <_SlotDef>[
+  for (var i = 1; i <= 4; i++) _SlotDef('rocket:icon$i', 'أيقونة ${kRocketNames[i - 1]}'),
+  for (var i = 1; i <= 4; i++) _SlotDef('rocket:badge$i', 'شارة انطلاق ${kRocketNames[i - 1]} (تظهر للجميع)'),
 ];
 
 const _saSlots = <_SlotDef>[
@@ -106,6 +113,14 @@ class _FxStudioScreenState extends State<FxStudioScreen> {
               for (final d in _vipSlots) _tile(d),
               h('موجات الصوت حول المايك'),
               for (final d in _waveSlots) _tile(d),
+              h('الصواريخ'),
+              ListTile(
+                leading: const Icon(Icons.rocket_launch_rounded),
+                title: const Text('محاكي الصواريخ (ضبط الأماكن)'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RocketSimScreen())),
+              ),
+              for (final d in _rocketSlots) _tile(d),
               h('مظاهر Super Admin'),
               for (final d in _saSlots) _tile(d),
             ]),
