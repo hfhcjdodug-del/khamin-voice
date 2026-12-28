@@ -86,8 +86,9 @@ class _FarmScreenState extends State<FarmScreen> {
           final pr = await supa.rpc('farm_admin_panel');
           _panel = Map<String, dynamic>.from(pr as Map);
           _admin = true;
-        } catch (_) {
-          _admin = false;
+        } catch (e) {
+          // نعتبره غير أدمن فقط إن رفض الخادم صراحة؛ أي خطأ شبكة مؤقت نعيد المحاولة في الجولة التالية
+          if ('$e'.contains('admin only')) _admin = false;
           _panel = null;
         }
       }
