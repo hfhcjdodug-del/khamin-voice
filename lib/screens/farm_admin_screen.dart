@@ -13,7 +13,8 @@ class FarmAdminTab extends StatefulWidget {
 }
 
 class _FarmAdminTabState extends State<FarmAdminTab> {
-  Map<String, dynamic>? _p, _cur;
+  Map<String, dynamic>? _p, _cur, _st;
+  int? _ePct, _ePizza, _eSalad; // قيم الحدث قيد التعديل
   List<Map<String, dynamic>> _today = [];
   String? _err;
   Timer? _t;
@@ -37,12 +38,16 @@ class _FarmAdminTabState extends State<FarmAdminTab> {
   Future<void> _load() async {
     try {
       // نحرّك الجولة أيضاً (يسحب النتيجة عند انتهاء الوقت)
-      await supa.rpc('farm_state');
+      final st = Map<String, dynamic>.from(await supa.rpc('farm_state') as Map);
       final p = Map<String, dynamic>.from(await supa.rpc('farm_admin_panel') as Map);
       final cur = Map<String, dynamic>.from(await supa.rpc('farm_admin_players') as Map);
       final td = List<Map<String, dynamic>>.from(await supa.rpc('farm_admin_today') as List);
       if (mounted) {
         setState(() {
+          _st = st;
+          _ePct ??= _n(st['event_pct']);
+          _ePizza ??= _n(st['pizza_mult']);
+          _eSalad ??= _n(st['salad_mult']);
           _p = p;
           _cur = cur;
           _today = td;
@@ -121,6 +126,66 @@ class _FarmAdminTabState extends State<FarmAdminTab> {
     );
   }
 
+  Widget _stepper(String label, int v, int min, int max, ValueChanged<int> f) => Row(children: [
+        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+        IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.remove_circle_outline), onPressed: v > min ? () => f(v - 1) : null),
+        SizedBox(width: 40, child: Text('$v', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+        IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.add_circle_outline), onPressed: v < max ? () => f(v + 1) : null),
+      ]);
+
+  /// العائد المتوقع للاعب (لكل جوهرة موضوعة) بافتراض ربح أساسي 90٪.
+  String _expected() {
+    final items = List<Map<String, dynamic>>.from((_st?['items'] as List?) ?? const []);
+    if (items.isEmpty) return '';
+    final tot = items.fold<double>(0, (a, e) => a + 1 / _n(e['mult']));
+    double lo(bool meat, bool max) {
+      double r = max ? 0 : 1e9;
+      for (final e in items) {
+        final idx = _n(e['idx']);
+        if ((idx >= 4) != meat) continue;
+        final pi = (1 / _n(e['mult'])) / tot;
+        final b = (meat ? _ePizza! : _eSalad!) * (_ePct! / 200.0) * pi;
+        final ev = 0.9 + b;
+        r = max ? (ev > r ? ev : r) : (ev < r ? ev : r);
+      }
+      return r * 100;
+    }
+    return 'العائد المتوقع للاعب على المدى الطويل:\n'
+        'لحوم ${lo(true, false).toStringAsFixed(0)}٪ – ${lo(true, true).toStringAsFixed(0)}٪   ·   خضار ${lo(false, false).toStringAsFixed(0)}٪ – ${lo(false, true).toStringAsFixed(0)}٪\n'
+        '(أقل من 100٪ يعني أن البيت يربح، وأكثر من 100٪ أن البيت يخسر)';
+  }
+
+  Widget _eventsCard() {
+    if (_ePct == null) return const SizedBox.shrink();
+    final exp = _expected();
+    const bad = false;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: const Color(0x14F59E0B), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x55F59E0B))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('🍕🥗 أحداث البيتزا والسلطة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+        const SizedBox(height: 4),
+        const Text('كل جولة فرصة أن تضرب بيتزا (مكافأة للّحوم الفائزة) أو سلطة (للخضار الفائزة). المكافأة = المبلغ الموضوع × المضاعف، فوق الربح العادي. القواعد معلنة للاعبين.',
+            style: TextStyle(fontSize: 11.5, color: C.inkSoft, height: 1.5)),
+        _stepper('فرصة الحدث في الجولة (٪)', _ePct!, 0, 50, (v) => setState(() => _ePct = v)),
+        _stepper('مضاعف البيتزا (للّحوم) ×', _ePizza!, 1, 100, (v) => setState(() => _ePizza = v)),
+        _stepper('مضاعف السلطة (للخضار) ×', _eSalad!, 1, 100, (v) => setState(() => _eSalad = v)),
+        Text(exp, style: TextStyle(fontSize: 11.5, height: 1.6, fontWeight: FontWeight.w700, color: bad ? Colors.red : C.ink)),
+        const SizedBox(height: 6),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: FilledButton(
+            onPressed: _busy ? null : () => _run(() => supa.rpc('farm_admin_event_set', params: {'p_pct': _ePct, 'p_pizza': _ePizza, 'p_salad': _eSalad}).then((_) {
+                  if (mounted) toast(context, 'تم حفظ إعدادات الأحداث');
+                })),
+            child: const Text('حفظ'),
+          ),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = _p;
@@ -136,6 +201,7 @@ class _FarmAdminTabState extends State<FarmAdminTab> {
     final curPlayers = List<Map<String, dynamic>>.from((_cur?['players'] as List?) ?? const []);
     Widget h(String t) => Padding(padding: const EdgeInsets.fromLTRB(2, 14, 2, 6), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)));
     return ListView(padding: const EdgeInsets.all(12), children: [
+      _eventsCard(),
       Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: human ? const Color(0x22F59E0B) : Colors.black.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(16)),

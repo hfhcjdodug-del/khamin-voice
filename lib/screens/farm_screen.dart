@@ -29,6 +29,10 @@ class _FarmScreenState extends State<FarmScreen> {
   bool _fetching = false;
   int? _lastSeenRound;
   int? _flash; // العنصر الفائز المعروض
+  String? _ev; // حدث الجولة الأخيرة: pizza | salad
+  int _evMult = 0;
+  int _evRound = 0;
+  Timer? _evTimer;
   Map<String, int>? _res; // نتيجة آخر جولة للاعب: العنصر الفائز، ما وضعه، وما ربحه
   int _spin = 0;
   final Map<int, int> _extra = {}; // رهانات لم يؤكدها الخادم بعد
@@ -66,6 +70,7 @@ class _FarmScreenState extends State<FarmScreen> {
     _tick?.cancel();
     _poll?.cancel();
     _bannerTimer?.cancel();
+    _evTimer?.cancel();
     super.dispose();
   }
 
@@ -103,7 +108,16 @@ class _FarmScreenState extends State<FarmScreen> {
         if (_lastSeenRound != null && lastRound != null && lastRound != _lastSeenRound) {
           _flash = s['last_result'] as int?;
           final st = _n(s['last_staked']), pay = _n(s['last_payout']);
-          _res = st == 0 ? null : {'item': (s['last_result'] as num?)?.toInt() ?? -1, 'staked': st, 'pay': pay};
+          _res = st == 0 ? null : {'item': (s['last_result'] as num?)?.toInt() ?? -1, 'staked': st, 'pay': pay, 'bonus': _n(s['last_bonus'])};
+          _ev = s['last_event'] as String?;
+          _evMult = _n(s['last_bonus_mult']);
+          _evRound = lastRound ?? 0;
+          _evTimer?.cancel();
+          if (_ev != null) {
+            _evTimer = Timer(const Duration(seconds: 4), () {
+              if (mounted) setState(() => _ev = null);
+            });
+          }
           _bannerTimer?.cancel();
           _bannerTimer = Timer(const Duration(seconds: 6), () {
             if (mounted) setState(() {
@@ -287,6 +301,8 @@ class _FarmScreenState extends State<FarmScreen> {
               '٢) اضغط على الطعام نفسه: كل ضغطة ترمي المبلغ المختار عليه، وضغطتان تضاعفانه.\n'
               '٣) بعد انتهاء العدّاد يُسحب عنصر واحد، ومن راهن عليه يربح المبلغ × المضاعف المكتوب.\n'
               '٤) أقصى ما يمكنك تعبئته 6 عناصر من 8 في الجولة الواحدة.\n'
+              '🍕 في كل جولة فرصة أن تضرب البيتزا: من فاز بعنصر لحوم يربح مكافأة إضافية بمضاعف البيتزا. 🥗 وفرصة أن تضرب السلطة: من فاز بخضار يربح مكافأة بمضاعف السلطة. الأرقام مكتوبة تحت الأيقونتين.\n'
+              'قد تتكرر النتائج من النوع نفسه في جولات متتالية.\n'
               '٥) زر «النتائج» يعرض كل لاعب: كم وضع وكم رفع وهل ربح أو خسر.\n'
               'إذا ظهرت شارة «المضيف يختار النتيجة» فالسحب في تلك الجولة يديره المضيف بنفسه وليس عشوائياً.\n'
               'العنصر ذو المضاعف الأعلى أندر ظهوراً.\n'
@@ -349,6 +365,7 @@ class _FarmScreenState extends State<FarmScreen> {
         final cpt = P(_slots[slot]);
         final bet = myBet(idx);
         final lit = _flash != null ? _flash == idx : (closed && _spin == slot);
+        final evGlow = _ev == 'pizza' ? idx >= 4 : (_ev == 'salad' ? idx <= 3 : false);
         final picked = bet > 0 || lit;
         final tw = 235 * k; // عرض لوحة البطاقة (مع الإضاءة)
         final food = 118 * k;
@@ -366,7 +383,7 @@ class _FarmScreenState extends State<FarmScreen> {
               child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
                 Positioned.fill(
                   child: DecoratedBox(
-                    decoration: lit ? BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0xFFFDE047).withValues(alpha: 0.9), blurRadius: 28 * k * 2)]) : const BoxDecoration(),
+                    decoration: (lit || evGlow) ? BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: (evGlow && !lit ? (_ev == 'pizza' ? const Color(0xFFFB923C) : const Color(0xFF4ADE80)) : const Color(0xFFFDE047)).withValues(alpha: 0.9), blurRadius: 28 * k * 2)]) : const BoxDecoration(),
                     child: Image.asset(picked ? 'assets/farm/tile_sel.webp' : 'assets/farm/tile.webp', fit: BoxFit.contain),
                   ),
                 ),
@@ -429,6 +446,49 @@ class _FarmScreenState extends State<FarmScreen> {
             ]),
           ),
         ),
+        // أيقونتا الحدثين في الزاويتين (القواعد المعلنة)
+        for (final e in [('salad', Offset(70, 1105), 'للخضار ×${_n(s['salad_mult']) == 0 ? 4 : _n(s['salad_mult'])}'), ('pizza', Offset(782, 1105), 'للّحوم ×${_n(s['pizza_mult']) == 0 ? 10 : _n(s['pizza_mult'])}')])
+          Positioned(
+            left: P(e.$2).dx - 48 * k * 1.0 - 8,
+            top: P(e.$2).dy - 50 * k,
+            width: 96 * k + 16,
+            child: IgnorePointer(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Image.asset('assets/farm/${e.$1}.webp', width: 96 * k, height: 90 * k, fit: BoxFit.contain),
+                Text(e.$3, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
+              ]),
+            ),
+          ),
+        // ضربة البيتزا / السلطة
+        if (_ev != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey('ev$_evRound'),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 1100),
+                curve: Curves.elasticOut,
+                builder: (_, v, __) => Opacity(
+                  opacity: v.clamp(0.0, 1.0),
+                  child: Stack(alignment: Alignment.center, children: [
+                    Container(color: Colors.black.withValues(alpha: 0.35 * v.clamp(0.0, 1.0))),
+                    Container(
+                      width: 330 * v,
+                      height: 330 * v,
+                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [(_ev == 'pizza' ? const Color(0xFFFBBF24) : const Color(0xFF4ADE80)).withValues(alpha: 0.65), Colors.transparent])),
+                    ),
+                    Column(mainAxisSize: MainAxisSize.min, children: [
+                      Transform.scale(scale: 0.4 + 0.6 * v, child: Image.asset('assets/farm/${_ev == 'pizza' ? 'pizza' : 'salad'}.webp', width: 200, height: 200, fit: BoxFit.contain)),
+                      Text(_ev == 'pizza' ? 'ضربت البيتزا! 🍕' : 'ضربت السلطة! 🥗',
+                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFFFDE047), shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
+                      Text(_ev == 'pizza' ? 'مكافأة ×$_evMult على اللحوم الفائزة' : 'مكافأة ×$_evMult على الخضار الفائزة',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
+                    ]),
+                  ]),
+                ),
+              ),
+            ),
+          ),
         // الشريط العلوي
         Positioned(
           left: 8,
@@ -487,6 +547,11 @@ class _FarmScreenState extends State<FarmScreen> {
                       GemAmount(r['pay']!, size: 30, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 30, color: Color(0xFF4ADE80))),
                       const SizedBox(height: 2),
                       Text('رهانك ${r['staked']}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                      if (r['bonus']! > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('منها مكافأة ${_ev == 'salad' || (_evMult > 0 && r['item']! <= 3) ? 'السلطة 🥗' : 'البيتزا 🍕'} +${r['bonus']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFFDE047))),
+                        ),
                     ] else
                       Text('وضعت ${r['staked']} على عناصر أخرى', style: const TextStyle(fontSize: 12, color: Colors.white70)),
                   ]),
