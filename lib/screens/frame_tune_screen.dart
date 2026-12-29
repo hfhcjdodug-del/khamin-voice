@@ -160,7 +160,7 @@ class _FrameTuneScreenState extends State<FrameTuneScreen> {
 
   // (الاسم، الحجم) كما في التطبيق
   static const _places = [
-    ('مقعد في الغرفة', kStdAvatar + 6),
+    ('مقعد في الغرفة', kSeatAvatar),
     ('قائمة المتحدثين', 38.0),
     ('إشعار / عائلة', 44.0),
     ('بطاقة مستخدم', 72.0),

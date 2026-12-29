@@ -1161,7 +1161,7 @@ class _RoomScreenState extends State<RoomScreen> {
   Widget _seatsBlock(BuildContext context) {
     final mq = MediaQuery.sizeOf(context);
     final cols = _micCount == 2 ? 2 : 4;
-    final aspect = _micCount == 2 ? 1.8 : 0.95;
+    final aspect = _micCount == 2 ? 2.2 : 1.4;
     final designW = mq.width < 360 ? 360.0 : mq.width; // أقل عرض نصمم عليه ثم نصغّر الباقي
     final cellW = (designW - 16) / cols;
     final cellH = cellW / aspect;

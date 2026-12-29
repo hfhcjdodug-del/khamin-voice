@@ -350,6 +350,8 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
 /// أعمدة الملف الشخصي اللازمة لعرض مظهر VIP (تُستعمل في الرومات).
 /// حجم موحّد لصورة الحساب (داخل الإطار) في كل التطبيق
 const double kStdAvatar = 54;
+/// حجم صورة المستخدم على مقعد الغرفة (الروم الواسع): أصغر من الحجم القياسي
+const double kSeatAvatar = 44;
 
 /// حجم الصورة في ملف المستخدم (أكبر قليلاً من المقعد لتبدو أجذب).
 const double kProfileAvatar = 66;
@@ -403,24 +405,59 @@ class VipTitleImage extends StatelessWidget {
   }
 }
 
+/// نافذة اللقب: نفس شكل نافذة لقب Super Admin لكن بعبارة «حاصل على VIP N».
+void showVipTitleDialog(BuildContext context, int level) {
+  showDialog<void>(
+    context: context,
+    builder: (_) => Dialog(
+      backgroundColor: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4A0A12), Color(0xFF1B0509)]),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFF5C76A), width: 1.6),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          VipTitleImage(level: level, height: 120),
+          const SizedBox(height: 8),
+          Text('حاصل على VIP $level',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xFFFFE9A8), fontWeight: FontWeight.w900, fontSize: 17, height: 1.5)),
+        ]),
+      ),
+    ),
+  );
+}
+
 class TitlesRow extends StatelessWidget {
   final List<String> codes;
   final double height;
-  const TitlesRow({super.key, required this.codes, this.height = 36});
+  final bool superAdmin; // لقب Super Admin يأتي أول الألقاب
+  const TitlesRow({super.key, required this.codes, this.height = 36, this.superAdmin = false});
 
   @override
   Widget build(BuildContext context) {
     final items = codes.where((c) => titleAsset(c) != null).toList()..sort();
-    if (items.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty && !superAdmin) return const SizedBox.shrink();
+    final off = superAdmin ? 1 : 0;
     return SizedBox(
       height: height,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         shrinkWrap: true,
         padding: EdgeInsets.zero,
-        itemCount: items.length,
+        itemCount: items.length + off,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => VipTitleImage(level: int.parse(items[i].substring(3)), height: height),
+        itemBuilder: (_, i) {
+          if (superAdmin && i == 0) return SuperTitle(height: height);
+          final lv = int.parse(items[i - off].substring(3));
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showVipTitleDialog(context, lv),
+            child: VipTitleImage(level: lv, height: height),
+          );
+        },
       ),
     );
   }

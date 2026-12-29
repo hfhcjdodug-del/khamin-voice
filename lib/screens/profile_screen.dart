@@ -685,7 +685,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _maybePlayMusic(lvl);
     final name = p['name'] as String;
     return SizedBox(
-      height: top + 268 + (_titles.isNotEmpty ? 46 : 0) + (_hasFrame(lvl) ? 16 : 0),
+      height: top + 268 + ((_titles.isNotEmpty || SuperAdmins.has(widget.userId)) ? 46 : 0) + (_hasFrame(lvl) ? 16 : 0),
       child: Stack(fit: StackFit.expand, children: [
         if (img.isNotEmpty)
           NetImage(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _defaultCover())
@@ -775,7 +775,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     if (lvl > 0) ...[
                       const SizedBox(width: 6),
-                      VipBadge(level: lvl, height: 26),
+                      VipBadge(level: lvl, height: 26, tappable: true),
                     ],
                     if (lvl >= 2) ...[
                       const SizedBox(width: 5),
@@ -834,9 +834,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         color: Color(0xFFFDE68A), fontSize: 12, fontWeight: FontWeight.w800, shadows: [Shadow(blurRadius: 5, color: Colors.black87)])),
               ),
             ),
-            if (_titles.isNotEmpty) ...[
+            if (_titles.isNotEmpty || SuperAdmins.has(widget.userId)) ...[
               const SizedBox(height: 6),
-              Align(alignment: AlignmentDirectional.centerStart, child: TitlesRow(codes: _titles, height: 36)),
+              Align(alignment: AlignmentDirectional.centerStart, child: TitlesRow(codes: _titles, height: 36, superAdmin: SuperAdmins.has(widget.userId))),
             ],
             const SizedBox(height: 8),
             Container(

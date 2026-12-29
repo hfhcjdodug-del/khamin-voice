@@ -75,8 +75,8 @@ extension _RoomUi on _RoomScreenState {
 
   Widget _seatCircle(double size, {required Widget child, Widget? badge, bool ring = false}) {
     return SizedBox(
-      width: size + 8,
-      height: size + 8,
+      width: size + 6,
+      height: size + 6,
       child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
         Container(
           width: size,
@@ -99,22 +99,22 @@ extension _RoomUi on _RoomScreenState {
   }
 
   Widget _micBadge({required bool off}) => Container(
-        width: 24,
-        height: 24,
+        width: 18,
+        height: 18,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: const LinearGradient(colors: [Color(0xFFA855F7), Color(0xFF6D4AF0)]),
           border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.4),
         ),
-        child: Icon(off ? Icons.mic_off_rounded : Icons.mic_rounded, size: 14, color: Colors.white),
+        child: Icon(off ? Icons.mic_off_rounded : Icons.mic_rounded, size: 11, color: Colors.white),
       );
 
   Widget _closedChair() => SizedBox(
-        width: 30,
-        height: 30,
+        width: 22,
+        height: 22,
         child: Stack(children: [
-          Icon(Icons.event_seat_rounded, size: 30, color: Colors.white.withValues(alpha: 0.5)),
-          CustomPaint(size: const Size(30, 30), painter: _SlashPainter(Colors.white.withValues(alpha: 0.6))),
+          Icon(Icons.event_seat_rounded, size: 22, color: Colors.white.withValues(alpha: 0.5)),
+          CustomPaint(size: const Size(22, 22), painter: _SlashPainter(Colors.white.withValues(alpha: 0.6))),
         ]),
       );
 
@@ -165,7 +165,7 @@ extension _RoomUi on _RoomScreenState {
   Widget _seatInner(int n) {
     final uid = _seats[n];
     final isHostSeat = n == 0;
-    final size = kStdAvatar + 6; // نفس الحجم لكل المقاعد بما فيها المضيف
+    final size = kSeatAvatar; // نفس الحجم لكل المقاعد بما فيها المضيف (الروم الواسع)
     final st = _seatState[n];
     final closed = st?['closed'] == true;
     final seatMuted = st?['muted'] == true;
@@ -200,24 +200,22 @@ extension _RoomUi on _RoomScreenState {
           _seatCircle(
             size,
             child: isHostSeat
-                ? Icon(Icons.workspace_premium_rounded, size: 34, color: Colors.white.withValues(alpha: 0.6))
-                : (n == 12
-                    ? Icon(Icons.favorite_rounded, size: 30, color: const Color(0xFFFF7AA8).withValues(alpha: 0.9))
-                    : closed
+                ? Icon(Icons.workspace_premium_rounded, size: 24, color: Colors.white.withValues(alpha: 0.6))
+                : (closed && n != 12
                     ? _closedChair()
-                    : Icon(Icons.add_rounded, size: 34, color: Colors.white.withValues(alpha: 0.7))),
+                    : Icon(Icons.add_rounded, size: 24, color: Colors.white.withValues(alpha: 0.7))),
             badge: (!closed && seatMuted && !isHostSeat) ? _micBadge(off: true) : null,
           ),
           const SizedBox(height: 2),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
             decoration: BoxDecoration(
               color: const Color(0xB30A0E32),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0x80A0B9FF)),
             ),
-            child: Text(isHostSeat ? 'المضيف' : (n == 12 ? '♥ العشيق' : '$n'),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+            child: Text(isHostSeat ? 'المضيف' : (n == 12 ? 'العشيق' : '$n'),
+                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.white)),
           ),
         ]),
       );
@@ -235,7 +233,7 @@ extension _RoomUi on _RoomScreenState {
     return GestureDetector(
       onTap: () => _userSheet(uid, seat: n),
       child: SizedBox(
-        width: 84,
+        width: 68,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(
             width: size + 14,
@@ -252,7 +250,7 @@ extension _RoomUi on _RoomScreenState {
                       child: IgnorePointer(
                         child: DecoratedBox(
                           decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x99000000)),
-                          child: const Center(child: Text('خارج', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900))),
+                          child: const Center(child: Text('خارج', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900))),
                         ),
                       ),
                     ),
@@ -276,11 +274,11 @@ extension _RoomUi on _RoomScreenState {
               _fxLayer(uid, size),
             ]),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 2),
           Text(name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: isHostSeat ? 16 : 13, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.95), shadows: const [Shadow(blurRadius: 4, color: Colors.black87)])),
+              style: TextStyle(fontSize: isHostSeat ? 12 : 10.5, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.95), shadows: const [Shadow(blurRadius: 4, color: Colors.black87)])),
         ]),
       ),
     );
@@ -295,17 +293,19 @@ extension _RoomUi on _RoomScreenState {
     Widget ib(IconData i, VoidCallback f, {String? tip, Widget? badge}) => IconButton(
           tooltip: tip,
           onPressed: f,
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
           visualDensity: VisualDensity.compact,
           icon: Container(
-            width: 36,
-            height: 36,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               color: const Color(0x8C0C1034),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
             ),
             alignment: Alignment.center,
-            child: Stack(clipBehavior: Clip.none, children: [Icon(i, size: 22, color: Colors.white), if (badge != null) badge]),
+            child: Stack(clipBehavior: Clip.none, children: [Icon(i, size: 18, color: Colors.white), if (badge != null) badge]),
           ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -323,14 +323,14 @@ extension _RoomUi on _RoomScreenState {
             child: GestureDetector(
               onTap: ActiveRoom.minimize,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(color: const Color(0x8C0C1034), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: 0.16))),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0x8C0C1034), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: 0.16))),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.chevron_right_rounded, size: 22, color: Colors.white),
                   Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 8), color: Colors.white30),
                   Flexible(
                     child: Text(title,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                   ),
                   const SizedBox(width: 6),
                   Icon(locked ? Icons.lock_rounded : Icons.vpn_key_outlined, size: 18, color: locked ? const Color(0xFFFDE68A) : Colors.white),
@@ -344,15 +344,7 @@ extension _RoomUi on _RoomScreenState {
               tip: 'المتواجدون',
               badge: PositionedDirectional(
                   end: -4, bottom: -2, child: Text('${_participants.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)))),
-          const RocketIcon(where: 'room', size: 36),
-          if (true)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => SuperAdmins.me
-                  ? showSuperBombSheet(context, widget.roomId)
-                  : Navigator.push(context, MaterialPageRoute(builder: (_) => const SuperAdminScreen())),
-              child: SizedBox(width: 40, height: 40, child: IgnorePointer(child: SvgaView(src: kSuperLogoSrc, loop: true))),
-            ),
+          const RocketIcon(where: 'room', size: 30),
           if (admin) ib(Icons.settings_outlined, _adminSheet, tip: 'إعدادات الغرفة'),
           ib(Icons.reply_rounded, _shareRoom, tip: 'مشاركة'),
           ib(Icons.power_settings_new_rounded, _powerOverlay, tip: 'خروج'),
@@ -526,7 +518,8 @@ extension _RoomUi on _RoomScreenState {
     final micOff = !seated || !_micOn || _iAmMuted;
     Widget plain(IconData i, VoidCallback f, {Color? color}) => IconButton(
           onPressed: f,
-          iconSize: 28,
+          iconSize: 24,
+          visualDensity: VisualDensity.compact,
           icon: Icon(i, color: color ?? Colors.white),
         );
     return SafeArea(
@@ -553,8 +546,8 @@ extension _RoomUi on _RoomScreenState {
           GestureDetector(
             onTap: () => _giftSheet(),
             child: Container(
-              width: 56,
-              height: 56,
+              width: 46,
+              height: 46,
               margin: const EdgeInsets.symmetric(horizontal: 4),
               child: Image.asset('assets/room_ui/gift.webp', fit: BoxFit.contain),
             ),
@@ -562,15 +555,15 @@ extension _RoomUi on _RoomScreenState {
           GestureDetector(
             onTap: _openFarm,
             child: Container(
-              width: 46,
-              height: 46,
+              width: 38,
+              height: 38,
               margin: const EdgeInsets.symmetric(horizontal: 4),
               child: Image.asset('assets/room_ui/farm.webp', fit: BoxFit.contain),
             ),
           ),
           GestureDetector(
             onTap: _menuSheet,
-            child: SizedBox(width: 46, height: 46, child: Image.asset('assets/room_ui/menu.webp', fit: BoxFit.contain)),
+            child: SizedBox(width: 38, height: 38, child: Image.asset('assets/room_ui/menu.webp', fit: BoxFit.contain)),
           ),
         ]),
       ),
@@ -1458,10 +1451,9 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
           ]),
           const SizedBox(height: 8),
           Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
-            if (vl > 0) VipBadge(level: vl, height: 26),
+            if (vl > 0) VipBadge(level: vl, height: 26, tappable: true),
             if (SuperAdmins.has(widget.uid)) const SuperBadge(height: 26),
             GestureDetector(onTap: () => showHonorSheet(context, _honor), child: SuperAdmins.has(widget.uid) ? const SuperHonor(size: 30) : HonorBadge(idx: honorOf(_honor).idx, size: 30)),
-            if (SuperAdmins.has(widget.uid)) const SuperTitle(height: 34),
             UserFamilyStrip(userId: widget.uid, height: 30),
             VipNameBadge(level: vl, name: widget.name, height: 30),
             if ((widget.row?['verified'] ?? _d['verified']) == true)
@@ -1479,10 +1471,10 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
                 Text('الألقاب: ${_titles.length}', style: const TextStyle(color: _kSoft, fontSize: 12)),
               ]),
               const SizedBox(height: 8),
-              if (_titles.isEmpty)
+              if (_titles.isEmpty && !SuperAdmins.has(widget.uid))
                 const Text('لا توجد ألقاب بعد', style: TextStyle(color: _kSoft, fontSize: 12.5))
               else
-                TitlesRow(codes: _titles, height: 34),
+                TitlesRow(codes: _titles, height: 34, superAdmin: SuperAdmins.has(widget.uid)),
             ]),
           ),
           const SizedBox(height: 14),

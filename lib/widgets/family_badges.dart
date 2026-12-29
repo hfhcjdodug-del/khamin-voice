@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../main.dart';
+import '../screens/family_screen.dart' show FamilyPage;
 
 /// ألوان مستويات العائلات (للتوهج والتمييز فقط؛ الشارات نفسها صور جاهزة).
 Color famTierColor(String tier) {
@@ -215,12 +216,20 @@ class _UserFamilyStripState extends State<UserFamilyStrip> {
   Widget build(BuildContext context) {
     final b = _b ?? (_done ? null : _famBadgeCache[widget.userId]);
     if (b == null) return const SizedBox.shrink();
-    return FamilyMemberStrip(
+    final fid = b['family_id'] as String?;
+    final strip = FamilyMemberStrip(
       tier: b['tier'] as String,
       sub: b['sub'] as String,
       familyName: b['name'] as String,
       height: widget.height,
       glow: b['glow'] == true,
+    );
+    if (fid == null) return strip;
+    // النقر على شارة العائلة يفتح صفحة عائلة هذا المستخدم
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FamilyPage(familyId: fid))),
+      child: strip,
     );
   }
 }

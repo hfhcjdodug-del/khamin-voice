@@ -49,7 +49,7 @@ extension _ProfileUi on _ProfileScreenState {
     final name = p['name'] as String;
     final honor = honorOf(_honor);
     // الارتفاع يكبر مع الألقاب وشارة العائلة كي لا تُزاح الصورة والإطار عن مكانها
-    final height = (h * 0.44).clamp(330.0, 380.0) + 44 + (_titles.isNotEmpty ? 42 : 0) + (lvl >= VipNameBadge.minLevel ? 40 : 0);
+    final height = (h * 0.44).clamp(330.0, 380.0) + 44 + ((_titles.isNotEmpty || SuperAdmins.has(widget.userId)) ? 42 : 0) + (lvl >= VipNameBadge.minLevel ? 40 : 0);
     return SizedBox(
       height: top + height,
       child: Stack(fit: StackFit.expand, children: [
@@ -175,18 +175,14 @@ extension _ProfileUi on _ProfileScreenState {
                 onTap: () => showHonorSheet(context, _honor),
                 child: SuperAdmins.has(widget.userId) ? const SuperHonor(size: 34) : HonorBadge(idx: honor.idx, size: 34),
               ),
-              if (lvl > 0) VipBadge(level: lvl, height: 30),
+              if (lvl > 0) VipBadge(level: lvl, height: 30, tappable: true),
               if (SuperAdmins.has(widget.userId)) const SuperBadge(height: 30),
               UserFamilyStrip(userId: widget.userId, height: 34),
               VipNameBadge(level: lvl, name: name, height: 34),
             ]),
-            if (_titles.isNotEmpty) ...[
+            if (_titles.isNotEmpty || SuperAdmins.has(widget.userId)) ...[
               const SizedBox(height: 8),
-              Align(alignment: AlignmentDirectional.centerStart, child: TitlesRow(codes: _titles, height: 30)),
-            ],
-            if (SuperAdmins.has(widget.userId)) ...[
-              const SizedBox(height: 8),
-              const Align(alignment: AlignmentDirectional.centerStart, child: SuperTitle(height: 40)),
+              Align(alignment: AlignmentDirectional.centerStart, child: TitlesRow(codes: _titles, height: 34, superAdmin: SuperAdmins.has(widget.userId))),
             ],
           ]),
         ),

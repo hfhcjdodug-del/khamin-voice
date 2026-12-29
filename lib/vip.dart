@@ -193,7 +193,8 @@ class VipBadge extends StatefulWidget {
   final double height;
   final bool wings; // الأجنحة للمستوى 3 فأعلى
   final bool animate; // لمعان المستوى 6
-  const VipBadge({super.key, required this.level, this.height = 30, this.wings = true, this.animate = false});
+  final bool tappable; // النقر يفتح صفحة VIP
+  const VipBadge({super.key, required this.level, this.height = 30, this.wings = true, this.animate = false, this.tappable = false});
 
   @override
   State<VipBadge> createState() => _VipBadgeState();
@@ -231,10 +232,15 @@ class _VipBadgeState extends State<VipBadge> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     if (widget.level < 1 || widget.level > 6) return const SizedBox.shrink();
     final s = FxSlots.active('badge:vip${widget.level}');
-    if (s != null && (s.w ?? 0) > 0 && (s.h ?? 0) > 0) {
-      return SizedBox(width: widget.height * s.w! / s.h!, height: widget.height, child: SvgaView(src: s.url!, loop: true));
-    }
-    return Image.asset('assets/vip/badge_${widget.level}.png', height: widget.height, fit: BoxFit.contain);
+    final Widget w = (s != null && (s.w ?? 0) > 0 && (s.h ?? 0) > 0)
+        ? SizedBox(width: widget.height * s.w! / s.h!, height: widget.height, child: IgnorePointer(child: SvgaView(src: s.url!, loop: true)))
+        : Image.asset('assets/vip/badge_${widget.level}.png', height: widget.height, fit: BoxFit.contain);
+    if (!widget.tappable) return w;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen())),
+      child: w,
+    );
   }
 }
 

@@ -559,7 +559,6 @@ class _RoomsTabState extends State<RoomsTab> {
               ]),
             ),
             const Spacer(),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: RocketIcon(where: 'home', size: 34)),
             _topBtn(Icons.library_music_rounded, 'الأغاني',
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SongsScreen()))),
             _topBtn(Icons.history_rounded, 'الرومات السابقة', () async {
