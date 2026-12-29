@@ -1453,7 +1453,10 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
           Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
             if (vl > 0) VipBadge(level: vl, height: 26, tappable: true),
             if (SuperAdmins.has(widget.uid)) const SuperBadge(height: 26),
-            GestureDetector(onTap: () => showHonorSheet(context, _honor), child: SuperAdmins.has(widget.uid) ? const SuperHonor(size: 30) : HonorBadge(idx: honorOf(_honor).idx, size: 30)),
+            GestureDetector(onTap: () => showHonorSheet(context, _honor), child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (SuperAdmins.has(widget.uid)) const SuperHonor(size: 30),
+              HonorBadge(idx: honorOf(_honor).idx, size: 30),
+            ])),
             UserFamilyStrip(userId: widget.uid, height: 30),
             VipNameBadge(level: vl, name: widget.name, height: 30),
             if ((widget.row?['verified'] ?? _d['verified']) == true)

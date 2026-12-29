@@ -173,7 +173,10 @@ extension _ProfileUi on _ProfileScreenState {
             Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               GestureDetector(
                 onTap: () => showHonorSheet(context, _honor),
-                child: SuperAdmins.has(widget.userId) ? const SuperHonor(size: 34) : HonorBadge(idx: honor.idx, size: 34),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (SuperAdmins.has(widget.userId)) const SuperHonor(size: 34),
+                  HonorBadge(idx: honor.idx, size: 34),
+                ]),
               ),
               if (lvl > 0) VipBadge(level: lvl, height: 30, tappable: true),
               if (SuperAdmins.has(widget.userId)) const SuperBadge(height: 30),
