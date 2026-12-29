@@ -29,7 +29,7 @@ class _FarmScreenState extends State<FarmScreen> {
   bool _fetching = false;
   int? _lastSeenRound;
   int? _flash; // العنصر الفائز المعروض
-  String? _banner;
+  Map<String, int>? _res; // نتيجة آخر جولة للاعب: العنصر الفائز، ما وضعه، وما ربحه
   int _spin = 0;
   final Map<int, int> _extra = {}; // رهانات لم يؤكدها الخادم بعد
   int _inflight = 0;
@@ -103,14 +103,12 @@ class _FarmScreenState extends State<FarmScreen> {
         if (_lastSeenRound != null && lastRound != null && lastRound != _lastSeenRound) {
           _flash = s['last_result'] as int?;
           final st = _n(s['last_staked']), pay = _n(s['last_payout']);
-          _banner = st == 0
-              ? null
-              : (pay > 0 ? '🎉 ربحت $pay 💎' : 'لم تربح هذه الجولة');
+          _res = st == 0 ? null : {'item': (s['last_result'] as num?)?.toInt() ?? -1, 'staked': st, 'pay': pay};
           _bannerTimer?.cancel();
-          _bannerTimer = Timer(const Duration(seconds: 5), () {
+          _bannerTimer = Timer(const Duration(seconds: 6), () {
             if (mounted) setState(() {
                   _flash = null;
-                  _banner = null;
+                  _res = null;
                 });
           });
         }
@@ -458,16 +456,42 @@ class _FarmScreenState extends State<FarmScreen> {
             _chipBtn('؟', _help, gold: true),
           ]),
         ),
-        if (_banner != null)
+        if (_res != null)
           Positioned(
-            left: 24,
-            right: 24,
-            top: panelY - 52,
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
-              alignment: Alignment.center,
-              child: Text(_banner!, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            left: W / 2 - 125,
+            top: tc.dy - 105,
+            width: 250,
+            child: IgnorePointer(
+              child: Builder(builder: (_) {
+                final r = _res!;
+                final win = r['pay']! > 0;
+                final it = itemOf(r['item']!);
+                final nm = (it?['name'] ?? '') as String;
+                return Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: win ? const [Color(0xFF5B21B6), Color(0xFF1E1B4B)] : const [Color(0xFF312E81), Color(0xFF1E1B4B)]),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: win ? const Color(0xFFFDE047) : Colors.white38, width: win ? 3 : 1.5),
+                    boxShadow: [BoxShadow(color: win ? const Color(0xAAFBBF24) : Colors.black54, blurRadius: 30)],
+                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(win ? '🎉 مبروك! ربحت' : 'لم تربح هذه الجولة',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: win ? 20 : 16, color: win ? const Color(0xFFFDE047) : Colors.white)),
+                    const SizedBox(height: 6),
+                    if (r['item']! >= 0 && r['item']! <= 7) Image.asset('assets/farm/f${r['item']}.webp', width: 96, height: 96),
+                    Text('الفائز: $nm${it == null ? '' : '  ×${it['mult']}'}',
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white)),
+                    const SizedBox(height: 8),
+                    if (win) ...[
+                      GemAmount(r['pay']!, size: 30, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 30, color: Color(0xFF4ADE80))),
+                      const SizedBox(height: 2),
+                      Text('رهانك ${r['staked']}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                    ] else
+                      Text('وضعت ${r['staked']} على عناصر أخرى', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                  ]),
+                );
+              }),
             ),
           ),
         // لوحة التحكم السفلية
