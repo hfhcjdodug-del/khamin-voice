@@ -162,7 +162,11 @@ class KhaminApp extends StatelessWidget {
             systemNavigationBarIconBrightness: Brightness.dark,
             systemNavigationBarContrastEnforced: false,
           ),
-          child: Stack(fit: StackFit.expand, children: [GradientBg(child: _KeepInset(child: child!)), const AnnouncementOverlay()]),
+          child: MediaQuery(
+            // حجم الخط في إعدادات الهاتف لا يكسر التصميم: نحصره بين 0.9 و1.1
+            data: MediaQuery.of(context).copyWith(textScaler: MediaQuery.of(context).textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.1)),
+            child: Stack(fit: StackFit.expand, children: [GradientBg(child: _KeepInset(child: child!)), const AnnouncementOverlay()]),
+          ),
         ),
       ),
       theme: base.copyWith(

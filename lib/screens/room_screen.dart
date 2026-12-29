@@ -1157,6 +1157,45 @@ class _RoomScreenState extends State<RoomScreen> {
     return base.globalToLocal(ro.localToGlobal(ro.size.center(Offset.zero)));
   }
 
+  /// المايكات تتكيف مع كل شاشة: تصغر بنسبة واحدة عند ضيق العرض أو قصر الارتفاع بدل أن تتداخل.
+  Widget _seatsBlock(BuildContext context) {
+    final mq = MediaQuery.sizeOf(context);
+    final cols = _micCount == 2 ? 2 : 4;
+    final aspect = _micCount == 2 ? 1.8 : 0.95;
+    final designW = mq.width < 360 ? 360.0 : mq.width; // أقل عرض نصمم عليه ثم نصغّر الباقي
+    final cellW = (designW - 16) / cols;
+    final cellH = cellW / aspect;
+    final rows = (_micCount / cols).ceil();
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: mq.height * 0.46),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: designW,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _hostRow(),
+            const SizedBox(height: 6),
+            for (var r = 0; r < rows; r++)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: SizedBox(
+                  height: cellH,
+                  child: Row(children: [
+                    for (var c = 0; c < cols; c++)
+                      Expanded(
+                        child: r * cols + c + 1 <= _micCount
+                            ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: _seat(r * cols + c + 1)))
+                            : const SizedBox.shrink(),
+                      ),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _giftOverlay() {
     if (_fx.isEmpty) return const SizedBox.shrink();
     return Positioned.fill(
@@ -1752,18 +1791,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   ),
                 _nowPlaying(),
                 const SizedBox(height: 4),
-                _hostRow(),
-                const SizedBox(height: 6),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: GridView.count(
-                    crossAxisCount: _micCount == 2 ? 2 : 4,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: _micCount == 2 ? 1.8 : 0.95,
-                    children: [for (var n = 1; n <= _micCount; n++) Center(child: _seat(n))],
-                  ),
-                ),
+                _seatsBlock(context),
                 Expanded(child: _feed()),
                 _bottomBar(),
               ]),
