@@ -192,27 +192,13 @@ class _FarmScreenState extends State<FarmScreen> {
   Widget build(BuildContext context) {
     final s = _s;
     return Scaffold(
-      backgroundColor: const Color(0xFF1B0F4A),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF1B0F4A),
-        title: const Text('المزرعة', style: TextStyle(fontWeight: FontWeight.w900)),
-        actions: [
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(16)),
-            alignment: Alignment.center,
-            child: GemAmount(_gems, style: const TextStyle(fontWeight: FontWeight.w900)),
-          ),
-        ],
-      ),
+      backgroundColor: const Color(0xFF3B0FB0),
       body: s == null
           ? Center(
               child: _error != null
                   ? Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text('تعذّر التحميل\n$_error\n(هل شغّلت voice_v17.sql؟)',
-                          textAlign: TextAlign.center))
+                      child: Text('تعذّر التحميل\n$_error', textAlign: TextAlign.center))
                   : const CircularProgressIndicator(color: C.pink))
           : s['enabled'] != true
               ? const Center(
@@ -311,6 +297,31 @@ class _FarmScreenState extends State<FarmScreen> {
         ),
       );
 
+  // إحداثيات العجلة داخل صورة الخلفية (852×1846): مراكز الخانات الثمانية بالترتيب مع عقارب الساعة من أعلى اليسار
+  static const _bgW = 852.0, _bgH = 1846.0, _panelTop = 1245.0;
+  static const _slots = <Offset>[
+    Offset(303, 478), Offset(549, 480), Offset(675, 654), Offset(656, 843),
+    Offset(520, 973), Offset(332, 973), Offset(197, 843), Offset(171, 656),
+  ];
+  // العنصر الموجود في كل خانة (رقم العنصر في الخادم)
+  static const _slotItem = <int>[0, 4, 2, 7, 5, 1, 3, 6];
+  static const _timerC = Offset(426, 718);
+
+  Widget _chipBtn(String label, VoidCallback onTap, {bool gold = false}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: gold ? const [Color(0xFFFDE68A), Color(0xFFF59E0B)] : const [Color(0xFFA78BFA), Color(0xFF7C3AED)]),
+            borderRadius: BorderRadius.circular(17),
+            boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2))],
+          ),
+          child: Text(label, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: gold ? const Color(0xFF451A03) : Colors.white)),
+        ),
+      );
+
   Widget _game(Map<String, dynamic> s) {
     final items = List<Map<String, dynamic>>.from(s['items'] as List);
     final mine = Map<String, dynamic>.from(s['my_bets'] as Map);
@@ -318,245 +329,245 @@ class _FarmScreenState extends State<FarmScreen> {
     final closed = _left <= 2;
     final daily = _n(s['daily_limit']), staked = _n(s['today_staked']);
     int myBet(int idx) => _n(mine['$idx']) + (_extra[idx] ?? 0);
-    return Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 14), child: Column(children: [
-      Row(children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-          child: Text('جولة ${s['round_id'] ?? '-'}',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-        ),
-        if (s['human_mode'] == true)
-          Container(
-            margin: const EdgeInsetsDirectional.only(start: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: const Color(0x33FDE047), borderRadius: BorderRadius.circular(16)),
-            child: const Text('🎙️ المضيف يختار النتيجة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-          ),
-        const Spacer(),
-        GestureDetector(
-          onTap: _board,
-          child: Container(
-            margin: const EdgeInsetsDirectional.only(end: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(color: const Color(0xFF7C3AED), borderRadius: BorderRadius.circular(18)),
-            child: const Text('النتائج 🏆', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
-          ),
-        ),
-        GestureDetector(
-          onTap: _help,
-          child: Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(color: Color(0xFFFDE047), shape: BoxShape.circle),
-            child: const Text('؟', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900)),
-          ),
-        ),
-      ]),
-      const SizedBox(height: 8),
-      // العجلة: 8 فقاعات حول دائرة العدّاد، والنقر على الفقاعة نفسها يرمي المبلغ
-      Expanded(child: LayoutBuilder(builder: (ctx, c) {
-        final w = math.min(c.maxWidth, c.maxHeight);
-        final d = w * 0.27;
-        final R = (w - d) / 2 - 2;
-        final h = 2 * R + d + 4;
-        final cx = w / 2, cy = h / 2;
-        return Center(child: SizedBox(
-          width: w,
-          height: h,
-          child: Stack(children: [
-            Positioned(
-              left: cx - R * 1.02,
-              top: cy - R * 1.02,
-              child: Container(
-                width: R * 2.04,
-                height: R * 2.04,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.55), width: 10),
+    Map<String, dynamic>? itemOf(int idx) {
+      for (final e in items) {
+        if (_n(e['idx']) == idx) return e;
+      }
+      return null;
+    }
+
+    return LayoutBuilder(builder: (ctx, c) {
+      final W = c.maxWidth, H = c.maxHeight;
+      final k = math.max(W / _bgW, H / _bgH); // تغطية الشاشة، مع تثبيت الأعلى
+      final ox = (W - _bgW * k) / 2;
+      Offset P(Offset o) => Offset(ox + o.dx * k, o.dy * k);
+      final top = MediaQuery.paddingOf(ctx).top;
+      final panelY = _panelTop * k;
+
+      Widget tile(int slot) {
+        final idx = _slotItem[slot];
+        final it = itemOf(idx);
+        if (it == null) return const SizedBox.shrink();
+        final cpt = P(_slots[slot]);
+        final bet = myBet(idx);
+        final lit = _flash != null ? _flash == idx : (closed && _spin == slot);
+        final picked = bet > 0 || lit;
+        final tw = 235 * k; // عرض لوحة البطاقة (مع الإضاءة)
+        final food = 118 * k;
+        return Positioned(
+          left: cpt.dx - tw / 2,
+          top: cpt.dy + 12 * k - tw / 2,
+          width: tw,
+          height: tw,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _tap(idx),
+            child: AnimatedScale(
+              scale: _pulse == idx ? 1.1 : (lit ? 1.08 : 1),
+              duration: const Duration(milliseconds: 120),
+              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: lit ? BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0xFFFDE047).withValues(alpha: 0.9), blurRadius: 28 * k * 2)]) : const BoxDecoration(),
+                    child: Image.asset(picked ? 'assets/farm/tile_sel.webp' : 'assets/farm/tile.webp', fit: BoxFit.contain),
+                  ),
                 ),
-              ),
-            ),
-            Positioned(
-              left: cx - R * 0.5,
-              top: cy - R * 0.5,
-              child: Container(
-                width: R,
-                height: R,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const RadialGradient(colors: [Color(0xFFFDE047), Color(0xFFF59E0B)]),
-                  border: Border.all(color: const Color(0xFFA855F7), width: 5),
+                Positioned(
+                  left: (tw - food) / 2,
+                  top: tw / 2 - 18 * k - food / 2,
+                  width: food,
+                  height: food,
+                  child: Image.asset('assets/farm/f$idx.webp', fit: BoxFit.contain),
                 ),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(closed ? 'جارٍ السحب' : 'الوقت المتبقي',
-                      style: TextStyle(
-                          fontSize: R * 0.11, fontWeight: FontWeight.w800, color: const Color(0xFF3B1D00))),
-                  Text(closed ? '⏳' : '${_left.ceil()}',
-                      style: TextStyle(
-                          fontSize: R * 0.34, fontWeight: FontWeight.w900, color: const Color(0xFF3B1D00))),
-                ]),
-              ),
-            ),
-            for (var i = 0; i < items.length; i++)
-              () {
-                final a = -math.pi / 2 + i * 2 * math.pi / items.length;
-                final it = items[i];
-                final idx = _n(it['idx']);
-                final lit = _flash != null ? _flash == idx : (closed && _spin == i);
-                final bet = myBet(idx);
-                return Positioned(
-                  left: cx + R * math.cos(a) - d / 2,
-                  top: cy + R * math.sin(a) - d / 2,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _tap(idx),
-                    child: AnimatedScale(
-                      scale: _pulse == idx ? 1.1 : 1,
-                      duration: const Duration(milliseconds: 120),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        width: d,
-                        height: d,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: lit
-                                  ? const [Color(0xFFFDE047), Color(0xFFF59E0B)]
-                                  : const [Color(0x33FFFFFF), Color(0xFFEC77C8)]),
-                          border: Border.all(
-                              color: lit ? Colors.white : Colors.white54, width: lit ? 3 : 1.5),
-                          boxShadow: lit ? [const BoxShadow(color: Color(0xFFFDE047), blurRadius: 18)] : null,
-                        ),
-                        child: Stack(alignment: Alignment.center, children: [
-                          Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Text(it['emoji'] as String, style: TextStyle(fontSize: d * 0.42)),
-                            Text('×${it['mult']}',
-                                style: TextStyle(
-                                    fontSize: d * 0.17,
-                                    fontWeight: FontWeight.w900,
-                                    color: lit ? Colors.black : Colors.white)),
-                          ]),
-                          if (bet > 0)
-                            Positioned(
-                              bottom: -2,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                decoration: BoxDecoration(
-                                    color: const Color(0xFF4C1D95),
-                                    border: Border.all(color: const Color(0xFFFDE047)),
-                                    borderRadius: BorderRadius.circular(10)),
-                                child: GemAmount(bet,
-                                    size: 12,
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-                              ),
-                            ),
-                        ]),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: tw / 2 + 64 * k - 13 * k,
+                  height: 26 * k,
+                  child: FittedBox(
+                    child: Text('×${it['mult']}',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20, shadows: [Shadow(color: Color(0xFF1E3A8A), blurRadius: 3)])),
+                  ),
+                ),
+                if (bet > 0)
+                  Positioned(
+                    top: tw * 0.16,
+                    right: tw * 0.12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)]),
+                        borderRadius: BorderRadius.circular(11),
+                        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
                       ),
+                      child: Text('$bet', style: const TextStyle(color: Color(0xFF451A03), fontSize: 12, fontWeight: FontWeight.w900)),
                     ),
                   ),
-                );
-              }(),
-          ]),
-        ));
-      })),
-      if (_banner != null)
-        Container(
-          padding: const EdgeInsets.all(10),
-          margin: const EdgeInsets.only(bottom: 10),
-          decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(14)),
-          alignment: Alignment.center,
-          child: Text(_banner!, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+              ]),
+            ),
+          ),
+        );
+      }
+
+      final tc = P(_timerC);
+      final tdia = 270 * k;
+      return Stack(children: [
+        Positioned(left: ox, top: 0, width: _bgW * k, height: _bgH * k, child: Image.asset('assets/farm/bg.webp', fit: BoxFit.fill)),
+        // الجزء السفلي إن كانت الشاشة أطول من الصورة
+        if (_bgH * k < H) Positioned(left: 0, right: 0, top: _bgH * k - 1, bottom: 0, child: const ColoredBox(color: Color(0xFF4B12C4))),
+        for (var i = 0; i < _slots.length; i++) tile(i),
+        Positioned(
+          left: tc.dx - tdia * 460 / 320 / 2,
+          top: tc.dy - tdia * 460 / 320 / 2,
+          width: tdia * 460 / 320,
+          height: tdia * 460 / 320,
+          child: IgnorePointer(
+            child: Stack(alignment: Alignment.center, children: [
+              Positioned.fill(child: Image.asset('assets/farm/timer.webp', fit: BoxFit.contain)),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(closed ? 'جارٍ السحب' : 'الوقت', style: TextStyle(fontSize: 14 * k * 2.2, fontWeight: FontWeight.w800, color: const Color(0xFF3B0764))),
+                Text(closed ? '⏳' : '${_left.ceil()}', style: TextStyle(fontSize: 46 * k * 2.2, height: 1.0, fontWeight: FontWeight.w900, color: const Color(0xFF7C2D12))),
+              ]),
+            ]),
+          ),
         ),
-      // اختيار المبلغ
-      Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-            color: Colors.black26, borderRadius: BorderRadius.circular(18)),
-        child: Column(children: [
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (final v in _stakes)
-              GestureDetector(
-                onTap: () => setState(() => _stake = v),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 120),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: _stake == v ? const Color(0xFFFDE047) : const Color(0xFF3B2A7A),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                        color: _stake == v ? Colors.white : Colors.white24, width: _stake == v ? 2 : 1),
-                  ),
-                  child: GemAmount(v,
-                      size: 18,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: _stake == v ? Colors.black : Colors.white)),
-                ),
+        // الشريط العلوي
+        Positioned(
+          left: 8,
+          right: 8,
+          top: top + 4,
+          child: Row(children: [
+            GestureDetector(
+              onTap: () => Navigator.maybePop(context),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white12, border: Border.all(color: Colors.white70, width: 2)),
+                child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
               ),
+            ),
+            const SizedBox(width: 8),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text('جولة ${s['round_id'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
+              if (s['human_mode'] == true)
+                const Text('🎙️ المضيف يختار النتيجة', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFFDE047), shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
+            ]),
+            const Spacer(),
+            _chipBtn('النتائج 🏆', _board),
+            const SizedBox(width: 6),
+            _chipBtn('؟', _help, gold: true),
           ]),
-          const SizedBox(height: 8),
-          const Text('اختر المبلغ ثم اضغط على الطعام',
-              style: TextStyle(fontSize: 12, color: Colors.white70)),
-        ]),
-      ),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(14)),
-            child: Column(children: [
-              const Text('رصيدي', style: TextStyle(fontSize: 12, color: Colors.white70)),
-              GemAmount(_gems, size: 20, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-            ]),
-          ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(14)),
-            child: Column(children: [
-              const Text('رهانات اليوم', style: TextStyle(fontSize: 12, color: Colors.white70)),
-              Text('$staked / $daily',
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-            ]),
+        if (_banner != null)
+          Positioned(
+            left: 24,
+            right: 24,
+            top: panelY - 52,
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
+              alignment: Alignment.center,
+              child: Text(_banner!, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            ),
           ),
-        ),
-      ]),
-      const SizedBox(height: 10),
-      // سجل النتائج
-      Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(14)),
-        child: Row(children: [
-          const Text('النتيجة', style: TextStyle(color: Colors.white70, fontSize: 12)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final h in history)
+        // لوحة التحكم السفلية
+        Positioned(
+          left: 0,
+          right: 0,
+          top: panelY + 4,
+          bottom: 0,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              child: Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (final v in _stakes)
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _stake = v),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 120),
+                          height: 40,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: _stake == v ? const [Color(0xFFFDE68A), Color(0xFFF59E0B)] : const [Color(0xFF38BDF8), Color(0xFF1D4ED8)]),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: _stake == v ? const Color(0xFFFFF7D6) : const Color(0xFF7DD3FC), width: _stake == v ? 2 : 1.5),
+                            boxShadow: _stake == v ? const [BoxShadow(color: Color(0xAAFBBF24), blurRadius: 10)] : null,
+                          ),
+                          child: FittedBox(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              child: Text('$v', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: _stake == v ? const Color(0xFF451A03) : Colors.white)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
+                const SizedBox(height: 4),
+                const Text('اختر مقدار الرهان ثم اضغط على الطعام (حتى 6 عناصر)', style: TextStyle(fontSize: 11, color: Colors.white70)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                    child: Container(
+                      height: 54,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)]),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: const [BoxShadow(color: Color(0xFFB45309), offset: Offset(0, 3))],
+                      ),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        const Text('رصيدي', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF451A03))),
+                        GemAmount(_gems, size: 18, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF451A03))),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Container(
+                      height: 54,
+                      decoration: BoxDecoration(color: const Color(0xFF4C1D95), border: Border.all(color: const Color(0xFF8B5CF6), width: 1.5), borderRadius: BorderRadius.circular(16)),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        const Text('رهانات اليوم', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFDDD6FE))),
+                        Text('$staked / $daily', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                      ]),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 8),
                 Container(
-                  width: 38,
-                  margin: const EdgeInsetsDirectional.only(end: 6),
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: Color(0x22FFFFFF), shape: BoxShape.circle),
-                  child: Text(
-                      items.firstWhere((e) => _n(e['idx']) == h, orElse: () => {'emoji': '?'})['emoji']
-                          as String,
-                      style: const TextStyle(fontSize: 20)),
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(color: const Color(0xCC0B1530), border: Border.all(color: const Color(0xFF6366F1), width: 1.5), borderRadius: BorderRadius.circular(24)),
+                  child: Row(children: [
+                    const Text('النتيجة', style: TextStyle(color: Color(0xFFFDE68A), fontWeight: FontWeight.w900, fontSize: 12)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ListView(scrollDirection: Axis.horizontal, children: [
+                        for (final h in history)
+                          Container(
+                            width: 36,
+                            height: 36,
+                            margin: const EdgeInsetsDirectional.only(end: 6),
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(color: Color(0x22FFFFFF), shape: BoxShape.circle),
+                            child: h >= 0 && h <= 7 ? Image.asset('assets/farm/f$h.webp', width: 26, height: 26) : const Text('?'),
+                          ),
+                      ]),
+                    ),
+                  ]),
                 ),
-            ]),
+              ]),
+            ),
           ),
-        ]),
-      ),
-    ]));
+        ),
+      ]);
+    });
   }
 }
