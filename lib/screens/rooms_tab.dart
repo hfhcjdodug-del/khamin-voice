@@ -83,12 +83,28 @@ Future<void> openRoom(BuildContext context, Map<String, dynamic> r) async {
     try {
       final can = await supa.rpc('can_enter_room', params: {'p_room': r['id']});
       if (can == false) {
-        if (r['family_id'] != null) {
-          if (context.mounted) toast(context, 'هذه غرفة خاصة بأعضاء العائلة');
-          return;
+        var fam = r['family_id'];
+        if (fam == null) {
+          try {
+            final row = await supa.from('rooms').select('family_id').eq('id', r['id']).maybeSingle();
+            fam = row?['family_id'];
+          } catch (_) {}
         }
-        if (!context.mounted) return;
-        if (!await _askRoomPassword(context, r['id'] as String)) return;
+        if (fam != null) {
+          // غرفة عائلة: الدخول كضيف ضمن سعة مستوى نشاط العائلة
+          try {
+            await supa.rpc('join_family_room', params: {'p_family': fam});
+          } catch (e) {
+            final s = '$e';
+            if (context.mounted) {
+              toast(context, s.contains('room full') ? 'غرفة العائلة ممتلئة حسب مستوى نشاطها' : s.contains('suspended') ? 'العائلة موقوفة' : 'تعذر دخول غرفة العائلة');
+            }
+            return;
+          }
+        } else {
+          if (!context.mounted) return;
+          if (!await _askRoomPassword(context, r['id'] as String)) return;
+        }
       }
     } catch (_) {
       // قاعدة قديمة بلا v13: نكمل كالسابق
