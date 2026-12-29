@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../active_room.dart';
 import '../rocket.dart';
+import '../gift_stage.dart';
 import '../main.dart';
 import '../room_look.dart';
 import '../songs.dart';
@@ -571,6 +572,7 @@ class _RoomsTabState extends State<RoomsTab> {
             }),
           ]),
         ),
+        const GiftTrendBanner(),
         _catBar(),
         Expanded(
           child: DefaultTextStyle.merge(

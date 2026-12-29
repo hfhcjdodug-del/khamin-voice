@@ -1457,6 +1457,7 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
               if (SuperAdmins.has(widget.uid)) const SuperHonor(size: 30),
               HonorBadge(idx: honorOf(_honor).idx, size: 30),
             ])),
+            GiftBadgesStrip(userId: widget.uid),
             UserFamilyStrip(userId: widget.uid, height: 30),
             VipNameBadge(level: vl, name: widget.name, height: 30),
             if ((widget.row?['verified'] ?? _d['verified']) == true)

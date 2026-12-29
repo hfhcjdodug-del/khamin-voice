@@ -37,6 +37,7 @@ import 'forum_tab.dart' show showForumCompose;
 import 'friends_tab.dart';
 import 'rooms_tab.dart' show openRoom;
 import '../super_admin.dart';
+import '../gift_stage.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../widgets/gem_icon.dart';
 

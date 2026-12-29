@@ -180,6 +180,7 @@ extension _ProfileUi on _ProfileScreenState {
               ),
               if (lvl > 0) VipBadge(level: lvl, height: 30, tappable: true),
               if (SuperAdmins.has(widget.userId)) const SuperBadge(height: 30),
+              GiftBadgesStrip(userId: widget.userId),
               UserFamilyStrip(userId: widget.userId, height: 34),
               VipNameBadge(level: lvl, name: name, height: 34),
             ]),

@@ -157,6 +157,7 @@ class FrameTuneScreen extends StatefulWidget {
 class _FrameTuneScreenState extends State<FrameTuneScreen> {
   late double _s, _dx, _dy;
   bool _dark = false, _busy = false;
+  double _s0 = 1;
 
   // (الاسم، الحجم) كما في التطبيق
   static const _places = [
@@ -219,7 +220,15 @@ class _FrameTuneScreenState extends State<FrameTuneScreen> {
         IconButton(tooltip: 'خلفية داكنة/فاتحة', icon: Icon(_dark ? Icons.light_mode : Icons.dark_mode), onPressed: () => setState(() => _dark = !_dark)),
       ]),
       body: ListView(padding: const EdgeInsets.all(14), children: [
-        Container(
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onScaleStart: (_) => _s0 = _s,
+          onScaleUpdate: (d) => setState(() {
+            _dx = (_dx + d.focalPointDelta.dx / 98).clamp(-0.3, 0.3);
+            _dy = (_dy + d.focalPointDelta.dy / 98).clamp(-0.3, 0.3);
+            if (d.pointerCount > 1) _s = (_s0 * d.scale).clamp(0.6, 1.6);
+          }),
+          child: Container(
           padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
           decoration: BoxDecoration(color: _dark ? const Color(0xFF1B1530) : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: C.glassBorder)),
           child: Wrap(alignment: WrapAlignment.center, spacing: 22, runSpacing: 22, children: [
@@ -246,7 +255,9 @@ class _FrameTuneScreenState extends State<FrameTuneScreen> {
               ]),
           ]),
         ),
+        ),
         const SizedBox(height: 14),
+        const Text('اسحب الإطار بإصبعك لتحريكه وكبّره بإصبعين على المعاينة.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
         _slider('الحجم', _s, 0.6, 1.6, (v) => setState(() => _s = v)),
         _slider('أفقي', _dx, -0.3, 0.3, (v) => setState(() => _dx = v)),
         _slider('عمودي', _dy, -0.3, 0.3, (v) => setState(() => _dy = v)),

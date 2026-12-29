@@ -100,6 +100,25 @@ class _EntryTuneScreenState extends State<EntryTuneScreen> {
   late EntryTune _t;
   final _name = TextEditingController(text: 'مصطفى ايهاب');
   bool _busy = false;
+  Rect? _canvas;
+  EntryTune? _gs;
+
+  void _gStart(ScaleStartDetails d) => _gs = _t;
+
+  /// سحب الاسم بإصبع وتكبيره/تصغيره بإصبعين مباشرة على المعاينة.
+  void _gUpdate(ScaleUpdateDetails d) {
+    final c = _canvas;
+    final s = _gs;
+    if (c == null || s == null) return;
+    var x = _t.x + d.focalPointDelta.dx / c.width;
+    var y = _t.y + d.focalPointDelta.dy / c.height;
+    var w = _t.w, size = _t.size;
+    if (d.pointerCount > 1) {
+      size = (s.size * d.scale).clamp(0.01, 0.2);
+      w = (s.w * d.scale).clamp(0.1, 1.0);
+    }
+    setState(() => _t = _t.copyWith(x: x.clamp(0.0, 1.0), y: y.clamp(0.0, 1.0), w: w, size: size));
+  }
 
   @override
   void initState() {
@@ -156,20 +175,30 @@ class _EntryTuneScreenState extends State<EntryTuneScreen> {
             constraints: BoxConstraints(maxHeight: ms.height * 0.52),
             child: AspectRatio(
               aspectRatio: ratio,
-              child: Container(
-                color: const Color(0xFF111827),
-                child: SvgaView(
-                  key: ValueKey(a.src),
-                  src: a.src,
-                  loop: true,
-                  cover: a.cover,
-                  overlay: (r) => entryNameOverlay(r, _t, name),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onScaleStart: _gStart,
+                onScaleUpdate: _gUpdate,
+                child: Container(
+                  color: const Color(0xFF111827),
+                  child: SvgaView(
+                    key: ValueKey(a.src),
+                    src: a.src,
+                    loop: true,
+                    cover: a.cover,
+                    overlay: (r) {
+                      _canvas = r;
+                      return entryNameOverlay(r, _t, name);
+                    },
+                  ),
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
+        const Text('اسحب الاسم بإصبعك وكبّره بإصبعين على المعاينة، أو استخدم المنزلقات.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+        const SizedBox(height: 6),
         TextField(controller: _name, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'اسم تجريبي', border: OutlineInputBorder())),
         _slider('أفقي', _t.x, 0, 1, (v) => setState(() => _t = _t.copyWith(x: v))),
         _slider('عمودي', _t.y, 0, 1, (v) => setState(() => _t = _t.copyWith(y: v))),

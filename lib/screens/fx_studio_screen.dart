@@ -1,5 +1,6 @@
 import '../rocket.dart' show kRocketNames;
 import 'rocket_sim_screen.dart';
+import 'gift_sim_screen.dart';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -122,6 +123,13 @@ class _FxStudioScreenState extends State<FxStudioScreen> {
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RocketSimScreen())),
               ),
               for (final d in _rocketSlots) _tile(d),
+              h('الهدايا'),
+              ListTile(
+                leading: const Icon(Icons.card_giftcard_rounded),
+                title: const Text('محاكي الهدايا (الغلاف والظهور والشارات)'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GiftSimListScreen())),
+              ),
               h('مظاهر Super Admin'),
               for (final d in _saSlots) _tile(d),
             ]),

@@ -13,6 +13,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../audio.dart';
 import '../gift_image.dart';
+import '../gift_stage.dart';
 import '../level.dart';
 import '../main.dart';
 import '../media.dart';
@@ -167,6 +168,7 @@ class _RoomScreenState extends State<RoomScreen> {
   // هدايا طائرة (قد تكون عدة هدايا معاً عند الإرسال السريع)
   final List<Map<String, dynamic>> _fx = [];
   final _fxKey = GlobalKey();
+  final _stageKey = GlobalKey<GiftStagePlayerState>();
   final Map<int, GlobalKey> _seatKeys = {};
   final DateTime _joinedAt = DateTime.now().toUtc();
   Timer? _imgTimer;
@@ -315,6 +317,8 @@ class _RoomScreenState extends State<RoomScreen> {
       _listenLook();
       _listenSeatState();
       _listenBroadcasts();
+      GiftCatalog.load();
+      GiftTune.load();
       _listenFx();
       _saTimer = Timer.periodic(const Duration(minutes: 2), (_) => SuperAdmins.load());
 
@@ -431,7 +435,30 @@ class _RoomScreenState extends State<RoomScreen> {
     final fresh = gifts.where((r) => (r['id'] as num).toInt() > _lastGiftId).toList();
     if (fresh.isEmpty) return;
     _lastGiftId = maxId;
-    final batch = fresh.length > 6 ? fresh.sublist(fresh.length - 6) : fresh;
+    final all = fresh.length > 6 ? fresh.sublist(fresh.length - 6) : fresh;
+    // الهدية المتحركة (SVGA) تُعرض بغلافها ملء الشاشة بالدور (الأغلى أولاً)، وغيرها تطير كأيقونة
+    final batch = <Map<String, dynamic>>[];
+    for (final m in all) {
+      final meta = Map<String, dynamic>.from((m['meta'] as Map?) ?? const {});
+      final row = GiftCatalog.of('${meta['gift_id']}');
+      final staged = row != null && '${row['svga_url'] ?? ''}'.isNotEmpty && row['show_room'] != false;
+      if (!staged) {
+        batch.add(m);
+        continue;
+      }
+      final fid = m['user_id'] as String?;
+      final tid = meta['to_id'] as String?;
+      final total = ((meta['gems'] as num?)?.toInt() ?? 0) + ((meta['coins'] as num?)?.toInt() ?? 0);
+      _stageKey.currentState?.enqueue(GiftPlay(
+        row,
+        (_profiles[fid]?['name'] ?? '') as String,
+        (_profiles[tid]?['name'] ?? meta['to_name'] ?? '') as String,
+        _profiles[fid]?['avatar_url'] as String?,
+        _profiles[tid]?['avatar_url'] as String?,
+        total,
+      ));
+    }
+    if (batch.isEmpty) return;
     setState(() => _fx.addAll(batch));
     // نحسب موضع المرسل والمستلم بعد رسم الإطار الحالي
     for (final g in batch) {
@@ -497,6 +524,7 @@ class _RoomScreenState extends State<RoomScreen> {
       if (id <= _lastBcastId) return;
       _lastBcastId = id;
       final tier = (r['tier'] as num?)?.toInt() ?? 1;
+      if (tier <= 0) return; // إعلان ترند الواجهة فقط
       setState(() => _bcast = r);
       _bcastTimer?.cancel();
       _bcastTimer = Timer(Duration(seconds: tier == 3 ? 15 : (tier == 2 ? 10 : 6)), () {
@@ -1797,6 +1825,7 @@ class _RoomScreenState extends State<RoomScreen> {
               ]),
             ),
             _giftOverlay(),
+            GiftStagePlayer(key: _stageKey),
             _bcastBanner(),
             Positioned(left: 8, bottom: MediaQuery.paddingOf(context).bottom + 72, child: const RoomMiniBanner()),
           ]),
