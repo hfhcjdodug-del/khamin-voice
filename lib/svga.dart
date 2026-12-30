@@ -345,11 +345,12 @@ class _SvgaPainter extends CustomPainter {
   final TextPainter? slotText;
   final bool cover;
   final Set<String> hide;
-  _SvgaPainter(this.mv, this.t, {this.slotKey, this.slotText, this.cover = false, this.hide = const {}}) : super(repaint: t);
+  final int from, count; // مقطع من اللقطات
+  _SvgaPainter(this.mv, this.t, {this.slotKey, this.slotText, this.cover = false, this.hide = const {}, this.from = 0, required this.count}) : super(repaint: t);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final idx = (t.value * mv.frames).floor().clamp(0, mv.frames - 1);
+    final idx = (from + (t.value * count).floor().clamp(0, count - 1)).clamp(0, mv.frames - 1);
     final sx = size.width / mv.w, sy = size.height / mv.h;
     final sc = cover ? (sx > sy ? sx : sy) : (sx < sy ? sx : sy);
     canvas.clipRect(Offset.zero & size);
@@ -438,6 +439,10 @@ class SvgaView extends StatefulWidget {
 
   /// تصغير الصور عند الفك لتخفيف الذاكرة (للتأثيرات الصغيرة المتكررة).
   final int? maxDim;
+
+  /// تشغيل مقطع فقط: من اللقطة [from] إلى ما قبل [to] (null = حتى النهاية).
+  final int from;
+  final int? to;
   const SvgaView(
       {super.key,
       required this.src,
@@ -452,7 +457,9 @@ class SvgaView extends StatefulWidget {
       this.sound = false,
       this.overlay,
       this.hideKeys = const {},
-      this.maxDim});
+      this.maxDim,
+      this.from = 0,
+      this.to});
 
   @override
   State<SvgaView> createState() => _SvgaViewState();
@@ -462,6 +469,9 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
   late final AnimationController _c = AnimationController(vsync: this);
   SvgaMovie? _mv;
   TextPainter? _tp;
+
+  int _start(SvgaMovie mv) => widget.from.clamp(0, mv.frames - 1);
+  int _count(SvgaMovie mv) => ((widget.to ?? mv.frames).clamp(_start(mv) + 1, mv.frames)) - _start(mv);
   final List<AudioPlayer> _players = [];
   final List<Timer> _timers = [];
 
@@ -523,7 +533,7 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
     try {
       final mv = await SvgaMovie.load(widget.src, maxDim: widget.maxDim);
       if (!mounted) return;
-      _c.duration = mv.duration;
+      _c.duration = Duration(milliseconds: (_count(mv) * 1000 / (mv.fps <= 0 ? 20 : mv.fps)).round());
       _tp = _makeText();
       setState(() => _mv = mv);
       widget.onReady?.call();
@@ -556,7 +566,7 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final mv = _mv;
     if (mv == null) return const SizedBox.shrink();
-    final cp = RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, slotKey: widget.slotKey, slotText: _tp, cover: widget.cover, hide: widget.hideKeys), size: Size.infinite));
+    final cp = RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, from: _start(mv), count: _count(mv), slotKey: widget.slotKey, slotText: _tp, cover: widget.cover, hide: widget.hideKeys), size: Size.infinite));
     final ov = widget.overlay;
     if (ov == null) return cp;
     return LayoutBuilder(builder: (context, bc) {

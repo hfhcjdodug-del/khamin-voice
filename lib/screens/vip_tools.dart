@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../anim_frames.dart';
 import '../widgets/net_image.dart';
 import 'dart:typed_data';
 
@@ -145,6 +146,7 @@ class FramedAvatar extends StatelessWidget {
   final bool speaking; // موجات الصوت أثناء الكلام
   final bool forceWave; // للمحاكاة
   final String? waveKey; // '2'..'6' أو 'super' (لإجبار الموجة في المحاكاة)
+  final bool playIntro; // دخولية الإطار المتحرك (على المايك)
   const FramedAvatar(
       {super.key,
       required this.child,
@@ -159,7 +161,8 @@ class FramedAvatar extends StatelessWidget {
       this.forceSuper = false,
       this.speaking = false,
       this.forceWave = false,
-      this.waveKey});
+      this.waveKey,
+      this.playIntro = false});
 
   /// مفتاح إطار الشرف المراد عرضه (مثل iron3) أو null.
   String? _honorKey() {
@@ -177,10 +180,19 @@ class FramedAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = _buildFramed(context);
-    if (!(speaking || forceWave)) return base;
-    final wk = waveKey ?? (SuperAdmins.has(userId) ? 'super' : (vipLevel >= 2 ? '${vipLevel.clamp(2, 6)}' : null));
-    if (wk == null) return base;
+    // الإطار المتحرك يغلب إطار Super Admin وغيره
+    final af = AnimFrames.idOf(selFrame);
+    final base = af != null
+        ? AnimFrameRing(key: ValueKey('af$af'), id: af, size: size, playIntro: playIntro, child: child)
+        : _buildFramed(context, (selFrame?.startsWith('af:') ?? false) ? null : selFrame);
+    final wk = !(speaking || forceWave)
+        ? null
+        : waveKey ?? (SuperAdmins.has(userId) ? 'super' : (vipLevel >= 2 ? '${vipLevel.clamp(2, 6)}' : null));
+    if (wk == null) {
+      // نفس البنية مع الموجة وبدونها حتى لا تُعاد الدخولية عند الكلام
+      if (af == null) return base;
+      return SizedBox(width: size, height: size, child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [KeyedSubtree(key: const ValueKey('base'), child: base)]));
+    }
     final slot = FxSlots.active('wave:${wk == 'super' ? 'super' : 'vip$wk'}') ?? FxSlots.active('wave:vip6');
     final src = slot?.url ?? kWaveDefaultSrc;
     final ar = (slot?.w != null && slot?.h != null && slot!.h! > 0) ? slot.w! / slot.h! : 1.0;
@@ -200,13 +212,13 @@ class FramedAvatar extends StatelessWidget {
       width: size,
       height: size,
       child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        Positioned(left: left, top: top, width: side, height: hgt, child: IgnorePointer(child: SvgaView(src: src, loop: true, maxDim: 256))),
-        base,
+        Positioned(key: const ValueKey('wave'), left: left, top: top, width: side, height: hgt, child: IgnorePointer(child: SvgaView(src: src, loop: true, maxDim: 256))),
+        KeyedSubtree(key: const ValueKey('base'), child: base),
       ]),
     );
   }
 
-  Widget _buildFramed(BuildContext context) {
+  Widget _buildFramed(BuildContext context, String? selFrame) {
     if (selFrame != 'none' && (forceSuper || SuperAdmins.has(userId))) {
       var side = size / 0.43 * 0.96;
       var h = side * 296 / 338;
@@ -326,7 +338,7 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
   try {
     final r = await supa
         .from('profiles')
-        .select('name, avatar_url, vip_level, vip_end, frame_url, sel_frame, sel_entry, sel_bubble, honor_pts, verified')
+        .select('name, avatar_url, anim_url, vip_level, vip_end, frame_url, sel_frame, sel_entry, sel_bubble, honor_pts, verified')
         .eq('id', uid)
         .single();
     final end = DateTime.tryParse('${r['vip_end']}');
@@ -334,7 +346,7 @@ Future<Map<String, dynamic>> vipInfo(String uid) async {
     final l = (r['vip_level'] as num?)?.toInt() ?? 0;
     return {
       'name': r['name'] ?? '',
-      'avatar': r['avatar_url'],
+      'avatar': active && '${r['anim_url'] ?? ''}'.isNotEmpty ? r['anim_url'] : r['avatar_url'],
       'level': active ? (l <= 0 ? 1 : l.clamp(1, 6)) : 0,
       'frame': r['frame_url'],
       'honor': (r['honor_pts'] as num?)?.toInt() ?? 0,
@@ -356,7 +368,7 @@ const double kSeatAvatar = 44;
 /// حجم الصورة في ملف المستخدم (أكبر قليلاً من المقعد لتبدو أجذب).
 const double kProfileAvatar = 66;
 
-const kVipCols = 'id, name, avatar_url, xp, vip_level, vip_end, frame_url, sel_frame, sel_entry, sel_bubble, honor_pts, fam_tag, fam_rank, fam_name';
+const kVipCols = 'id, name, avatar_url, xp, vip_level, vip_end, frame_url, sel_frame, sel_entry, sel_bubble, honor_pts, fam_tag, fam_rank, fam_name, anim_url';
 
 /// المستوى الفعّال (0 إن لم يكن VIP أو انتهى) من صف ملف شخصي.
 int vipLevelOfRow(Map? r) {
@@ -367,8 +379,16 @@ int vipLevelOfRow(Map? r) {
   return l <= 0 ? 1 : l.clamp(1, 6);
 }
 
+/// صورة الحساب: المتحركة لصاحب VIP إن رفعها، وإلا العادية.
+String? vipPicture(Map? r) {
+  final a = r?['anim_url'] as String?;
+  return vipLevelOfRow(r) > 0 && a != null && a.isNotEmpty ? a : r?['avatar_url'] as String?;
+}
+
 /// صورة شخصية بمظهر VIP كاملاً (إطار) انطلاقاً من صف ملف شخصي.
-Widget rowAvatar(Map? r, String name, double size, {bool speaking = false, bool ring = true}) => FramedAvatar(
+Widget rowAvatar(Map? r, String name, double size, {bool speaking = false, bool ring = true, bool playIntro = false}) => FramedAvatar(
+      key: !playIntro || r?['id'] == null ? null : ValueKey('av${r!['id']}'),
+      playIntro: playIntro,
       size: size,
       userId: r?['id'] as String?,
       vipLevel: vipLevelOfRow(r),
@@ -376,7 +396,7 @@ Widget rowAvatar(Map? r, String name, double size, {bool speaking = false, bool 
       selFrame: r?['sel_frame'] as String?,
       honorPts: (r?['honor_pts'] as num?)?.toInt() ?? 0,
       speaking: speaking,
-      child: Avatar(name: name, url: r?['avatar_url'] as String?, size: size, speaking: speaking && ring),
+      child: Avatar(name: name, url: vipPicture(r), size: size, speaking: speaking && ring),
     );
 
 // ============================================================================

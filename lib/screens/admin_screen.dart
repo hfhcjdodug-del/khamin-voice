@@ -1,3 +1,4 @@
+import 'studios_hub_screen.dart';
 import 'farm_admin_screen.dart';
 import '../widgets/net_image.dart';
 import 'dart:async';
@@ -12,7 +13,6 @@ import 'daily_reward.dart';
 import 'lucky.dart';
 import 'family_affairs.dart';
 import 'family_admin.dart';
-import 'frame_tune_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -69,9 +69,9 @@ class AdminScreen extends StatelessWidget {
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
           actions: [
             IconButton(
-              tooltip: 'ضبط الإطارات (محاكاة)',
-              icon: const Icon(Icons.tune_rounded, color: C.pink),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FrameTuneListScreen())),
+              tooltip: 'مركز الاستوديوهات',
+              icon: const Icon(Icons.palette_rounded, color: C.pink),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudiosHubScreen())),
             ),
           ],
           bottom: const TabBar(
@@ -2088,9 +2088,9 @@ class _FramesAdminTabState extends State<_FramesAdminTab> {
           tileColor: const Color(0xFFFFF1F6),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.pink)),
           leading: const Icon(Icons.tune_rounded, color: C.pink),
-          title: const Text('ضبط الإطارات (محاكاة)', style: TextStyle(fontWeight: FontWeight.w900)),
-          subtitle: const Text('اضبط حجم وموضع كل إطار بالعين'),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FrameTuneListScreen())),
+          title: const Text('مركز الاستوديوهات', style: TextStyle(fontWeight: FontWeight.w900)),
+          subtitle: const Text('كل أدوات التصميم: الإطارات والهدايا والدخوليات وغيرها'),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudiosHubScreen())),
         ),
       ),
       Padding(
@@ -2252,9 +2252,9 @@ class _StoreAdminTabState extends State<_StoreAdminTab> {
             tileColor: const Color(0xFFFFF1F6),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.pink)),
             leading: const Icon(Icons.tune_rounded, color: C.pink),
-            title: const Text('ضبط الإطارات (محاكاة)', style: TextStyle(fontWeight: FontWeight.w900)),
-            subtitle: const Text('اضبط حجم وموضع كل إطار بالعين على أحجام الأماكن الفعلية'),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FrameTuneListScreen())),
+            title: const Text('مركز الاستوديوهات', style: TextStyle(fontWeight: FontWeight.w900)),
+            subtitle: const Text('كل أدوات التصميم: الإطارات والهدايا والدخوليات وغيرها'),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudiosHubScreen())),
           );
         }
         final it = _rows[i - 1];

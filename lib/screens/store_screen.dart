@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'anim_frames_screen.dart';
 import '../honor.dart';
 import '../main.dart';
 import '../super_admin.dart';
@@ -225,6 +226,11 @@ class _StoreScreenState extends State<StoreScreen> {
           backgroundColor: Colors.white,
           title: const Text('المتجر', style: TextStyle(fontWeight: FontWeight.w900)),
           actions: [
+            IconButton(
+              tooltip: 'الإطارات المتحركة وحقيبتي',
+              icon: const Icon(Icons.auto_awesome_motion_rounded, color: C.rose),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AnimFramesScreen())),
+            ),
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -317,7 +323,9 @@ class _LookScreenState extends State<LookScreen> {
     setState(() => _saving = true);
     try {
       final s = _frameSel ?? 'auto';
-      if (s.startsWith('p:')) {
+      if (s.startsWith('af:')) {
+        // إطار متحرك ملبوس أصلاً — لا تغيير
+      } else if (s.startsWith('p:')) {
         await supa.rpc('equip_frame', params: {'p_id': s.substring(2)});
       } else {
         await supa.rpc('equip_item', params: {'p_kind': 'frame', 'p_code': s == 'auto' ? null : s});
@@ -379,6 +387,16 @@ class _LookScreenState extends State<LookScreen> {
         ),
       );
 
+  Widget _animButton({String? place}) => OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+        onPressed: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => AnimFramesScreen(place: place, tab: place == null ? 1 : 0)));
+          if (mounted) await _load();
+        },
+        icon: const Icon(Icons.auto_awesome_motion_rounded),
+        label: Text(place == 'super' ? 'إطارات Super Admin المتحركة' : 'الإطارات المتحركة وحقيبتي', style: const TextStyle(fontWeight: FontWeight.w900)),
+      );
+
   Widget _framesTab() {
     final lvl = (_me['level'] as int?) ?? 0;
     final name = '${_me['name'] ?? ''}';
@@ -413,6 +431,10 @@ class _LookScreenState extends State<LookScreen> {
             ),
           ),
         ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: _animButton(),
       ),
       if (frames.isEmpty && _players.isEmpty) _empty('إطارات') else
         GridView.count(
@@ -575,6 +597,8 @@ class _LookScreenState extends State<LookScreen> {
       ),
       const SizedBox(height: 12),
       const SuperSuitShowcase(dark: false),
+      const SizedBox(height: 12),
+      _animButton(place: 'super'),
       if (!on) ...[
         const SizedBox(height: 12),
         FilledButton(

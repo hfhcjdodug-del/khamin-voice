@@ -18,6 +18,7 @@ import 'store_meta.dart';
 import 'fx_slots.dart';
 import 'super_admin.dart';
 import 'svga.dart';
+import 'screens/anim_frames_screen.dart';
 
 // ============================================================================
 // مستويات VIP (تزداد تلقائياً بحسب الشحن خلال الشهر — لا تُشترى مباشرة)
@@ -941,6 +942,13 @@ class _VipScreenState extends State<VipScreen> {
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 30), children: [
                 _accountDark(),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: _gold, side: const BorderSide(color: _gold), minimumSize: const Size.fromHeight(48)),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AnimFramesScreen(place: 'vip'))),
+                  icon: const Icon(Icons.auto_awesome_motion_rounded),
+                  label: const Text('إطارات VIP المتحركة', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
                 const SizedBox(height: 14),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
