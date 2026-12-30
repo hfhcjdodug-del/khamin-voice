@@ -73,7 +73,7 @@ class CelebrationView extends StatelessWidget {
     final v = (data['value'] as num?)?.toInt() ?? 0;
     if (kind == 'honor') return HonorBadge(idx: v.clamp(0, 39), size: d);
     if (kind.startsWith('vip') && v >= 3) return VipTitleImage(level: v.clamp(3, 6), height: d);
-    if (kind == 'super') return SizedBox(width: d, height: d, child: const SvgaView(src: kSuperTitleSrc, loop: true));
+    if (kind == 'super') return SizedBox(width: d, height: d, child: SvgaView(src: kSuperTitleSrc, loop: true));
     if (kind == 'level') {
       return Container(
         width: d,
