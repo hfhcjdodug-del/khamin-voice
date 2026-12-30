@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../gift_image.dart';
 import '../gift_stage.dart';
+import 'gift_edit_screen.dart';
 import '../main.dart';
 import '../rocket.dart' show RocketTune;
 import '../theme.dart';
@@ -27,44 +29,59 @@ class _GiftSimListScreenState extends State<GiftSimListScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
+  Future<void> _open(Map<String, dynamic>? g) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => GiftEditScreen(gift: g)));
+    await GiftCatalog.load(force: true);
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
-    final gifts = GiftCatalog.all;
-    final anim = gifts.where((g) => '${g['svga_url'] ?? ''}'.isNotEmpty).toList();
-    final plain = gifts.where((g) => '${g['svga_url'] ?? ''}'.isEmpty).toList();
-    Widget tile(Map<String, dynamic> g) => Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: ListTile(
-            tileColor: C.glass,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            leading: Text((g['emoji'] as String?) ?? '🎁', style: const TextStyle(fontSize: 26)),
-            title: Text('${g['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text(
-                '${GiftTune.isTuned('${g['id']}') ? 'مضبوطة' : 'افتراضية'} · ${g['show_room'] == true ? 'في الروم' : 'مخفية في الروم'}${g['show_home'] == true ? ' · ترند الواجهة' : ''}',
-                style: const TextStyle(fontSize: 11)),
-            trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => GiftSimScreen(gift: g)));
-              await GiftCatalog.load(force: true);
-              if (mounted) setState(() {});
-            },
-          ),
-        );
+    final gifts = GiftCatalog.all
+      ..sort((a, b) => ((a['sort'] as num?) ?? 0).compareTo((b['sort'] as num?) ?? 0));
+    String state(Map<String, dynamic> g) {
+      if (g['active'] != true) return 'متوقفة';
+      if (g['show_room'] == false) return 'تطير';
+      if ('${g['svga_url'] ?? ''}'.isNotEmpty) return 'مجسمة ✓';
+      if ('${g['draft_svga'] ?? ''}'.isNotEmpty) return 'مسودة';
+      return 'بلا حركة';
+    }
+
     return Scaffold(
-      appBar: AppBar(title: const Text('محاكي الهدايا')),
+      appBar: AppBar(title: const Text('استوديو الهدايا')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _open(null), icon: const Icon(Icons.add), label: const Text('هدية جديدة')),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: C.pink))
-          : ListView(padding: const EdgeInsets.all(12), children: [
-              if (anim.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text('لا توجد هدية متحركة (SVGA) بعد. تُرفع الهدايا من الخادم؛ بعد رفعها تظهر هنا لضبط غلافها.',
-                      style: TextStyle(color: Color(0xFF6B7280))),
-                ),
-              if (anim.isNotEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('الهدايا المتحركة', style: TextStyle(fontWeight: FontWeight.w900))),
-              for (final g in anim) tile(g),
-              if (plain.isNotEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('هدايا بلا حركة (للتحكم بمكان ظهورها)', style: TextStyle(fontWeight: FontWeight.w900))),
-              for (final g in plain) tile(g),
+          : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
+              const Text('اضغط على غلاف لتعديله ورفع هديته المتحركة.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+              const SizedBox(height: 10),
+              LayoutBuilder(builder: (context, bc) {
+                final w = (bc.maxWidth - 16) / 3;
+                return Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final g in gifts)
+                    SizedBox(
+                      width: w,
+                      child: Material(
+                        color: C.glass,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _open(g),
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              GiftImage(image: g['image_url'] as String?, emoji: (g['emoji'] as String?) ?? '🎁', size: 56),
+                              const SizedBox(height: 4),
+                              Text('${g['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                              Text('${g['price']} ${g['currency'] == 'coins' ? '🪙' : '💎'}', style: const TextStyle(fontSize: 11)),
+                              Text(state(g), style: const TextStyle(fontSize: 10, color: Color(0xFF6B7280))),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]);
+              }),
               const Divider(height: 28),
               const _BadgeSizeCard(),
             ]),
@@ -370,7 +387,7 @@ class _GiftSimScreenState extends State<GiftSimScreen> {
         ]),
         const Divider(height: 28),
         const Text('أين تظهر هذه الهدية', style: TextStyle(fontWeight: FontWeight.w900)),
-        SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, title: const Text('داخل الروم (ملء الشاشة)'), value: _showRoom, onChanged: (v) => setState(() => _showRoom = v)),
+        SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, title: const Text('هدية مجسمة (إيقافها يجعلها تطير للمايك)'), value: _showRoom, onChanged: (v) => setState(() => _showRoom = v)),
         SwitchListTile(dense: true, contentPadding: EdgeInsets.zero, title: const Text('ترند في واجهة الرومات'), value: _showHome, onChanged: (v) => setState(() => _showHome = v)),
         Align(alignment: AlignmentDirectional.centerEnd, child: FilledButton(onPressed: _saveShow, child: const Text('حفظ أماكن الظهور'))),
         const Divider(height: 28),

@@ -319,7 +319,7 @@ class _RoomScreenState extends State<RoomScreen> {
       _listenLook();
       _listenSeatState();
       _listenBroadcasts();
-      GiftCatalog.load();
+      GiftCatalog.load(force: true);
       GiftTune.load();
       _listenFx();
       _saTimer = Timer.periodic(const Duration(minutes: 2), (_) => SuperAdmins.load());
@@ -437,6 +437,7 @@ class _RoomScreenState extends State<RoomScreen> {
     final fresh = gifts.where((r) => (r['id'] as num).toInt() > _lastGiftId).toList();
     if (fresh.isEmpty) return;
     _lastGiftId = maxId;
+    GiftCatalog.load(force: true); // ليلتقط أي هدية نُشرت أثناء الجلسة
     final all = fresh.length > 6 ? fresh.sublist(fresh.length - 6) : fresh;
     // الهدية المتحركة (SVGA) تُعرض بغلافها ملء الشاشة بالدور (الأغلى أولاً)، وغيرها تطير كأيقونة
     final batch = <Map<String, dynamic>>[];

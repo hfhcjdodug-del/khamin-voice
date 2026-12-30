@@ -85,7 +85,7 @@ class GiftCatalog {
   static Future<void> load({bool force = false}) async {
     if (loaded && !force) return;
     try {
-      final r = await supa.from('gifts').select('id,name,price,currency,emoji,image_url,svga_url,show_room,show_home,sort,active').order('sort');
+      final r = await supa.from('gifts').select('id,name,price,currency,emoji,image_url,svga_url,draft_svga,show_room,show_home,sort,active').order('sort');
       _m.clear();
       for (final e in List<Map<String, dynamic>>.from(r)) {
         _m['${e['id']}'] = e;

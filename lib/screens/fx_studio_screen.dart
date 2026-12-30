@@ -126,7 +126,7 @@ class _FxStudioScreenState extends State<FxStudioScreen> {
               h('الهدايا'),
               ListTile(
                 leading: const Icon(Icons.card_giftcard_rounded),
-                title: const Text('محاكي الهدايا (الغلاف والظهور والشارات)'),
+                title: const Text('استوديو الهدايا (رفع ونشر وضبط)'),
                 trailing: const Icon(Icons.chevron_left_rounded),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GiftSimListScreen())),
               ),
