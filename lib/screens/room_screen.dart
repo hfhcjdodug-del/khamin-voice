@@ -14,6 +14,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../audio.dart';
 import '../gift_image.dart';
 import '../gift_stage.dart';
+import '../emoji_stage.dart';
 import '../level.dart';
 import '../main.dart';
 import '../media.dart';
@@ -180,6 +181,7 @@ class _RoomScreenState extends State<RoomScreen> {
     final from = _joinedAt.subtract(const Duration(seconds: 3));
     return rows.where((r) {
       final t = DateTime.tryParse('${r['created_at']}')?.toUtc();
+      if (r['kind'] == 'emoji') return false; // حركة فقط، لا تظهر في الدردشة
       if (t == null) return true;
       if (t.isBefore(from)) return false;
       if (r['image_url'] != null && now.difference(t).inSeconds >= 10) return false;

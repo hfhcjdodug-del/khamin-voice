@@ -6,6 +6,7 @@ import '../main.dart';
 import '../theme.dart';
 import 'entry_tune_screen.dart';
 import 'fx_studio_screen.dart';
+import 'emoji_studio_screen.dart';
 import 'vip_tools.dart';
 
 /// قائمة كل الإطارات القابلة للضبط: إطارات المتجر، إطارات VIP، إطارات مستوى الشرف.
@@ -79,6 +80,16 @@ class _FrameTuneListScreenState extends State<FrameTuneListScreen> {
                 subtitle: const Text('رفع دخوليات ومظاهر SVGA ونشرها مباشرة'),
                 trailing: const Icon(Icons.chevron_left_rounded),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FxStudioScreen())),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                tileColor: const Color(0xFFE0E7FF),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                leading: const Icon(Icons.emoji_emotions_rounded),
+                title: const Text('استوديو الإيموجي والألعاب', style: TextStyle(fontWeight: FontWeight.w900)),
+                subtitle: const Text('خانات إيموجي متحرك، نرد/زار/حجر ورقة مقص، سحر مضحك، مع التسعير'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmojiStudioScreen())),
               ),
               const SizedBox(height: 8),
               ListTile(

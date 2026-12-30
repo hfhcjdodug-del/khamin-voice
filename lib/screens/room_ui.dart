@@ -10,8 +10,9 @@ const _kMute = Color(0xFFA78BFA);
 
 class _Fx {
   final String emoji;
+  final Map<String, dynamic>? meta; // حركة SVGA من نظام الإيموجي الجديد
   final DateTime at;
-  _Fx(this.emoji) : at = DateTime.now();
+  _Fx(this.emoji, {this.meta}) : at = DateTime.now();
 }
 
 class _Act {
@@ -118,9 +119,16 @@ extension _RoomUi on _RoomScreenState {
         ]),
       );
 
+  Widget _fxBehind(String uid, double size) {
+    final m = _magicFx[uid];
+    if (m?.meta == null) return const SizedBox.shrink();
+    return EmojiFxWidget(key: ValueKey('b${m!.at}'), meta: m.meta!, size: size, behind: true);
+  }
+
   Widget _fxLayer(String uid, double size) {
     final m = _magicFx[uid];
     if (m == null) return const SizedBox.shrink();
+    if (m.meta != null) return EmojiFxWidget(key: ValueKey('f${m.at}'), meta: m.meta!, size: size);
     return Positioned.fill(
       child: IgnorePointer(
         child: TweenAnimationBuilder<double>(
@@ -239,6 +247,7 @@ extension _RoomUi on _RoomScreenState {
             width: size + 14,
             height: size + 14,
             child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+              _fxBehind(uid, size),
               MicSkin(skin: (_look['mic_skin'] ?? 'none') as String, url: _look['mic_skin_url'] as String?, size: size + 14),
               SizedBox(
                 width: size,
@@ -607,31 +616,7 @@ extension _RoomUi on _RoomScreenState {
     );
   }
 
-  Future<void> _emojiSheet() async {
-    const emojis = ['😀', '😂', '🤣', '😍', '😘', '😎', '🥳', '😢', '😭', '😡', '🙏', '👍', '👏', '🔥', '❤️', '💔', '🎉', '🌹', '😴', '🤔', '😅', '🤝', '💪', '✨'];
-    final e = await _whiteSheet<String>(
-      context,
-      (c) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        child: Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
-          for (final x in emojis)
-            GestureDetector(
-              onTap: () => Navigator.pop(c, x),
-              child: Container(
-                width: 52,
-                height: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(0xFFF4F6FB), borderRadius: BorderRadius.circular(14)),
-                child: Text(x, style: const TextStyle(fontSize: 28)),
-              ),
-            ),
-        ]),
-      ),
-    );
-    if (e == null) return;
-    _input.text = e;
-    await _send();
-  }
+  Future<void> _emojiSheet() => showEmojiPicker(context, roomId: widget.roomId);
 
   // ---------------------------------------------------------------- قوائم عامة
 
@@ -1197,6 +1182,10 @@ extension _RoomUi on _RoomScreenState {
   Future<void> _magicSheet(String toUid) async {
     var items = <Map<String, dynamic>>[];
     var gold = 0;
+    await EmojiCatalog.load(force: true);
+    final newMagic = <Map<String, dynamic>>[
+      for (final p in EmojiCatalog.packsOf('magic')) ...EmojiCatalog.itemsOf('${p['id']}'),
+    ];
     try {
       items = List<Map<String, dynamic>>.from(await supa.from('room_magic').select().eq('active', true).order('sort'));
       final w = await supa.from('wallets').select('gold').eq('user_id', myId).maybeSingle();
@@ -1218,6 +1207,21 @@ extension _RoomUi on _RoomScreenState {
               const SizedBox(height: 4),
               Text('يظهر فوق صورته في الغرفة أمام الجميع', style: TextStyle(color: _kSoft, fontSize: 12)),
               const SizedBox(height: 14),
+              if (newMagic.isNotEmpty) ...[
+                EmojiItemGrid(
+                  items: newMagic,
+                  onTap: (it) async {
+                    try {
+                      await supa.rpc('send_emoji', params: {'p_room': widget.roomId, 'p_item': it['id'], 'p_to': toUid});
+                      if (c.mounted) Navigator.pop(c);
+                    } catch (e) {
+                      final t = e.toString().contains('not enough') ? 'رصيدك لا يكفي' : friendlyError(e);
+                      if (mounted) toast(context, t);
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+              ],
               Wrap(runSpacing: 12, children: [
                 for (final m in items)
                   SizedBox(
@@ -1259,7 +1263,7 @@ extension _RoomUi on _RoomScreenState {
 
   /// أحداث الرسائل: سحر مضحك ودعوة للمايك (الأولى تُهمل عند أول تحميل).
   void _detectEvents(List<Map<String, dynamic>> rows) {
-    final ev = rows.where((r) => r['kind'] == 'magic' || r['kind'] == 'invite').toList()
+    final ev = rows.where((r) => r['kind'] == 'magic' || r['kind'] == 'invite' || r['kind'] == 'emoji').toList()
       ..sort((a, b) => (a['id'] as num).compareTo(b['id'] as num));
     final maxId = ev.isEmpty ? 0 : (ev.last['id'] as num).toInt();
     if (_lastEvId == -1) {
@@ -1272,7 +1276,13 @@ extension _RoomUi on _RoomScreenState {
     for (final r in fresh) {
       final meta = (r['meta'] is Map) ? Map<String, dynamic>.from(r['meta'] as Map) : <String, dynamic>{};
       final to = '${meta['to']}';
-      if (r['kind'] == 'magic') {
+      if (r['kind'] == 'emoji') {
+        final fx = _Fx('', meta: meta);
+        _r(() => _magicFx[to] = fx);
+        Timer(Duration(milliseconds: emojiFxDurationMs(meta)), () {
+          if (mounted && _magicFx[to] == fx) _r(() => _magicFx.remove(to));
+        });
+      } else if (r['kind'] == 'magic') {
         final fx = _Fx('${meta['emoji'] ?? r['body']}');
         _r(() => _magicFx[to] = fx);
         Timer(const Duration(seconds: 3), () {
