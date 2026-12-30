@@ -145,6 +145,9 @@ class AssetStore {
           add(r['image_url']);
         }
       }
+      for (final r in await _rows('celebrate_styles', 'anim_url')) {
+        add(r['anim_url']);
+      }
       for (final g in gifts.where((g) => g['active'] == true)) {
         add(g['image_url']);
       }

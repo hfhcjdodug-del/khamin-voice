@@ -17,6 +17,7 @@ import 'dlog.dart';
 import 'push.dart';
 import 'screens/ban_gate.dart';
 import 'widgets/announcement_overlay.dart';
+import 'celebrate.dart';
 import 'screens/shell_screen.dart';
 import 'screens/sign_in_screen.dart';
 import 'theme.dart';
@@ -167,7 +168,7 @@ class KhaminApp extends StatelessWidget {
           child: MediaQuery(
             // حجم الخط في إعدادات الهاتف لا يكسر التصميم: نحصره بين 0.9 و1.1
             data: MediaQuery.of(context).copyWith(textScaler: MediaQuery.of(context).textScaler.clamp(minScaleFactor: 0.9, maxScaleFactor: 1.1)),
-            child: Stack(fit: StackFit.expand, children: [GradientBg(child: _KeepInset(child: child!)), const AnnouncementOverlay()]),
+            child: Stack(fit: StackFit.expand, children: [GradientBg(child: _KeepInset(child: child!)), const AnnouncementOverlay(), const CelebrationOverlay()]),
           ),
         ),
       ),

@@ -466,12 +466,14 @@ extension _RoomUi on _RoomScreenState {
     final welcome = ((_look['welcome'] as String?) ?? '').trim();
     return Padding(
       padding: const EdgeInsets.only(left: 0),
-      child: ListView.builder(
+      child: Builder(builder: (context) {
+        final feed = _feedItems();
+        return ListView.builder(
         reverse: true,
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-        itemCount: _messages.length + 1,
+        itemCount: feed.length + 1,
         itemBuilder: (_, i) {
-          if (i == _messages.length) {
+          if (i == feed.length) {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 padding: const EdgeInsets.all(12),
@@ -510,9 +512,10 @@ extension _RoomUi on _RoomScreenState {
               const SizedBox(height: 6),
             ]);
           }
-          return _message(_messages[i]);
+          return _message(feed[i]);
         },
-      ),
+        );
+      }),
     );
   }
 

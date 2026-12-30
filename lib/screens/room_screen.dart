@@ -15,6 +15,7 @@ import '../audio.dart';
 import '../gift_image.dart';
 import '../gift_stage.dart';
 import '../emoji_stage.dart';
+import '../celebrate.dart';
 import '../level.dart';
 import '../main.dart';
 import '../media.dart';
@@ -314,6 +315,7 @@ class _RoomScreenState extends State<RoomScreen> {
         if (mounted && _messages.any((m) => m['image_url'] != null)) setState(() => _messages = _fresh(_messages));
       });
       _listenMessages();
+      FarmFeed.wins.addListener(_onFarmWin);
       _listenSeats();
       _listenFlags();
       _listenLook();
@@ -1705,6 +1707,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
   @override
   void dispose() {
+    FarmFeed.wins.removeListener(_onFarmWin);
     _closed = true;
     _beat?.cancel();
     _xpTimer?.cancel();
@@ -1741,9 +1744,35 @@ class _RoomScreenState extends State<RoomScreen> {
 
 
 
+  /// رسائل الدردشة ومعها أرباح المزرعة التي وقعت منذ دخولي (الأحدث أولاً).
+  List<Map<String, dynamic>> _feedItems() {
+    final wins = FarmFeed.wins.value.where((w) => DateTime.tryParse('${w['created_at']}')?.toUtc().isAfter(_joinedAt) ?? false).toList();
+    if (wins.isEmpty) return _messages;
+    DateTime at(Map<String, dynamic> m) => DateTime.tryParse('${m['created_at']}')?.toUtc() ?? DateTime.now().toUtc();
+    return [..._messages, ...wins]..sort((a, b) => at(b).compareTo(at(a)));
+  }
+
+  void _onFarmWin() {
+    if (mounted) setState(() {});
+  }
+
+  Widget _farmLine(String text) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: const LinearGradient(colors: [Color(0xE6B45309), Color(0xE67C2D12)]),
+            border: Border.all(color: const Color(0xFFF5C76A), width: 1.2),
+          ),
+          child: Text(text, style: const TextStyle(color: Color(0xFFFFF1C2), fontSize: 13.5, fontWeight: FontWeight.w800, height: 1.5)),
+        ),
+      );
+
   /// رسالة بدون إطار: صورة + اسم + مستوى + لقب + وسم الرتبة، والنص تحته.
   Widget _message(Map<String, dynamic> m) {
     if (m['kind'] == 'gift') return _giftLine(m);
+    if (m['kind'] == 'farm_win') return _farmLine('${m['text']}');
     final uid = m['user_id'] as String;
     final prof = _profiles[uid];
     final name = (prof?['name'] ?? '...') as String;

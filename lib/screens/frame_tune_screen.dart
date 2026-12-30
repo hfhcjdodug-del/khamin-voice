@@ -7,6 +7,7 @@ import '../theme.dart';
 import 'entry_tune_screen.dart';
 import 'fx_studio_screen.dart';
 import 'emoji_studio_screen.dart';
+import 'celebrate_studio_screen.dart';
 import 'vip_tools.dart';
 
 /// قائمة كل الإطارات القابلة للضبط: إطارات المتجر، إطارات VIP، إطارات مستوى الشرف.
@@ -80,6 +81,16 @@ class _FrameTuneListScreenState extends State<FrameTuneListScreen> {
                 subtitle: const Text('رفع دخوليات ومظاهر SVGA ونشرها مباشرة'),
                 trailing: const Icon(Icons.chevron_left_rounded),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FxStudioScreen())),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                tileColor: const Color(0xFFFCE7F3),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                leading: const Icon(Icons.celebration_rounded),
+                title: const Text('استوديو التهنئة والإعلانات', style: TextStyle(fontWeight: FontWeight.w900)),
+                subtitle: const Text('تهنئة المستوى والشرف وVIP وSuper Admin، وإعلان فوز المزرعة'),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CelebrateStudioScreen())),
               ),
               const SizedBox(height: 8),
               ListTile(
