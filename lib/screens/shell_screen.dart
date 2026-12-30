@@ -1,3 +1,4 @@
+import '../asset_store.dart';
 import '../rocket.dart';
 import 'dart:async';
 
@@ -40,6 +41,7 @@ class _ShellScreenState extends State<ShellScreen> {
     _unreadTimer = Timer.periodic(const Duration(seconds: 15), (_) => _loadUnread());
     _loadUnread();
     NoticeListener.start();
+    AssetStore.start(); // تنزيل التأثيرات في الخلفية
     HonorTicker.start();
     Rockets.init();
     WidgetsBinding.instance.addPostFrameCallback((_) {

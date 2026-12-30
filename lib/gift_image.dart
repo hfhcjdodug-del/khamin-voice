@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'asset_store.dart';
 import 'widgets/net_image.dart';
 import 'package:lottie/lottie.dart';
 
@@ -22,6 +23,10 @@ class GiftImage extends StatelessWidget {
           width: size, height: size, fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback);
     }
     if (isLottie(img)) {
+      final file = AssetStore.local(img);
+      if (file != null) {
+        return Lottie.file(file, width: size, height: size, fit: BoxFit.contain, repeat: true, errorBuilder: (_, __, ___) => SizedBox(width: size, height: size, child: Center(child: fallback)));
+      }
       return Lottie.network(img,
           width: size,
           height: size,

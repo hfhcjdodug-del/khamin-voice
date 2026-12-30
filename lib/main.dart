@@ -5,6 +5,7 @@ import 'frame_tune.dart';
 import 'super_admin.dart';
 import 'entry_tune.dart';
 import 'fx_slots.dart';
+import 'asset_store.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -89,6 +90,7 @@ class _BootState extends State<_Boot> {
       FrameTune.load();
       SuperAdmins.load();
       EntryTune.load();
+      await AssetStore.init();
       FxSlots.load();
       Future.delayed(const Duration(seconds: 6), Crumbs.uploadPrev);
       if (mounted) setState(() => _ready = true);

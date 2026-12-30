@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert' show ByteConversionSinkBase;
-import 'dart:io' show Directory, File, ZLibDecoder;
+import 'dart:io' show FileSystemException, ZLibDecoder;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -8,6 +8,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
+
+import 'asset_store.dart';
 
 /// مشغّل SVGA 2.0 مبسّط (صور + تحويلات + شفافية). لا يعتمد على أي حزمة خارجية.
 /// لا يدعم الأشكال المتجهة ولا الأقنعة (matte) — يتجاهلها.
@@ -283,66 +285,56 @@ class SvgaMovie {
 
   /// الملفات المضمّنة تُحمَّل وتُفكّ مرة واحدة وتُشارَك بين كل العناصر.
   static Future<SvgaMovie> load(String src, {int? maxDim}) {
-    if (!src.startsWith('asset:') && !(src.contains('/fx/') && !src.split('/').last.contains('entry') && !src.split('/').last.contains('bomb'))) return _load(src, maxDim: maxDim);
     final ck = maxDim == null ? src : '$src|$maxDim';
-    return _cache.putIfAbsent(ck, () => _load(src, maxDim: maxDim).catchError((e) {
-          _cache.remove(ck);
+    final name = src.split('/').last;
+    final keep = src.startsWith('asset:') || (src.contains('/fx/') && !name.contains('entry') && !name.contains('bomb'));
+    if (keep) {
+      return _cache.putIfAbsent(ck, () => _load(src, maxDim: maxDim).catchError((e) {
+            _cache.remove(ck);
+            throw e;
+          }));
+    }
+    // غيرها: نبقي آخر 6 ملفات مفكوكة حتى تتكرر الهدية فوراً دون إعادة فك
+    final hit = _recent.remove(ck);
+    final f = hit ??
+        _load(src, maxDim: maxDim).catchError((e) {
+          _recent.remove(ck);
           throw e;
-        }));
+        });
+    _recent[ck] = f;
+    if (_recent.length > 6) _recent.remove(_recent.keys.first);
+    return f;
   }
 
+  static final Map<String, Future<SvgaMovie>> _recent = {};
+
   static Future<SvgaMovie> _load(String src, {int? maxDim}) async {
-    final Uint8List bytes;
     if (src.startsWith('asset:')) {
       final n = src.substring(6);
       final d = await rootBundle.load(n.startsWith('super/') ? 'assets/$n' : 'assets/gifts/svga/$n');
-      bytes = d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes);
-    } else {
-      if (src.contains('/fx/')) {
-        final f = _fxFile(src);
-        if (await f.exists() && await f.length() > 0) {
-          try {
-            return await decode(await f.readAsBytes(), maxDim: maxDim);
-          } catch (_) {
-            try {
-              await f.delete();
-            } catch (_) {}
-          }
-        }
-        await prefetch(src);
-        return decode(await f.readAsBytes(), maxDim: maxDim);
-      }
-      final res = await http.get(Uri.parse(src)).timeout(const Duration(seconds: 20));
-      if (res.statusCode != 200) throw 'download failed';
-      bytes = res.bodyBytes;
+      return decode(d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes), maxDim: maxDim);
     }
-    return decode(bytes, maxDim: maxDim);
+    try {
+      final f = await AssetStore.fetch(src);
+      try {
+        return await decode(await f.readAsBytes(), maxDim: maxDim);
+      } catch (_) {
+        try {
+          await f.delete(); // ملف تالف: نعيد تنزيله مرة واحدة
+        } catch (_) {}
+        AssetStore.forget(src);
+        return await decode(await (await AssetStore.fetch(src)).readAsBytes(), maxDim: maxDim);
+      }
+    } on FileSystemException {
+      final res = await http.get(Uri.parse(src)).timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200) throw 'download failed';
+      return decode(res.bodyBytes, maxDim: maxDim);
+    }
   }
-
-  static File _fxFile(String url) {
-    final name = url.split('/').last.split('?').first;
-    final dir = Directory('${Directory.systemTemp.path}/svga_fx');
-    return File('${dir.path}/$name');
-  }
-
-  static final Map<String, Future<void>> _dl = {};
 
   /// تحميل ملف تأثير من الخادم وحفظه على الهاتف (مرة واحدة).
-  static Future<void> prefetch(String url) {
-    return _dl.putIfAbsent(url, () async {
-      try {
-        final f = _fxFile(url);
-        if (await f.exists() && await f.length() > 0) return;
-        await f.parent.create(recursive: true);
-        final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 90));
-        if (res.statusCode != 200 || res.bodyBytes.isEmpty) throw 'download failed (${res.statusCode})';
-        final tmp = File('${f.path}.part');
-        await tmp.writeAsBytes(res.bodyBytes, flush: true);
-        await tmp.rename(f.path);
-      } finally {
-        _dl.remove(url);
-      }
-    });
+  static Future<void> prefetch(String url) async {
+    await AssetStore.fetch(url);
   }
 }
 

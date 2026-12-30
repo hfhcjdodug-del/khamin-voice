@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../asset_store.dart';
+
 /// بديل Image.network: تخزين على القرص + فك ترميز بحجم العرض فقط (أسرع وأخف ذاكرة).
 class NetImage extends StatelessWidget {
   final String url;
@@ -31,6 +33,20 @@ class NetImage extends StatelessWidget {
     int? mw = cacheWidth;
     if (mw == null && width != null && width!.isFinite) mw = (width! * dpr).round();
     mw ??= 900;
+    final file = AssetStore.local(url);
+    if (file != null) {
+      return Image.file(file,
+          fit: fit,
+          width: width,
+          height: height,
+          alignment: alignment,
+          color: color,
+          colorBlendMode: colorBlendMode,
+          filterQuality: filterQuality,
+          cacheWidth: mw,
+          gaplessPlayback: true,
+          errorBuilder: errorBuilder ?? (_, __, ___) => const SizedBox.shrink());
+    }
     return CachedNetworkImage(
       imageUrl: url,
       fit: fit,

@@ -1,3 +1,4 @@
+import 'asset_store.dart';
 import 'widgets/net_image.dart';
 import 'package:flutter/material.dart';
 
@@ -162,7 +163,7 @@ class MicSkin extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: g,
         border: hasImg ? Border.all(color: Colors.white54, width: 2) : null,
-        image: hasImg ? DecorationImage(image: NetworkImage(url!), fit: BoxFit.cover) : null,
+        image: hasImg ? DecorationImage(image: AssetStore.image(url!), fit: BoxFit.cover) : null,
       ),
     );
   }
