@@ -764,7 +764,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: AlignmentDirectional.centerStart,
-                        child: Text(name,
+                        child: VipName(name,
+                            level: lvl,
                             maxLines: 1,
                             softWrap: false,
                             style: const TextStyle(

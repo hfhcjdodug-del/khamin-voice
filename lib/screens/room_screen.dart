@@ -1758,9 +1758,9 @@ class _RoomScreenState extends State<RoomScreen> {
             Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 5, children: [
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 150),
-                child: Text(name,
+                child: VipName(name,
+                    level: vipLevelOfRow(prof),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: Color(0xFFC4B5FD), fontWeight: FontWeight.w800)),
               ),
               if (vipLevelOfRow(prof) > 0) VipBadge(level: vipLevelOfRow(prof), height: 22, wings: false),

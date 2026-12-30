@@ -1625,3 +1625,87 @@ class _TrimDialogState extends State<_TrimDialog> {
     );
   }
 }
+
+
+// ============================================================================
+// اسم اللاعب بلون VIP متحرك (يراه الجميع)
+// ============================================================================
+
+const Map<int, List<Color>> _kVipNameColors = {
+  2: [Color(0xFFFDE047), Color(0xFFF59E0B), Color(0xFFFFF3A3), Color(0xFFEAB308)],
+  3: [Color(0xFF60A5FA), Color(0xFF1D4ED8), Color(0xFF93C5FD), Color(0xFF1E3A8A)],
+  4: [Color(0xFFC084FC), Color(0xFF7E22CE), Color(0xFFE9D5FF), Color(0xFF6B21A8)],
+  5: [Color(0xFF7DD3FC), Color(0xFF0EA5E9), Color(0xFFE0F2FE), Color(0xFF38BDF8)],
+  6: [Color(0xFFFEF08A), Color(0xFFF97316), Color(0xFFDC2626), Color(0xFF7F1D1D)],
+};
+
+class VipName extends StatefulWidget {
+  final String text;
+  final int level;
+  final TextStyle style;
+  final int maxLines;
+  final bool softWrap;
+  const VipName(this.text, {super.key, required this.level, required this.style, this.maxLines = 1, this.softWrap = true});
+
+  @override
+  State<VipName> createState() => _VipNameState();
+}
+
+class _VipNameState extends State<VipName> with SingleTickerProviderStateMixin {
+  AnimationController? _c;
+
+  bool get _on => _kVipNameColors.containsKey(widget.level);
+
+  @override
+  void initState() {
+    super.initState();
+    if (_on) _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat();
+  }
+
+  @override
+  void didUpdateWidget(VipName o) {
+    super.didUpdateWidget(o);
+    if (_on && _c == null) {
+      _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat();
+    } else if (!_on && _c != null) {
+      _c!.dispose();
+      _c = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Text(widget.text,
+        maxLines: widget.maxLines, softWrap: widget.softWrap, overflow: TextOverflow.ellipsis, style: widget.style);
+    final cols = _kVipNameColors[widget.level];
+    if (cols == null || _c == null) return t;
+    final fiery = widget.level == 6;
+    final glow = fiery ? const [Shadow(blurRadius: 8, color: Color(0xAAF97316))] : widget.style.shadows;
+    return AnimatedBuilder(
+      animation: _c!,
+      builder: (_, __) {
+        final v = _c!.value;
+        return ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (r) => LinearGradient(
+            colors: cols,
+            tileMode: TileMode.mirror,
+            begin: Alignment(-1 + v * 4, -0.3),
+            end: Alignment(1 + v * 4, 0.3),
+          ).createShader(r),
+          child: Text(widget.text,
+              maxLines: widget.maxLines,
+              softWrap: widget.softWrap,
+              overflow: TextOverflow.ellipsis,
+              style: widget.style.copyWith(color: Colors.white, shadows: glow)),
+        );
+      },
+    );
+  }
+}

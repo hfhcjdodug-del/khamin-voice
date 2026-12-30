@@ -130,7 +130,8 @@ extension _ProfileUi on _ProfileScreenState {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: Text(name,
+                  child: VipName(name,
+                      level: lvl,
                       maxLines: 1,
                       softWrap: false,
                       style: const TextStyle(
@@ -375,8 +376,9 @@ extension _ProfileUi on _ProfileScreenState {
             padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Flexible(
-                child: Text(name,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF1F1650), fontSize: 23, fontWeight: FontWeight.w900)),
+                child: VipName(name,
+                    level: lvl,
+                    maxLines: 1, style: const TextStyle(color: Color(0xFF1F1650), fontSize: 23, fontWeight: FontWeight.w900)),
               ),
               if (p['verified'] == true) ...[
                 const SizedBox(width: 4),

@@ -244,7 +244,7 @@ extension _RoomUi on _RoomScreenState {
                 width: size,
                 height: size,
                 child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                  Opacity(opacity: away ? 0.4 : 1, child: rowAvatar(prof, name, size, speaking: (speaking && !off) || (_songPlaying && _look['song_by'] == uid), ring: false)),
+                  Opacity(opacity: away ? 0.4 : 1, child: prof == null ? SizedBox(width: size, height: size) : rowAvatar(prof, name, size, speaking: (speaking && !off) || (_songPlaying && _look['song_by'] == uid), ring: false)),
                   if (away)
                     Positioned.fill(
                       child: IgnorePointer(
@@ -252,12 +252,6 @@ extension _RoomUi on _RoomScreenState {
                           decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x99000000)),
                           child: const Center(child: Text('خارج', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900))),
                         ),
-                      ),
-                    ),
-                  if (speaking && !off)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _kMute, width: 2.4))),
                       ),
                     ),
                 ]),
@@ -275,9 +269,9 @@ extension _RoomUi on _RoomScreenState {
             ]),
           ),
           const SizedBox(height: 2),
-          Text(name,
+          VipName(name,
+              level: vipLevelOfRow(prof),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: isHostSeat ? 12 : 10.5, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.95), shadows: const [Shadow(blurRadius: 4, color: Colors.black87)])),
         ]),
       ),
@@ -1437,7 +1431,7 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
             ),
           ]),
           const SizedBox(height: 62),
-          Text(widget.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _kInk)),
+          VipName(widget.name, level: vl, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _kInk)),
           const SizedBox(height: 6),
           Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, children: [
             Text(followers == null ? ' ' : '$followers متابعين', style: const TextStyle(color: _kSoft, fontSize: 13)),
