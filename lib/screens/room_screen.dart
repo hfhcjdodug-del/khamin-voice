@@ -1,3 +1,5 @@
+import 'safety.dart';
+import '../flavor.dart';
 import '../rocket.dart';
 import '../widgets/net_image.dart';
 import 'ludo_screen.dart';
@@ -184,6 +186,7 @@ class _RoomScreenState extends State<RoomScreen> {
     return rows.where((r) {
       final t = DateTime.tryParse('${r['created_at']}')?.toUtc();
       if (r['kind'] == 'emoji') return false; // حركة فقط، لا تظهر في الدردشة
+      if (Blocks.has(r['user_id'])) return false;
       if (t == null) return true;
       if (t.isBefore(from)) return false;
       if (r['image_url'] != null && now.difference(t).inSeconds >= 10) return false;
@@ -324,6 +327,7 @@ class _RoomScreenState extends State<RoomScreen> {
       _listenBroadcasts();
       GiftCatalog.load(force: true);
       GiftTune.load();
+      Blocks.load();
       _listenFx();
       _saTimer = Timer.periodic(const Duration(minutes: 2), (_) => SuperAdmins.load());
 
@@ -953,7 +957,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 const SizedBox(width: 4),
                 Text('$gems', style: const TextStyle(fontWeight: FontWeight.w900)),
                 const SizedBox(width: 6),
-                GestureDetector(
+                if (!kPlay) GestureDetector(
                   onTap: () async {
                     await Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
                     try {
@@ -1051,7 +1055,7 @@ class _RoomScreenState extends State<RoomScreen> {
                           final cost = ((g['price'] as num?) ?? 0).toInt() * qty * targets.length;
                           final isCoin = g['currency'] == 'coins';
                           if ((isCoin ? gold : gems) < cost) {
-                            toast(context, isCoin ? 'رصيدك من العملات لا يكفي، استلم هديتك اليومية' : 'رصيدك من الجواهر لا يكفي، اضغط + للشحن');
+                            toast(context, isCoin ? 'رصيدك من العملات لا يكفي، استلم هديتك اليومية' : kPlay ? 'رصيدك من الجواهر لا يكفي' : 'رصيدك من الجواهر لا يكفي، اضغط + للشحن');
                             return;
                           }
                           setS(() => isCoin ? gold -= cost : gems -= cost);
@@ -1089,7 +1093,7 @@ class _RoomScreenState extends State<RoomScreen> {
                                   msg.contains('not enough gold')
                                       ? 'رصيدك من العملات لا يكفي'
                                       : msg.contains('not enough gems')
-                                      ? 'رصيدك من الجواهر لا يكفي، اضغط + للشحن'
+                                      ? (kPlay ? 'رصيدك من الجواهر لا يكفي' : 'رصيدك من الجواهر لا يكفي، اضغط + للشحن')
                                       : msg.contains('target not in room')
                                           ? 'هذا الشخص غادر الغرفة'
                                           : friendlyError(e));

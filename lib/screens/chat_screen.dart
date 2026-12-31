@@ -1,3 +1,4 @@
+import 'safety.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -31,6 +32,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    Blocks.ensure();
     _load();
     _timer = Timer.periodic(const Duration(seconds: 3), (_) => _load());
   }
@@ -65,6 +67,10 @@ class _ChatScreenState extends State<ChatScreen> {
     if (t.isEmpty) return;
     _input.clear();
     try {
+      if (Blocks.has(widget.peerId)) {
+        toast(context, 'ألغِ الحظر أولاً');
+        return;
+      }
       await supa.from('dms').insert({
         'sender_id': myId,
         'receiver_id': widget.peerId,
@@ -86,6 +92,10 @@ class _ChatScreenState extends State<ChatScreen> {
     final url = await pickAndUploadChatImage(context);
     if (url == null) return;
     try {
+      if (Blocks.has(widget.peerId)) {
+        toast(context, 'ألغِ الحظر أولاً');
+        return;
+      }
       await supa.from('dms').insert({
         'sender_id': myId,
         'receiver_id': widget.peerId,
@@ -114,6 +124,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ]),
         ),
         actions: [
+          SafetyMenu(uid: widget.peerId, name: widget.peerName, where: 'دردشة خاصة'),
           IconButton(
             tooltip: 'تحدّي / فيلم',
             icon: const Icon(Icons.sports_esports_rounded, color: C.pink),

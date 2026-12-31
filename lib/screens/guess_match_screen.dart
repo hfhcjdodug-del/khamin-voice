@@ -1,3 +1,4 @@
+import 'safety.dart';
 import '../widgets/net_image.dart';
 import 'dart:async';
 
@@ -62,6 +63,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
   @override
   void initState() {
     super.initState();
+    Blocks.ensure();
     Crumbs.add('match.initState ${widget.matchId}');
     if (_open.contains(widget.matchId)) {
       // شاشة مكررة لنفس المباراة: نغلقها بصمت دون إنهاء المباراة
@@ -162,7 +164,7 @@ class _GuessMatchScreenState extends State<GuessMatchScreen> {
       final first = _v == null;
       setState(() {
         _v = Map<String, dynamic>.from(r.first as Map);
-        _msgs = List<Map<String, dynamic>>.from(m);
+        _msgs = List<Map<String, dynamic>>.from(m)..removeWhere((x) => Blocks.has(x['user_id']));
         if (first) _startMsg = _pickStarter(_v!);
         _loadProfs();
         if (first) _loadVipAndEnter('${_v!['opponent_id'] ?? ''}');

@@ -700,7 +700,7 @@ extension _RoomUi on _RoomScreenState {
               _Act(Icons.workspace_premium_rounded, 'VIP', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VipScreen())), art: 'vip', color: const Color(0xFFD97706), tint: const Color(0xFFFEF3C7)),
               _Act(Icons.storefront_rounded, 'المتجر', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen())), art: 'store', color: const Color(0xFFDB2777), tint: const Color(0xFFFCE7F3)),
               _Act(Icons.checkroom_rounded, 'مظهري', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LookScreen())), art: 'look', color: const Color(0xFF7C3AED), tint: const Color(0xFFEDE9FE)),
-              _Act(Icons.diamond_outlined, 'شحن الجواهر', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChargeStoreScreen())), art: 'charge', color: const Color(0xFF0891B2), tint: const Color(0xFFE0F2FE)),
+              if (!kPlay) _Act(Icons.diamond_outlined, 'شحن الجواهر', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChargeStoreScreen())), art: 'charge', color: const Color(0xFF0891B2), tint: const Color(0xFFE0F2FE)),
               _Act(Icons.monetization_on_rounded, 'عملات مجانية', () => showDailyReward(context, manual: true), art: 'coins', color: const Color(0xFFCA8A04), tint: const Color(0xFFFEF9C3)),
             ], c),
             _sheetTitle('أدوات الغرفة'),
@@ -1434,6 +1434,12 @@ class _UserSheetBodyState extends State<_UserSheetBody> {
                     )
                   : null,
             ),
+            if (!widget.mine)
+              PositionedDirectional(
+                top: 10,
+                end: 20,
+                child: SafetyMenu(uid: widget.uid, name: widget.name, where: 'غرفة صوتية', color: Colors.white),
+              ),
             Positioned(
               top: 46,
               child: GestureDetector(

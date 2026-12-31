@@ -1,3 +1,4 @@
+import 'safety.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -29,7 +30,8 @@ class _StoriesBarState extends State<StoriesBar> {
   Future<void> _load() async {
     try {
       final r = await supa.rpc('stories_feed') as List;
-      if (mounted) setState(() => _users = r.map((e) => Map<String, dynamic>.from(e as Map)).toList());
+      await Blocks.ensure();
+      if (mounted) setState(() => _users = r.map((e) => Map<String, dynamic>.from(e as Map)).where((u) => !Blocks.has(u['id'])).toList());
     } catch (_) {}
   }
 

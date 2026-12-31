@@ -1,3 +1,4 @@
+import 'safety.dart';
 import 'package:flutter/material.dart';
 
 import '../main.dart';
@@ -144,7 +145,10 @@ class SettingsScreen extends StatelessWidget {
             sub: 'إعلانات وتحديثات من الإدارة',
             onTap: () => Navigator.push(
                 context, MaterialPageRoute(builder: (_) => const NoticesScreen()))),
-        _row(context, Icons.lock_rounded, 'الخصوصية', sub: 'قريباً'),
+        _row(context, Icons.lock_rounded, 'سياسة الخصوصية', onTap: () => openDoc(kPrivacyUrl)),
+        _row(context, Icons.child_care_rounded, 'سلامة الأطفال', onTap: () => openDoc(kChildSafetyUrl)),
+        _row(context, Icons.do_not_disturb_on_rounded, 'المحظورون',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BlockedScreen()))),
         _row(context, Icons.language_rounded, 'اللغة', sub: 'العربية'),
         _row(context, Icons.headset_mic_rounded, 'المساعدة', sub: 'قريباً'),
         _row(context, Icons.info_rounded, 'حول التطبيق',

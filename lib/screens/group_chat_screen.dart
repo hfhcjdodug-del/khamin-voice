@@ -1,3 +1,4 @@
+import 'safety.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -23,6 +24,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   @override
   void initState() {
     super.initState();
+    Blocks.ensure();
     _load();
   }
 
@@ -203,7 +205,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           .order('id', ascending: false)
           .limit(100);
       if (!mounted) return;
-      final list = List<Map<String, dynamic>>.from(r);
+      final list = List<Map<String, dynamic>>.from(r)..removeWhere((m) => Blocks.has(m['sender_id']));
       final unknown = list.any((m) => !_members.containsKey(m['sender_id']));
       setState(() => _msgs = list);
       if (unknown) _loadMembers();

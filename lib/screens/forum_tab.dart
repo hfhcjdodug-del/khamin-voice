@@ -1,3 +1,4 @@
+import 'safety.dart';
 import '../widgets/net_image.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -82,6 +83,7 @@ class _ForumTabState extends State<ForumTab> {
 
   Future<List<Map<String, dynamic>>> _fetch({String? before}) async {
     final r = await supa.rpc('forum_feed', params: {'p_mode': _mode, 'p_before': before, 'p_limit': 20});
+    await Blocks.ensure();
     return List<Map<String, dynamic>>.from(r as List);
   }
 
@@ -91,6 +93,7 @@ class _ForumTabState extends State<ForumTab> {
       final l = await _fetch();
       if (!mounted) return;
       setState(() {
+        l.removeWhere((x) => Blocks.has(x['user_id']));
         _posts = l;
         _more = l.length >= 20;
         _loading = false;
@@ -113,7 +116,7 @@ class _ForumTabState extends State<ForumTab> {
       final l = await _fetch(before: _posts.last['created_at'] as String);
       if (!mounted) return;
       setState(() {
-        _posts.addAll(l);
+        _posts.addAll(l.where((x) => !Blocks.has(x['user_id'])));
         _more = l.length >= 20;
       });
     } catch (_) {}
@@ -534,7 +537,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
       final r = await supa.rpc('forum_comment_list', params: {'p_post': widget.post['id']});
       if (mounted) {
         setState(() {
-          _l = List<Map<String, dynamic>>.from(r as List);
+          _l = List<Map<String, dynamic>>.from(r as List)..removeWhere((x) => Blocks.has(x['user_id']));
           _loading = false;
         });
       }

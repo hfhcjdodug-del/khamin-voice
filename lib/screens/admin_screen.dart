@@ -1,3 +1,4 @@
+import 'safety.dart';
 import 'studios_hub_screen.dart';
 import 'farm_admin_screen.dart';
 import '../widgets/net_image.dart';
@@ -63,7 +64,7 @@ class AdminScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 24,
+      length: 25,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('لوحة المدير', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -83,6 +84,7 @@ class AdminScreen extends StatelessWidget {
               Tab(text: 'فئات خمّن'),
               Tab(text: 'إشعارات'),
               Tab(text: 'مستخدمون'),
+              Tab(text: 'البلاغات'),
               Tab(text: 'المدفوعات'),
               Tab(text: 'المهام'),
               Tab(text: 'طريقة اللعب'),
@@ -111,6 +113,7 @@ class AdminScreen extends StatelessWidget {
           _CategoriesTab(),
           _NoticesAdminTab(),
           _UsersAdminTab(),
+          ReportsAdminTab(),
           _PaymentsAdminTab(),
           _MissionsAdminTab(),
           _TutorialAdminTab(),

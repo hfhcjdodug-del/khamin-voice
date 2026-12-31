@@ -1,3 +1,4 @@
+import 'flavor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -61,7 +62,7 @@ class _AdsPromoState extends State<AdsPromo> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_loaded || _adsFree) return const SizedBox.shrink();
+    if (kPlay || !_loaded || _adsFree) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
@@ -351,6 +352,9 @@ class _ShopScreenState extends State<ShopScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (kPlay) {
+      return Scaffold(appBar: AppBar(title: const Text('الجواهر')), body: const Center(child: Text('الشحن غير متاح في هذه النسخة')));
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('متجر الشحن', style: TextStyle(fontWeight: FontWeight.w800)),

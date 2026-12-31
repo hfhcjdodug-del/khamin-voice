@@ -1,3 +1,4 @@
+import '../flavor.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -731,6 +732,7 @@ class _AgentsScreenState extends State<AgentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (kPlay) return Scaffold(appBar: AppBar(), body: const Center(child: Text('غير متاح في هذه النسخة')));
     String? lastCountry;
     final items = <Widget>[];
     for (final a in _agents) {
@@ -842,6 +844,7 @@ class _AgentPanelScreenState extends State<AgentPanelScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (kPlay) return Scaffold(appBar: AppBar(), body: const Center(child: Text('غير متاح في هذه النسخة')));
     return Scaffold(
       appBar: AppBar(title: const Text('لوحة الوكيل', style: TextStyle(fontWeight: FontWeight.w900))),
       body: ListView(padding: const EdgeInsets.all(18), children: [

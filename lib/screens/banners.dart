@@ -1,3 +1,4 @@
+import '../flavor.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -104,6 +105,8 @@ class _BannerCarouselState extends State<BannerCarousel> {
       final list = (r as List).map((e) => Map<String, dynamic>.from(e as Map)).where((b) {
         final s = b['starts_at'] == null ? null : DateTime.tryParse('${b['starts_at']}')?.toLocal();
         final e = b['ends_at'] == null ? null : DateTime.tryParse('${b['ends_at']}')?.toLocal();
+        // في نسخة Play لا تظهر البانرات التي تقود إلى الشحن أو الوكلاء أو خارج التطبيق
+        if (kPlay && const ['shop', 'noads', 'topup', 'agent', 'url', 'offer'].contains('${b['kind']}')) return false;
         return (s == null || !now.isBefore(s)) && (e == null || !now.isAfter(e));
       }).toList();
       if (mounted) {
@@ -236,7 +239,7 @@ class OfferScreen extends StatelessWidget {
             ],
           ]),
         ),
-        Padding(
+        if (!kPlay) Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: const Color(0xFFFF7A59), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),

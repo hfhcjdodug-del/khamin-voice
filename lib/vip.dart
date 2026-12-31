@@ -1,3 +1,4 @@
+import 'flavor.dart';
 import 'widgets/net_image.dart';
 import 'dart:math' as math;
 
@@ -617,7 +618,7 @@ class _VipScreenState extends State<VipScreen> {
           Text(nx == null ? 'VIP $act' : 'VIP $nx', style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 12.5)),
         ]),
         const SizedBox(height: 12),
-        SizedBox(
+        if (!kPlay) SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: const Color(0xFF3A2400), padding: const EdgeInsets.symmetric(vertical: 11)),

@@ -1,3 +1,5 @@
+import 'safety.dart';
+import '../flavor.dart';
 import '../widgets/net_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -204,7 +206,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Row(children: [
           Expanded(
             child: InkWell(
-              onTap: () async {
+              onTap: kPlay ? null : () async {
                 await Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
                 _loadWallet();
               },
@@ -274,6 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    Blocks.ensure();
     if (widget.seed != null) {
       _p = widget.seed;
       _loading = false;
@@ -926,7 +929,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ValueListenableBuilder<int>(
               valueListenable: _walletTick,
               builder: (_, __, ___) => Column(mainAxisSize: MainAxisSize.min, children: [
-                SizedBox(
+                if (!kPlay) SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
@@ -1233,7 +1236,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen()));
         await _loadExtra();
       }, asset: 'assets/icons/me_shop.png'),
-      _gridTile('متجر الشحن', Icons.add_card_rounded, const Color(0xFFDCFCE7),
+      if (!kPlay) _gridTile('متجر الشحن', Icons.add_card_rounded, const Color(0xFFDCFCE7),
           () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChargeStoreScreen()))),
       if (_isMe)
         _gridTile('مظهري', Icons.palette_rounded, const Color(0xFFEDE9FE), () async {
@@ -1244,7 +1247,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const CoupleScreen()));
         await _loadExtra();
       }, asset: 'assets/icons/me_couple.png'),
-      if (_isMe && _isAgent)
+      if (!kPlay && _isMe && _isAgent)
         _gridTile('لوحة الوكيل', Icons.bolt_rounded, const Color(0xFFDCFCE7), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AgentPanelScreen()))),
       _gridTile('مكافأة الدعوة', Icons.card_giftcard_rounded, const Color(0xFFFCE7F3), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteRewardScreen())), asset: 'assets/icons/me_invite.png'),
       _gridTile('المسلم', Icons.mosque_rounded, const Color(0xFFCCFBF1), later, asset: 'assets/icons/me_muslim.png', soon: true),
@@ -1334,6 +1337,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   () => showFriendActions(context, peerId: p['id'] as String, peerName: p['name'] as String)),
             ],
             item(Icons.ios_share_rounded, 'مشاركة الملف', () => _share(p)),
+            if (!_isMe) ...[
+              item(Icons.flag_rounded, 'إبلاغ', () => showReportDialog(context, widget.userId, '${p['name']}', where: 'الملف الشخصي')),
+              item(Icons.do_not_disturb_on_rounded, Blocks.has(widget.userId) ? 'إلغاء الحظر' : 'حظر', () async {
+                final on = !Blocks.has(widget.userId);
+                try {
+                  await Blocks.set(widget.userId, on);
+                  if (mounted) toast(context, on ? 'تم الحظر' : 'أُلغي الحظر');
+                } catch (e) {
+                  if (mounted) toast(context, friendlyError(e));
+                }
+              }),
+            ],
             if (_viewerAdmin && !_isMe) ...[
               item(Icons.verified_rounded,
                   p['verified'] == true ? 'إلغاء التوثيق' : 'توثيق الحساب', _toggleVerified),

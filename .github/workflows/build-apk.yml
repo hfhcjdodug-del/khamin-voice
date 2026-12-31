@@ -70,7 +70,7 @@ jobs:
             ls -l "$APK"
             unzip -tq "$APK" | tail -1
             "$BT/apksigner" verify --verbose --print-certs "$APK" 2>&1 | head -12
-            "$BT/aapt" dump badging "$APK" 2>&1 | grep -E "^package|sdkVersion|targetSdk|native-code|ERROR" | head -8
+            "$BT/aapt" dump badging "$APK" 2>&1 | grep -E "^package|sdkVersion|targetSdk|native-code|uses-permission|ERROR" | head -30
           } 2>&1 | cut -c1-250 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::warning title=apk-info::${out}"
 
@@ -95,7 +95,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --build-number=$((2000 + ${{ github.run_number }})) > aab.log 2>&1 || {
+          flutter build appbundle --release --dart-define=PLAY=true --obfuscate --split-debug-info=build/symbols --build-number=$((2000 + ${{ github.run_number }})) > aab.log 2>&1 || {
             echo "::error title=aab-build::$(tail -c 900 aab.log | tr '\n' ' ')"
             exit 1
           }

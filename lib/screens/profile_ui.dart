@@ -440,7 +440,7 @@ extension _ProfileUi on _ProfileScreenState {
                     ),
                     const SizedBox(height: 10),
                     Row(children: [
-                      Expanded(
+                      if (!kPlay) Expanded(
                         child: GestureDetector(
                           onTap: _chargeSheet,
                           child: Container(
@@ -455,7 +455,7 @@ extension _ProfileUi on _ProfileScreenState {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      if (!kPlay) const SizedBox(width: 8),
                       Expanded(
                         child: GestureDetector(
                           onTap: () => showModalBottomSheet(

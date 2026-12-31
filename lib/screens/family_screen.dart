@@ -1,3 +1,4 @@
+import '../flavor.dart';
 import 'package:flutter/material.dart';
 
 import '../honor.dart';
@@ -265,11 +266,11 @@ class _BrowseFamiliesState extends State<_BrowseFamilies> {
           const SizedBox(height: 12),
           const Text('طرق الشحن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
           const SizedBox(height: 8),
-          method('تحويل رصيد (آسياسيل / أثير)', 'اطلب باقة ماسات ويُضاف الرصيد بعد التأكيد', Icons.swap_horiz_rounded, () {
+          if (!kPlay) method('تحويل رصيد (آسياسيل / أثير)', 'اطلب باقة ماسات ويُضاف الرصيد بعد التأكيد', Icons.swap_horiz_rounded, () {
             Navigator.pop(ctx);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen()));
           }),
-          method('وكالة الماسات', 'اشحن عند وكيل معتمد داخل التطبيق', Icons.support_agent_rounded, () {
+          if (!kPlay) method('وكالة الماسات', 'اشحن عند وكيل معتمد داخل التطبيق', Icons.support_agent_rounded, () {
             Navigator.pop(ctx);
             Navigator.push(context, MaterialPageRoute(builder: (_) => const AgentsScreen()));
           }),
