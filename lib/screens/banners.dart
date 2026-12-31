@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import '../flavor.dart';
 import 'dart:async';
 
@@ -117,7 +118,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
         // تحميل مسبق لكل الصور كي لا تظهر صفحة فارغة أثناء التبديل
         for (final b in list) {
           final u = b['image_url'] as String?;
-          if (u != null && u.isNotEmpty) precacheImage(NetworkImage(u), context).catchError((_) {});
+          if (u != null && u.isNotEmpty) precacheImage(CachedNetworkImageProvider(u), context).catchError((_) {});
         }
       }
     } catch (_) {
@@ -152,7 +153,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
               onPageChanged: (v) => setState(() => _i = v),
               itemBuilder: (_, k) => GestureDetector(
                 onTap: () => openBannerTarget(context, _items[k]),
-                child: Image.network(_items[k]['image_url'] as String,
+                child: Image(image: CachedNetworkImageProvider(_items[k]['image_url'] as String),
                     fit: BoxFit.cover,
                     width: double.infinity,
                     gaplessPlayback: true,
@@ -210,7 +211,7 @@ class OfferScreen extends StatelessWidget {
         Stack(children: [
           AspectRatio(
             aspectRatio: 9 / 5,
-            child: Image.network(banner['image_url'] as String, fit: BoxFit.cover, width: double.infinity,
+            child: Image(image: CachedNetworkImageProvider(banner['image_url'] as String), fit: BoxFit.cover, width: double.infinity,
                 errorBuilder: (_, __, ___) => Container(color: const Color(0xFF6A3FD6))),
           ),
           SafeArea(
@@ -332,7 +333,7 @@ class _BannersAdminTabState extends State<BannersAdminTab> {
             margin: const EdgeInsets.only(top: 8),
             child: ListTile(
               onTap: () => _edit(b),
-              leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(b['image_url'] as String, width: 70, height: 40, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 70, height: 40))),
+              leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image(image: CachedNetworkImageProvider(b['image_url'] as String), width: 70, height: 40, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 70, height: 40))),
               title: Text((b['title'] as String).isEmpty ? '(بدون عنوان)' : b['title'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text('${_kindName(b['kind'] as String)} · ترتيب ${b['sort_idx']}${b['active'] == true ? '' : ' · متوقف'}'),
               trailing: IconButton(
@@ -480,7 +481,7 @@ class _BannerFormState extends State<_BannerForm> {
                 clipBehavior: Clip.antiAlias,
                 child: _img == null
                     ? const Center(child: Text('اضغط لرفع صورة البانر (يفضل 900×400)'))
-                    : Image.network(_img!, fit: BoxFit.cover, width: double.infinity),
+                    : Image(image: CachedNetworkImageProvider(_img!), fit: BoxFit.cover, width: double.infinity),
               ),
             ),
           ),

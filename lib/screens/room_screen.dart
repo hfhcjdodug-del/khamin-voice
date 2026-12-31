@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'safety.dart';
 import '../flavor.dart';
 import '../rocket.dart';
@@ -1634,7 +1635,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: Colors.white38),
                     image: url != null
-                        ? DecorationImage(image: NetworkImage(url), fit: BoxFit.cover)
+                        ? DecorationImage(image: CachedNetworkImageProvider(url), fit: BoxFit.cover)
                         : null,
                   ),
                   child: url != null

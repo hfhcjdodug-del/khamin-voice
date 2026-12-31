@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../store_meta.dart';
@@ -35,7 +36,7 @@ class _VipEntryPreviewState extends State<VipEntryPreview> {
           child: Stack(alignment: Alignment.center, children: [
             if (!_play)
               slot?.cover != null
-                  ? Image.network(slot!.cover!, height: h, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink())
+                  ? Image(image: CachedNetworkImageProvider(slot!.cover!), height: h, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink())
                   : (kVipEntrySvga.containsKey(widget.level) && slot == null)
                       ? Image.asset('assets/vip/entry_${widget.level}.webp', height: h, fit: BoxFit.contain)
                       : Container(

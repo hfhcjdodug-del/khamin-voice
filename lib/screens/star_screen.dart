@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -221,7 +222,7 @@ class _StarScreenState extends State<StarScreen> {
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: const Color(0x1FFFFFFF), border: Border.all(color: _gold.withValues(alpha: 0.5))),
                                       child: (g['image_url'] as String?) != null && (g['image_url'] as String).isNotEmpty
-                                          ? Padding(padding: const EdgeInsets.all(8), child: Image.network(g['image_url'] as String, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Text('${g['emoji'] ?? '🎁'}', style: const TextStyle(fontSize: 30))))
+                                          ? Padding(padding: const EdgeInsets.all(8), child: Image(image: CachedNetworkImageProvider(g['image_url'] as String), fit: BoxFit.contain, errorBuilder: (_, __, ___) => Text('${g['emoji'] ?? '🎁'}', style: const TextStyle(fontSize: 30))))
                                           : Text('${g['emoji'] ?? '🎁'}', style: const TextStyle(fontSize: 30)),
                                     ),
                                     const SizedBox(height: 4),

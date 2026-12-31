@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'safety.dart';
 import '../widgets/net_image.dart';
 import 'dart:async';
@@ -746,8 +747,7 @@ class _RetryImageState extends State<_RetryImage> {
   @override
   Widget build(BuildContext context) {
     final failed = _try >= 6;
-    return Image.network(
-      widget.url,
+    return Image(image: CachedNetworkImageProvider(widget.url),
       key: ValueKey('${widget.url}#$_try'),
       fit: BoxFit.cover,
       width: double.infinity,

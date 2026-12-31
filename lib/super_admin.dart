@@ -24,13 +24,7 @@ class SuperAdmins {
             MapEntry(r['user_id'] as String, DateTime.parse(r['expires_at'].toString()))));
       rev.value++;
       FxSlots.load();
-      if (_m.isNotEmpty) {
-        // تحميل مسبق صامت للتأثيرات الخفيفة كي تظهر فوراً
-        () async {
-          for (final u in [kSuperBadgeSrc, kSuperTitleSrc, kSuperFrameSrc, kSuperHonorSrc, kSuperLogoSrc]) {
-            try {
-              await SvgaMovie.prefetch(u);
-            } catch (_) {}
+    } catch (_) {}
           }
         }();
       }

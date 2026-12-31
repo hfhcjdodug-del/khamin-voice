@@ -27,14 +27,34 @@ class GiftImage extends StatelessWidget {
       if (file != null) {
         return Lottie.file(file, width: size, height: size, fit: BoxFit.contain, repeat: true, errorBuilder: (_, __, ___) => SizedBox(width: size, height: size, child: Center(child: fallback)));
       }
-      return Lottie.network(img,
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          repeat: true,
-          errorBuilder: (_, __, ___) => SizedBox(width: size, height: size, child: Center(child: fallback)));
+      return _CachedLottie(key: ValueKey(img), url: img, size: size, fallback: fallback);
     }
     return NetImage(img,
         width: size, height: size, fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback);
+  }
+}
+
+/// ينزّل حركة Lottie مرة واحدة ثم يقرأها من الهاتف.
+class _CachedLottie extends StatefulWidget {
+  final String url;
+  final double size;
+  final Widget fallback;
+  const _CachedLottie({super.key, required this.url, required this.size, required this.fallback});
+  @override
+  State<_CachedLottie> createState() => _CachedLottieState();
+}
+
+class _CachedLottieState extends State<_CachedLottie> {
+  late final _file = AssetStore.fetch(widget.url);
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = SizedBox(width: widget.size, height: widget.size, child: Center(child: widget.fallback));
+    return FutureBuilder(
+      future: _file,
+      builder: (_, s) => s.data == null
+          ? empty
+          : Lottie.file(s.data!, width: widget.size, height: widget.size, fit: BoxFit.contain, repeat: true, errorBuilder: (_, __, ___) => empty),
+    );
   }
 }

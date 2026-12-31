@@ -1,4 +1,4 @@
-import '../asset_store.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../rocket.dart';
 import 'dart:async';
 
@@ -41,7 +41,6 @@ class _ShellScreenState extends State<ShellScreen> {
     _unreadTimer = Timer.periodic(const Duration(seconds: 15), (_) => _loadUnread());
     _loadUnread();
     NoticeListener.start();
-    AssetStore.start(); // تنزيل التأثيرات في الخلفية
     HonorTicker.start();
     Rockets.init();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -391,7 +390,7 @@ class _RoomBubbleState extends State<_RoomBubble> with SingleTickerProviderState
                       blurRadius: 8 + 10 * _c.value),
                 ],
                 color: const Color(0xFF312E81),
-                image: has ? DecorationImage(image: NetworkImage(_avatar!), fit: BoxFit.cover) : null,
+                image: has ? DecorationImage(image: CachedNetworkImageProvider(_avatar!), fit: BoxFit.cover) : null,
               ),
               child: has ? null : const Icon(Icons.graphic_eq_rounded, color: Colors.white),
             ),

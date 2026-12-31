@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:math' as math;
 import '../anim_frames.dart';
 import '../widgets/net_image.dart';
@@ -115,7 +116,7 @@ class ChatImage extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Image.network(url,
+          child: Image(image: CachedNetworkImageProvider(url),
               width: 200,
               fit: BoxFit.cover,
               loadingBuilder: (c, w, p) => p == null

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -283,7 +284,7 @@ class _RoomMiniBannerState extends State<RoomMiniBanner> {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: img.startsWith('http')
-                      ? Image.network(img, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(ic, color: Colors.white, size: 28))
+                      ? Image(image: CachedNetworkImageProvider(img), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(ic, color: Colors.white, size: 28))
                       : Icon(ic, color: Colors.white, size: 28),
                 ),
                 if (title.isNotEmpty)
@@ -372,7 +373,7 @@ class _RoomMiniAdminTabState extends State<RoomMiniAdminTab> {
                 width: 44,
                 height: 44,
                 child: (b['image_url'] as String).startsWith('http')
-                    ? Image.network(b['image_url'] as String, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined))
+                    ? Image(image: CachedNetworkImageProvider(b['image_url'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined))
                     : Container(color: const Color(0xFFEDE9FE), child: const Icon(Icons.apps_rounded, color: Color(0xFF7C3AED))),
               ),
             ),
@@ -481,7 +482,7 @@ class _MiniFormState extends State<_MiniForm> {
                 height: 80,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(color: const Color(0xFFF1F3FA), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFD9DEF0))),
-                child: _img.startsWith('http') ? Image.network(_img, fit: BoxFit.cover) : const Center(child: Icon(Icons.add_photo_alternate_outlined)),
+                child: _img.startsWith('http') ? Image(image: CachedNetworkImageProvider(_img), fit: BoxFit.cover) : const Center(child: Icon(Icons.add_photo_alternate_outlined)),
               ),
             ),
             const SizedBox(width: 12),

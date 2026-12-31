@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'safety.dart';
 import '../widgets/net_image.dart';
 import 'package:flutter/material.dart';
@@ -231,7 +232,7 @@ class _ForumTabState extends State<ForumTab> {
             child: CircleAvatar(
               radius: 21,
               backgroundColor: const Color(0xFFE5E7EB),
-              backgroundImage: (av != null && av.isNotEmpty) ? NetworkImage(av) : null,
+              backgroundImage: (av != null && av.isNotEmpty) ? CachedNetworkImageProvider(av) : null,
               child: (av == null || av.isEmpty) ? Text(name.isEmpty ? '?' : name.characters.first) : null,
             ),
           ),
@@ -587,7 +588,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                           final av = c['avatar_url'] as String?;
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundImage: (av != null && av.isNotEmpty) ? NetworkImage(av) : null,
+                              backgroundImage: (av != null && av.isNotEmpty) ? CachedNetworkImageProvider(av) : null,
                               child: (av == null || av.isEmpty) ? const Icon(Icons.person) : null,
                             ),
                             title: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: _ink)),
