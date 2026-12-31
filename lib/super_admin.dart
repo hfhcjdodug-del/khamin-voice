@@ -25,10 +25,6 @@ class SuperAdmins {
       rev.value++;
       FxSlots.load();
     } catch (_) {}
-          }
-        }();
-      }
-    } catch (_) {}
   }
 
   static bool has(String? id) {
