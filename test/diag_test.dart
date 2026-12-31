@@ -41,6 +41,33 @@ void main() {
         print('INFO $n ${mv.w}x${mv.h} fps=${mv.fps} frames=${mv.frames} sprites=${mv.sprites.length} images=${mv.images.length} sizes=${mv.images.values.take(5).map((i) => '${i.width}x${i.height}').toList()}');
       });
     }
+    await t.runAsync(() async {
+      for (final n in ['diag_e', 'diag_g']) {
+        final d = await rootBundle.load('assets/gifts/svga/$n.svga');
+        final mv = await SvgaMovie.decode(d.buffer.asUint8List());
+        for (final fi in [0, 10, 20]) {
+          var vis = 0;
+          String first = '';
+          for (final dynamic s in mv.sprites) {
+            if (fi >= s.frames.length) continue;
+            final dynamic f = s.frames[fi];
+            if (f.alpha <= 0.001) continue;
+            vis++;
+            if (first.isEmpty) first = 'key=${s.key} matte=${s.matte} a=${f.alpha} layout=${f.lx},${f.ly},${f.lw},${f.lh} m=${[f.m[0], f.m[1], f.m[4], f.m[5], f.m[12], f.m[13]]} img=${mv.images[s.key]?.width}x${mv.images[s.key]?.height}';
+          }
+          print('INFO $n frame=$fi visible=$vis lens=${mv.sprites.map((dynamic s) => s.frames.length).toSet()} $first');
+        }
+        final img = mv.images.values.first;
+        final raw = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
+        var op = 0;
+        for (var i = 3; i < raw.length; i += 4) {
+          if (raw[i] > 10) op++;
+        }
+        print('INFO $n image0 opaque=$op');
+      }
+    });
+    await shot('control', Center(child: Container(width: 60, height: 60, color: const Color(0xFFFF0000))));
+    await shot('builtin', const SvgaView(src: 'asset:angel.svga', loop: true));
     await shot('thumb', Center(child: SizedBox(width: 60, height: 60, child: const SvgaView(src: 'asset:diag_e.svga', loop: true))));
     const meta = {'url': 'asset:diag_e.svga', 'placement': 'behind', 'scale': 2.245, 'dx': 0.035, 'dy': -0.635};
     await shot(
