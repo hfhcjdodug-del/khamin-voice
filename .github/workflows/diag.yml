@@ -1,0 +1,20 @@
+name: SVGA diag
+on:
+  push:
+    branches: [diag]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: |
+          curl -fsSL -o assets/gifts/svga/diag_e.svga https://cbfbeovcawqkhkcumpzi.supabase.co/storage/v1/object/public/fx/emoji/1798673235727_1117287.svga
+          curl -fsSL -o assets/gifts/svga/diag_g.svga https://cbfbeovcawqkhkcumpzi.supabase.co/storage/v1/object/public/game-media/gifts/1798674825092_1110707.svga
+          curl -fsSL -o assets/gifts/svga/diag_c.svga https://cbfbeovcawqkhkcumpzi.supabase.co/storage/v1/object/public/game-media/gifts/1798677208300_9053289.svga
+      - run: flutter pub get
+      - run: timeout 600 flutter test --timeout 300s test/diag_test.dart 2>&1 | tail -200
