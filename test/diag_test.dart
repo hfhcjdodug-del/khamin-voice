@@ -21,6 +21,13 @@ void main() {
         await t.pump(const Duration(milliseconds: 250));
       }
       final ex = t.takeException();
+      for (final e in find.byType(CustomPaint).evaluate()) {
+        final w = e.widget as CustomPaint;
+        if (w.painter.runtimeType.toString().contains('Svga')) {
+          final rb = e.renderObject! as RenderBox;
+          print('INFO $name painter size=${rb.size} at=${rb.localToGlobal(Offset.zero)}');
+        }
+      }
       await t.runAsync(() async {
         final img = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 0.5);
         final raw = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
@@ -66,6 +73,12 @@ void main() {
         print('INFO $n image0 opaque=$op');
       }
     });
+    for (final n in ['diag_e', 'diag_g', 'diag_c', 'angel']) {
+      await t.runAsync(() async {
+        await SvgaMovie.load('asset:$n.svga').timeout(const Duration(seconds: 60));
+        print('INFO preloaded $n');
+      });
+    }
     await shot('control', Center(child: Container(width: 60, height: 60, color: const Color(0xFFFF0000))));
     await shot('builtin', const SvgaView(src: 'asset:angel.svga', loop: true));
     await shot('thumb', Center(child: SizedBox(width: 60, height: 60, child: const SvgaView(src: 'asset:diag_e.svga', loop: true))));
