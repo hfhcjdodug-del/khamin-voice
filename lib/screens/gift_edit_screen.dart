@@ -1,7 +1,9 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../asset_store.dart';
 import '../gift_image.dart';
+import '../gift_sound.dart';
 import '../gift_stage.dart';
 import '../main.dart';
 import '../media.dart';
@@ -146,6 +148,51 @@ class _GiftEditScreenState extends State<GiftEditScreen> {
         }
       });
 
+  String get _sound => '${_g['sound_url'] ?? ''}';
+
+  Future<void> _pickSound() => _guard(() async {
+        final r = await FilePicker.platform.pickFiles(type: FileType.any, withData: true);
+        final f = r?.files.single;
+        if (f == null || f.bytes == null) return;
+        const types = {'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'aac': 'audio/aac', 'ogg': 'audio/ogg', 'wav': 'audio/wav'};
+        final ext = extOf(f.name, types.keys.toList(), '');
+        if (ext.isEmpty) {
+          if (mounted) toast(context, 'اختر ملف صوت: mp3 أو m4a أو aac أو ogg أو wav');
+          return;
+        }
+        if (f.bytes!.length > 2 * 1024 * 1024) {
+          if (mounted) toast(context, 'الصوت أكبر من 2 ميغا، قصّره');
+          return;
+        }
+        final url = await uploadMedia(bucket: 'game-media', folder: 'gift_sounds', bytes: f.bytes!, ext: ext, contentType: types[ext]!);
+        await AssetStore.put(url, f.bytes!);
+        await _persist({'sound_url': url});
+        if (mounted) toast(context, 'حُفظ الصوت. اضغط «شاهد واسمع»');
+      });
+
+  /// عرض الهدية بنفس طريقة الروم تماماً (الحركة مع الصوت).
+  Future<void> _watch() async {
+    await GiftTune.load();
+    if (!mounted) return;
+    final key = GlobalKey<GiftStagePlayerState>();
+    final m = Map<String, dynamic>.from(_g)..['svga_url'] = _draft.isNotEmpty ? _draft : _live;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => key.currentState?.enqueue(GiftPlay(m, 'المرسل', 'المستقبل', null, null, 0)));
+    });
+    await showDialog<void>(
+      context: context,
+      useSafeArea: false,
+      builder: (c) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.pop(c),
+        child: Stack(children: [
+          const Center(child: Text('اضغط في أي مكان للإغلاق', style: TextStyle(color: Colors.white54, fontSize: 12, decoration: TextDecoration.none))),
+          GiftStagePlayer(key: key),
+        ]),
+      ),
+    );
+  }
+
   Future<void> _try() async {
     final m = Map<String, dynamic>.from(_g)..['svga_url'] = _draft.isNotEmpty ? _draft : _live;
     await GiftTune.load();
@@ -222,6 +269,20 @@ class _GiftEditScreenState extends State<GiftEditScreen> {
                   }),
           child: const Text('حفظ'),
         ),
+        _h('صوت الهدية'),
+        if (_id == null)
+          const Text('احفظ الهدية أولاً ثم ارفع صوتها.', style: TextStyle(fontSize: 12))
+        else ...[
+          Text(_sound.isEmpty ? 'بلا صوت مضاف (يعمل صوت ملف SVGA إن وُجد داخله)' : 'صوت مضاف ✓ يسمعه من في الروم', style: const TextStyle(fontSize: 13)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: _busy ? null : _pickSound, icon: const Icon(Icons.music_note_rounded), label: Text(_busy ? '...' : (_sound.isEmpty ? 'رفع صوت' : 'تغيير الصوت'))),
+          if (_sound.isNotEmpty)
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              TextButton.icon(onPressed: () => GiftSound.once(_sound), icon: const Icon(Icons.volume_up_rounded), label: const Text('استماع')),
+              TextButton(onPressed: _busy ? null : () => _guard(() => _persist({'sound_url': ''})), child: const Text('حذف الصوت')),
+            ]),
+          if (_draft.isNotEmpty || _live.isNotEmpty) FilledButton.tonalIcon(onPressed: _watch, icon: const Icon(Icons.play_arrow_rounded), label: const Text('شاهد واسمع (كما في الروم)')),
+        ],
         _h('الحركة المجسمة (SVGA)'),
         if (_id == null)
           const Text('احفظ الهدية أولاً ثم ارفع حركتها.', style: TextStyle(fontSize: 12))

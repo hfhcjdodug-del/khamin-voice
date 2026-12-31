@@ -150,7 +150,7 @@ class AssetStore {
       }
 
       // الأغلفة والصور الصغيرة أولاً ثم الحركات
-      final gifts = await _rows('gifts', 'image_url,svga_url,active');
+      final gifts = await _rows('gifts', 'image_url,svga_url,sound_url,active');
       final emoji = await _rows('emoji_items', 'cover_url,svga_url,result_urls,active');
       final fx = await _rows('fx_slots', 'url,cover_url,enabled');
       for (final t in const ['frames', 'title_defs', 'level_badges', 'room_backgrounds']) {
@@ -182,6 +182,7 @@ class AssetStore {
         }
       }
       for (final g in gifts.where((g) => g['active'] == true)) {
+        add(g['sound_url']);
         add(g['svga_url']);
       }
 

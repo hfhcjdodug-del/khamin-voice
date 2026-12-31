@@ -15,6 +15,7 @@ import '../audio.dart';
 import '../gift_image.dart';
 import '../gift_stage.dart';
 import '../emoji_stage.dart';
+import '../gift_sound.dart';
 import '../celebrate.dart';
 import '../level.dart';
 import '../main.dart';
@@ -465,6 +466,14 @@ class _RoomScreenState extends State<RoomScreen> {
     }
     if (batch.isEmpty) return;
     setState(() => _fx.addAll(batch));
+    // صوت الهدية الطائرة (مرة واحدة للدفعة)
+    for (final m in batch) {
+      final u = '${GiftCatalog.of('${(m['meta'] as Map?)?['gift_id']}')?['sound_url'] ?? ''}';
+      if (u.isNotEmpty) {
+        GiftSound.once(u);
+        break;
+      }
+    }
     // نحسب موضع المرسل والمستلم بعد رسم الإطار الحالي
     for (final g in batch) {
       Future.delayed(const Duration(milliseconds: 1500), () {

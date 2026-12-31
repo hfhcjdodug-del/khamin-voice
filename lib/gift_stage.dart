@@ -6,6 +6,7 @@ import 'entry_tune.dart';
 import 'gifts.dart' show GiftAnim;
 import 'main.dart';
 import 'rocket.dart' show RocketTune;
+import 'gift_sound.dart';
 import 'svga.dart';
 import 'theme.dart';
 import 'widgets/net_image.dart';
@@ -85,7 +86,7 @@ class GiftCatalog {
   static Future<void> load({bool force = false}) async {
     if (loaded && !force) return;
     try {
-      final r = await supa.from('gifts').select('id,name,price,currency,emoji,image_url,svga_url,draft_svga,show_room,show_home,sort,active').order('sort');
+      final r = await supa.from('gifts').select('id,name,price,currency,emoji,image_url,svga_url,draft_svga,sound_url,show_room,show_home,sort,active').order('sort');
       _m.clear();
       for (final e in List<Map<String, dynamic>>.from(r)) {
         _m['${e['id']}'] = e;
@@ -108,6 +109,8 @@ class GiftStageView extends StatelessWidget {
   final bool bounds;
   final void Function(Rect canvas)? onCanvas;
   final bool status; // للاستوديو
+  final VoidCallback? onReady;
+  final bool sound; // الصوت المدمج داخل ملف SVGA
 
   const GiftStageView({
     super.key,
@@ -124,6 +127,8 @@ class GiftStageView extends StatelessWidget {
     this.bounds = false,
     this.onCanvas,
     this.status = false,
+    this.onReady,
+    this.sound = false,
   });
 
   Widget _avatar(Rect r, String key, String name, String? url) {
@@ -213,6 +218,8 @@ class GiftStageView extends StatelessWidget {
               onDone: onDone,
               overlay: _overlay,
               status: status,
+              onReady: onReady,
+              sound: sound,
             )
           : Stack(children: [
               Positioned.fill(child: GiftAnim(key: ValueKey('f$replay'), image: gift['image_url'] as String?, emoji: (gift['emoji'] as String?) ?? '🎁', loop: loop, onDone: onDone)),
@@ -259,21 +266,26 @@ class GiftStagePlayerState extends State<GiftStagePlayer> {
   }
 
   bool _loading = false;
+  GiftSound? _sound;
 
   /// نحمّل الحركة قبل عرضها حتى لا يضيع وقت العرض في التنزيل.
   Future<void> _next() async {
     _guard?.cancel();
     if (!mounted || _loading) return;
     setState(() => _cur = null);
+    // الصوت يكمل حتى نهايته ولو انتهت الحركة؛ يُقطع فقط عند بدء هدية أخرى
     if (_q.isEmpty) return;
     _loading = true;
     final p = _q.removeAt(0);
     final u = '${p.gift['svga_url'] ?? ''}';
+    _sound?.dispose();
+    final snd = _sound = GiftSound();
+    // الحركة والصوت يُجهَّزان معاً قبل الظهور
+    final wait = <Future<void>>[snd.prepare('${p.gift['sound_url'] ?? ''}')];
     if (u.isNotEmpty) {
-      try {
-        await SvgaMovie.load(u).timeout(const Duration(seconds: 25));
-      } catch (_) {}
+      wait.add(SvgaMovie.load(u).timeout(const Duration(seconds: 25)).then((_) {}, onError: (_) {}));
     }
+    await Future.wait(wait);
     _loading = false;
     if (!mounted) return;
     setState(() => _cur = p);
@@ -284,6 +296,7 @@ class GiftStagePlayerState extends State<GiftStagePlayer> {
   void dispose() {
     _start?.cancel();
     _guard?.cancel();
+    _sound?.dispose();
     super.dispose();
   }
 
@@ -303,6 +316,8 @@ class GiftStagePlayerState extends State<GiftStagePlayer> {
           toAvatar: c.toAvatar,
           tune: (k) => GiftTune.of(id, k),
           onDone: _next,
+          onReady: () => _sound?.play(),
+          sound: '${c.gift['sound_url'] ?? ''}'.isEmpty,
         ),
       ),
     );
