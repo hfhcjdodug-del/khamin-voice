@@ -332,6 +332,7 @@ class _GiftSimScreenState extends State<GiftSimScreen> {
                       toAvatar: null,
                       tune: (k) => _t[k] ?? GiftTune.defaults[k]!,
                       loop: true,
+                      status: true,
                       replay: _replay,
                       selected: _sel,
                       bounds: _bounds,

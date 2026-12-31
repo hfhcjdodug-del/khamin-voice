@@ -1,3 +1,4 @@
+import '../asset_store.dart';
 import '../rocket.dart' show kRocketNames;
 import 'rocket_sim_screen.dart';
 import 'gift_sim_screen.dart';
@@ -186,6 +187,7 @@ class _FxSlotScreenState extends State<FxSlotScreen> {
   Future<String> _upload(Uint8List bytes, String name, String type) async {
     final path = '${_slot.replaceAll(':', '_')}/$name';
     await supa.storage.from('fx').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: type, upsert: false));
+    if (path.endsWith('.svga')) await AssetStore.put(supa.storage.from('fx').getPublicUrl(path), bytes);
     return supa.storage.from('fx').getPublicUrl(path);
   }
 
@@ -318,7 +320,7 @@ class _FxSlotScreenState extends State<FxSlotScreen> {
               height: 280,
               width: widget.def.entry ? 160 : 220,
               color: const Color(0xFF111827),
-              child: SvgaView(key: ValueKey(url), src: url, loop: true, cover: widget.def.entry && _previewFull),
+              child: SvgaView(key: ValueKey(url), src: url, loop: true, status: true, cover: widget.def.entry && _previewFull),
             ),
           ),
         const SizedBox(height: 10),

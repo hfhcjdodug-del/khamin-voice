@@ -302,8 +302,23 @@ class SvgaMovie {
           throw e;
         });
     _recent[ck] = f;
-    if (_recent.length > 6) _recent.remove(_recent.keys.first);
+    _trim();
+    f.then((mv) {
+      _weight[ck] = mv.images.values.fold<int>(0, (a, i) => a + i.width * i.height * 4);
+      _trim();
+    }, onError: (_) {});
     return f;
+  }
+
+  static final Map<String, int> _weight = {};
+
+  /// آخر 6 ملفات كحد أقصى، وبما لا يتجاوز 160 ميغا من الصور المفكوكة (ويبقى الأحدث دائماً).
+  static void _trim() {
+    int total() => _recent.keys.fold<int>(0, (a, k) => a + (_weight[k] ?? 0));
+    while (_recent.length > 1 && (_recent.length > 6 || total() > 160 * 1024 * 1024)) {
+      _weight.remove(_recent.keys.first);
+      _recent.remove(_recent.keys.first);
+    }
   }
 
   static final Map<String, Future<SvgaMovie>> _recent = {};
@@ -443,6 +458,9 @@ class SvgaView extends StatefulWidget {
   /// تشغيل مقطع فقط: من اللقطة [from] إلى ما قبل [to] (null = حتى النهاية).
   final int from;
   final int? to;
+
+  /// للاستوديو: يظهر «جاري التحميل» أو سبب الفشل بدل الفراغ.
+  final bool status;
   const SvgaView(
       {super.key,
       required this.src,
@@ -459,7 +477,8 @@ class SvgaView extends StatefulWidget {
       this.hideKeys = const {},
       this.maxDim,
       this.from = 0,
-      this.to});
+      this.to,
+      this.status = false});
 
   @override
   State<SvgaView> createState() => _SvgaViewState();
@@ -468,6 +487,7 @@ class SvgaView extends StatefulWidget {
 class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this);
   SvgaMovie? _mv;
+  Object? _err;
   TextPainter? _tp;
 
   int _start(SvgaMovie mv) => widget.from.clamp(0, mv.frames - 1);
@@ -545,6 +565,7 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
       }
     } catch (e, st) {
       debugPrint('SVGA error: $e\n$st');
+      if (mounted && widget.status) setState(() => _err = e);
       widget.onFail?.call(e);
     }
   }
@@ -562,10 +583,44 @@ class _SvgaViewState extends State<SvgaView> with SingleTickerProviderStateMixin
     super.dispose();
   }
 
+  Widget _statusBox() {
+    final e = _err;
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: GestureDetector(
+          onTap: e == null
+              ? null
+              : () {
+                  setState(() => _err = null);
+                  _load();
+                },
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            constraints: const BoxConstraints(maxWidth: 220),
+            decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (e == null)
+                const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+              else
+                const Icon(Icons.refresh_rounded, color: Colors.white, size: 28),
+              const SizedBox(height: 6),
+              Text(e == null ? 'جاري تحميل الحركة…' : 'تعذّر العرض، اضغط للإعادة\n$e',
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 11, decoration: TextDecoration.none)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final mv = _mv;
-    if (mv == null) return const SizedBox.shrink();
+    if (mv == null) return widget.status ? _statusBox() : const SizedBox.shrink();
     final cp = RepaintBoundary(child: CustomPaint(painter: _SvgaPainter(mv, _c, from: _start(mv), count: _count(mv), slotKey: widget.slotKey, slotText: _tp, cover: widget.cover, hide: widget.hideKeys), size: Size.infinite));
     final ov = widget.overlay;
     if (ov == null) return cp;

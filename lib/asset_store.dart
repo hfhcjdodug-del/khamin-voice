@@ -56,6 +56,19 @@ class AssetStore {
 
   static void forget(String url) => _have.remove(_name(url));
 
+  /// يحفظ ملفاً رُفع للتو حتى يظهر في الاستوديو فوراً دون إعادة تنزيله.
+  static Future<void> put(String url, List<int> bytes) async {
+    try {
+      final d = _dir;
+      if (d == null) return;
+      final n = _name(url);
+      final tmp = File('${d.path}/$n.u.part');
+      await tmp.writeAsBytes(bytes, flush: true);
+      await tmp.rename('${d.path}/$n');
+      _have.add(n);
+    } catch (_) {}
+  }
+
   static ImageProvider image(String url) {
     final f = local(url);
     if (f != null) return FileImage(f);

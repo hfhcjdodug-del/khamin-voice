@@ -1219,7 +1219,7 @@ extension _RoomUi on _RoomScreenState {
                       if (c.mounted) Navigator.pop(c);
                     } catch (e) {
                       final t = e.toString().contains('not enough') ? 'رصيدك لا يكفي' : friendlyError(e);
-                      if (mounted) toast(context, t);
+                      if (c.mounted) showSendError(c, t);
                     }
                   },
                 ),
@@ -1280,11 +1280,7 @@ extension _RoomUi on _RoomScreenState {
       final meta = (r['meta'] is Map) ? Map<String, dynamic>.from(r['meta'] as Map) : <String, dynamic>{};
       final to = '${meta['to']}';
       if (r['kind'] == 'emoji') {
-        final fx = _Fx('', meta: meta);
-        _r(() => _magicFx[to] = fx);
-        Timer(Duration(milliseconds: emojiFxDurationMs(meta)), () {
-          if (mounted && _magicFx[to] == fx) _r(() => _magicFx.remove(to));
-        });
+        _showEmojiFx(to, meta);
       } else if (r['kind'] == 'magic') {
         final fx = _Fx('${meta['emoji'] ?? r['body']}');
         _r(() => _magicFx[to] = fx);
@@ -1295,6 +1291,21 @@ extension _RoomUi on _RoomScreenState {
         _inviteDialog((meta['seat'] as num?)?.toInt() ?? 1);
       }
     }
+  }
+
+  /// يحمّل الحركة أولاً ثم يبدأ عدّ مدتها، حتى لا تنتهي المدة قبل أن تظهر.
+  Future<void> _showEmojiFx(String to, Map<String, dynamic> meta) async {
+    try {
+      for (final u in [meta['url'], meta['result_url']]) {
+        if (u is String && u.isNotEmpty) await SvgaMovie.load(u).timeout(const Duration(seconds: 20));
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    final fx = _Fx('', meta: meta);
+    _r(() => _magicFx[to] = fx);
+    Timer(Duration(milliseconds: emojiFxDurationMs(meta)), () {
+      if (mounted && _magicFx[to] == fx) _r(() => _magicFx.remove(to));
+    });
   }
 
   Future<void> _inviteDialog(int seat) async {

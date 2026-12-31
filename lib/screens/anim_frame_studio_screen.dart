@@ -254,7 +254,7 @@ class _EditFrameState extends State<_EditFrame> {
           Container(
             height: 130,
             decoration: BoxDecoration(color: const Color(0xFF0B1033), borderRadius: BorderRadius.circular(14)),
-            child: SvgaView(key: ValueKey('cut$cut${_f['loop_url']}'), src: '${_f['loop_url']}', from: cut, to: cut + 1),
+            child: SvgaView(key: ValueKey('cut$cut${_f['loop_url']}'), src: '${_f['loop_url']}', from: cut, to: cut + 1, status: true),
           ),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             IconButton(onPressed: cut > 0 ? () => setState(() => _f['cut_frame'] = cut - 1) : null, icon: const Icon(Icons.remove_circle_outline)),

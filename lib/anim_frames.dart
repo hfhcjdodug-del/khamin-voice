@@ -88,6 +88,7 @@ class _AnimFrameRingState extends State<AnimFrameRing> {
           from: (!playing && intro.isEmpty) ? cut : 0,
           to: (playing && intro.isEmpty) ? cut : null,
           maxDim: 384,
+          status: widget.frame != null && size >= 80,
           onDone: playing
               ? () {
                   if (mounted) setState(() => _intro = false);

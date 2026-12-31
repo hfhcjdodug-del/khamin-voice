@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'asset_store.dart';
 import 'main.dart';
 
 /// يرفع ملفاً إلى Storage ويعيد رابطه العام.
@@ -18,7 +19,9 @@ Future<String> uploadMedia({
         bytes,
         fileOptions: FileOptions(contentType: contentType, upsert: true),
       );
-  return supa.storage.from(bucket).getPublicUrl(path);
+  final url = supa.storage.from(bucket).getPublicUrl(path);
+  if (ext == 'svga') await AssetStore.put(url, bytes);
+  return url;
 }
 
 String extOf(String name, List<String> allowed, String fallback) {

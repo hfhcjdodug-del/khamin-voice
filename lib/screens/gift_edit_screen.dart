@@ -232,6 +232,14 @@ class _GiftEditScreenState extends State<GiftEditScreen> {
                   : (_draft.isNotEmpty ? 'مسودة لا يراها اللاعبون' : 'لا توجد حركة بعد'),
               style: const TextStyle(fontSize: 13)),
           const SizedBox(height: 8),
+          if (_draft.isNotEmpty || _live.isNotEmpty) ...[
+            Container(
+              height: 320,
+              decoration: BoxDecoration(color: const Color(0xFF0A0F45), borderRadius: BorderRadius.circular(18)),
+              child: SvgaView(key: ValueKey(_draft.isNotEmpty ? _draft : _live), src: _draft.isNotEmpty ? _draft : _live, loop: true, status: true),
+            ),
+            const SizedBox(height: 8),
+          ],
           OutlinedButton.icon(onPressed: _busy ? null : _pickSvga, icon: const Icon(Icons.upload_rounded), label: Text(_busy ? '...' : 'رفع ملف SVGA')),
           if (_draft.isNotEmpty || _live.isNotEmpty)
             OutlinedButton.icon(onPressed: _busy ? null : _try, icon: const Icon(Icons.play_circle_rounded), label: const Text('تجربة وضبط (محاكي)')),

@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../asset_store.dart';
 import '../emoji_stage.dart';
 import '../main.dart';
 import '../svga.dart';
@@ -72,7 +73,11 @@ class _EmojiStudioScreenState extends State<EmojiStudioScreen> {
                     ),
                   );
                   if (d == true) {
-                    await supa.rpc('emoji_pack_delete', params: {'p_id': p['id']});
+                    try {
+                      await supa.rpc('emoji_pack_delete', params: {'p_id': p['id']});
+                    } catch (e) {
+                      if (mounted) toast(context, friendlyError(e));
+                    }
                     if (c.mounted) Navigator.pop(c, false);
                     await _load();
                   }
@@ -197,6 +202,7 @@ class _ItemScreenState extends State<_ItemScreen> {
   final _price = TextEditingController();
   final _sort = TextEditingController();
   bool _busy = false;
+  bool _unsaved = false; // رُفع ملف ولم يُحفظ العنصر
   int _replay = 0;
   int _previewResult = 0;
   double _s0 = 1.6;
@@ -249,7 +255,9 @@ class _ItemScreenState extends State<_ItemScreen> {
     }
     final path = 'emoji/${DateTime.now().millisecondsSinceEpoch}_${bytes.length}.svga';
     await supa.storage.from('fx').uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'application/octet-stream', upsert: false));
-    return supa.storage.from('fx').getPublicUrl(path);
+    final url = supa.storage.from('fx').getPublicUrl(path);
+    await AssetStore.put(url, bytes);
+    return url;
   }
 
   Future<void> _guard(Future<void> Function() f) async {
@@ -283,6 +291,7 @@ class _ItemScreenState extends State<_ItemScreen> {
         d['dy'] = double.parse(_n('dy').toStringAsFixed(3));
         final id = await supa.rpc('emoji_item_save', params: {'p': d});
         d['id'] = id;
+        _unsaved = false;
         if (mounted) {
           toast(context, 'تم الحفظ وطُبّق على قاعدة البيانات');
           Navigator.pop(context);
@@ -346,14 +355,14 @@ class _ItemScreenState extends State<_ItemScreen> {
             width: av + 14,
             height: av + 14,
             child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-              EmojiFxWidget(key: ValueKey('pb$_replay${meta['url']}${meta['result_url']}'), meta: meta, size: av, behind: true),
+              EmojiFxWidget(status: true, key: ValueKey('pb$_replay${meta['url']}${meta['result_url']}'), meta: meta, size: av, behind: true),
               Container(
                 width: av,
                 height: av,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white24, border: Border.all(color: Colors.white54, width: 2)),
                 child: const Icon(Icons.person_rounded, color: Colors.white70, size: 46),
               ),
-              EmojiFxWidget(key: ValueKey('pf$_replay${meta['url']}${meta['result_url']}'), meta: meta, size: av),
+              EmojiFxWidget(status: true, key: ValueKey('pf$_replay${meta['url']}${meta['result_url']}'), meta: meta, size: av),
             ]),
           ),
         ),
@@ -378,7 +387,24 @@ class _ItemScreenState extends State<_ItemScreen> {
   Widget build(BuildContext context) {
     final res = (d['result_urls'] as List).cast<String>();
     final game = '${d['game_kind'] ?? ''}'.isNotEmpty;
-    return Scaffold(
+    return PopScope(
+      canPop: !_unsaved,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final out = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('رفعت ملفاً ولم تضغط «حفظ»'),
+            content: const Text('إن خرجت الآن لن يُضاف.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('خروج بلا حفظ')),
+              FilledButton(onPressed: () => Navigator.pop(c, false), child: const Text('البقاء')),
+            ],
+          ),
+        );
+        if (out == true && context.mounted) Navigator.pop(context);
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(widget.item == null ? 'عنصر جديد' : 'تعديل عنصر'), actions: [
         if (widget.item != null) IconButton(onPressed: _busy ? null : _delete, icon: const Icon(Icons.delete_outline_rounded)),
       ]),
@@ -434,6 +460,7 @@ class _ItemScreenState extends State<_ItemScreen> {
                 : () => _guard(() async {
                       final u = await _pickSvga();
                       if (u != null) setState(() {
+                        _unsaved = true;
                         d['svga_url'] = u;
                         _replay++;
                       });
@@ -469,7 +496,12 @@ class _ItemScreenState extends State<_ItemScreen> {
                 ? null
                 : () => _guard(() async {
                       final u = await _pickSvga();
-                      if (u != null) setState(() => res.add(u));
+                      if (u != null) setState(() {
+                        _unsaved = true;
+                        res.add(u);
+                        _previewResult = res.length - 1;
+                        _replay++;
+                      });
                     }),
             icon: const Icon(Icons.add_rounded),
             label: const Text('إضافة نتيجة (SVGA)'),
@@ -504,6 +536,6 @@ class _ItemScreenState extends State<_ItemScreen> {
         FilledButton(onPressed: _busy ? null : _save, child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(_busy ? '...' : 'حفظ'))),
         const SizedBox(height: 30),
       ]),
-    );
+    ));
   }
 }

@@ -107,6 +107,7 @@ class GiftStageView extends StatelessWidget {
   final String? selected;
   final bool bounds;
   final void Function(Rect canvas)? onCanvas;
+  final bool status; // للاستوديو
 
   const GiftStageView({
     super.key,
@@ -122,6 +123,7 @@ class GiftStageView extends StatelessWidget {
     this.selected,
     this.bounds = false,
     this.onCanvas,
+    this.status = false,
   });
 
   Widget _avatar(Rect r, String key, String name, String? url) {
@@ -210,6 +212,7 @@ class GiftStageView extends StatelessWidget {
               loop: loop,
               onDone: onDone,
               overlay: _overlay,
+              status: status,
             )
           : Stack(children: [
               Positioned.fill(child: GiftAnim(key: ValueKey('f$replay'), image: gift['image_url'] as String?, emoji: (gift['emoji'] as String?) ?? '🎁', loop: loop, onDone: onDone)),
@@ -255,11 +258,26 @@ class GiftStagePlayerState extends State<GiftStagePlayer> {
     }
   }
 
-  void _next() {
+  bool _loading = false;
+
+  /// نحمّل الحركة قبل عرضها حتى لا يضيع وقت العرض في التنزيل.
+  Future<void> _next() async {
     _guard?.cancel();
+    if (!mounted || _loading) return;
+    setState(() => _cur = null);
+    if (_q.isEmpty) return;
+    _loading = true;
+    final p = _q.removeAt(0);
+    final u = '${p.gift['svga_url'] ?? ''}';
+    if (u.isNotEmpty) {
+      try {
+        await SvgaMovie.load(u).timeout(const Duration(seconds: 25));
+      } catch (_) {}
+    }
+    _loading = false;
     if (!mounted) return;
-    setState(() => _cur = _q.isEmpty ? null : _q.removeAt(0));
-    if (_cur != null) _guard = Timer(const Duration(seconds: 14), _next);
+    setState(() => _cur = p);
+    _guard = Timer(const Duration(seconds: 14), _next);
   }
 
   @override

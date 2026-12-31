@@ -43,7 +43,8 @@ class EmojiFxWidget extends StatefulWidget {
   final double size;
   final bool behind;
   final VoidCallback? onDone;
-  const EmojiFxWidget({super.key, required this.meta, required this.size, this.behind = false, this.onDone});
+  final bool status; // للاستوديو
+  const EmojiFxWidget({super.key, required this.meta, required this.size, this.behind = false, this.onDone, this.status = false});
 
   @override
   State<EmojiFxWidget> createState() => _EmojiFxWidgetState();
@@ -86,6 +87,7 @@ class _EmojiFxWidgetState extends State<EmojiFxWidget> {
                 key: ValueKey('$src#$_stage'),
                 src: src,
                 loop: _stage == 1 || !_isGame,
+                status: widget.status,
                 onDone: () {
                   if (_stage == 0 && _isGame) {
                     if (mounted) setState(() => _stage = 1);
@@ -99,6 +101,12 @@ class _EmojiFxWidgetState extends State<EmojiFxWidget> {
     );
   }
 }
+
+/// رسالة خطأ تظهر فوق اللوحة المنبثقة (الإشعار السفلي يختفي خلفها).
+void showSendError(BuildContext context, String msg) => showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(content: Text(msg), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('حسناً'))]),
+    );
 
 /// مدة بقاء التأثير على المايك بالمللي ثانية.
 int emojiFxDurationMs(Map<String, dynamic> meta) {
@@ -145,9 +153,9 @@ Widget emojiThumb(Map<String, dynamic> it) {
   final cover = '${it['cover_url'] ?? ''}';
   if (cover.isNotEmpty) return NetImage(cover, fit: BoxFit.cover);
   final s = '${it['svga_url'] ?? ''}';
-  if (s.isNotEmpty) return SvgaView(key: ValueKey('t$s'), src: s, loop: true);
+  if (s.isNotEmpty) return SvgaView(key: ValueKey('t$s'), src: s, loop: true, maxDim: 160, status: true);
   final r = (it['result_urls'] as List?) ?? const [];
-  if (r.isNotEmpty) return SvgaView(key: ValueKey('t${r.first}'), src: '${r.first}', loop: true);
+  if (r.isNotEmpty) return SvgaView(key: ValueKey('t${r.first}'), src: '${r.first}', loop: true, maxDim: 160, status: true);
   return const Center(child: Icon(Icons.emoji_emotions_outlined, color: Colors.black38));
 }
 
@@ -189,8 +197,8 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
     } catch (e) {
       final s = '$e';
       if (mounted) {
-        toast(context, s.contains('not enough gems') ? 'رصيد الماسات لا يكفي' : s.contains('not enough') ? 'رصيدك لا يكفي' : friendlyError(e));
         setState(() => _busy = false);
+        showSendError(context, s.contains('not enough gems') ? 'رصيد الماسات لا يكفي' : s.contains('not enough') ? 'رصيدك لا يكفي' : friendlyError(e));
       }
     }
   }
